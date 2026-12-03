@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package ticketera.catalogo.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+
+// Todas las llamadas requieren metadata "authorization: Bearer <access_token>".
+// Errores comunes: UNAUTHENTICATED, PERMISSION_DENIED, DEADLINE_EXCEEDED.
+service ServicioCatalogo {
+  // Roles: comprador, organizador, administrador.
+  rpc ListarEventos(ListarEventosRequest) returns (ListarEventosResponse);
+  // Roles: comprador, organizador, administrador. NOT_FOUND si no existe.
+  rpc ObtenerEvento(ObtenerEventoRequest) returns (Evento);
+  // Roles: organizador, administrador. INVALID_ARGUMENT si faltan datos.
+  rpc CrearEvento(CrearEventoRequest) returns (Evento);
+  // Roles: administrador. Idempotente: un evento ya cancelado se devuelve igual.
+  rpc CancelarEvento(CancelarEventoRequest) returns (Evento);
+}
+
+enum EstadoEvento {
+  ESTADO_EVENTO_NO_ESPECIFICADO = 0;
+  ACTIVO = 1;
+  CANCELADO = 2;
+}
+
+message Evento {
+  string id = 1; // UUID
+  string nombre = 2;
+  string descripcion = 3;
+  google.protobuf.Timestamp fecha = 4; // UTC
+  string ubicacion = 5;
+  EstadoEvento estado = 6;
+}
+
+message ListarEventosRequest {}
+
+message ListarEventosResponse {
+  repeated Evento eventos = 1;
+}
+
+message ObtenerEventoRequest {
+  string id = 1;
+}
+
+message CrearEventoRequest {
+  string nombre = 1;
+  string descripcion = 2;
+  google.protobuf.Timestamp fecha = 3;
+  string ubicacion = 4;
+}
+
+message CancelarEventoRequest {
+  string id = 1;
+}
