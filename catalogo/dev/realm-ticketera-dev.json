@@ -1,0 +1,74 @@
+{
+  "realm": "ticketera",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "comprador" },
+      { "name": "organizador" },
+      { "name": "administrador" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "catalogo-dev-cli",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audiencia-catalogo",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "catalogo",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "comprador1",
+      "enabled": true,
+      "email": "comprador1@ticketera.test",
+      "emailVerified": true,
+      "firstName": "Comprador",
+      "lastName": "Prueba",
+      "realmRoles": ["comprador"],
+      "credentials": [{ "type": "password", "value": "${DEV_USER_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "organizador1",
+      "enabled": true,
+      "email": "organizador1@ticketera.test",
+      "emailVerified": true,
+      "firstName": "Organizador",
+      "lastName": "Prueba",
+      "realmRoles": ["organizador"],
+      "credentials": [{ "type": "password", "value": "${DEV_USER_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@ticketera.test",
+      "emailVerified": true,
+      "firstName": "Administrador",
+      "lastName": "Prueba",
+      "realmRoles": ["administrador"],
+      "credentials": [{ "type": "password", "value": "${DEV_USER_PASSWORD}", "temporary": false }]
+    },
+    {
+      "username": "sinrol1",
+      "enabled": true,
+      "email": "sinrol1@ticketera.test",
+      "emailVerified": true,
+      "firstName": "Sin",
+      "lastName": "Rol",
+      "credentials": [{ "type": "password", "value": "${DEV_USER_PASSWORD}", "temporary": false }]
+    }
+  ]
+}
