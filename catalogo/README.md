@@ -77,3 +77,35 @@ temporal aislado. Se comprobó que:
 
 El contenedor temporal y su almacenamiento se eliminaron al terminar. Esta
 verificación cubre el esquema y el arranque, no los RPC ni la seguridad pendiente.
+
+## Repositorio JDBC
+
+`domain/Evento.java` representa los datos del evento mediante un record inmutable;
+`domain/EstadoEvento.java` enumera los dos estados persistidos. Ambos archivos
+viven en `src/main/java/ticketera/catalogo/` y no dependen de Protobuf.
+
+`persistence/EventoRepository.java` implementa crear, obtener, listar y cancelar
+mediante `JdbcClient`. Los valores se pasan como parámetros SQL. Listar incluye
+cancelados y ordena por fecha e ID; obtener y cancelar devuelven `Optional.empty()`
+si el UUID no existe. Cancelar conserva el registro y sus demás datos. Las
+escrituras son transaccionales. Los handlers futuros deberán validar las entradas,
+generar el UUID y traducir los errores a estados gRPC; este repositorio todavía
+no propaga deadlines.
+
+`src/test/java/ticketera/catalogo/persistence/EventoRepositoryTest.java` comprueba
+estas operaciones sobre PostgreSQL real, incluidos texto con apariencia de SQL,
+orden, UTC, IDs inexistentes y cancelación repetida. Cada prueba revierte su
+transacción. `pom.xml` incorpora las herramientas de prueba con alcance `test`.
+
+`scripts/probar-persistencia.py` prepara una base desechable con un puerto local
+libre, ejecuta Maven y elimina su contenedor y volumen al terminar. La contraseña
+fija que contiene identifica exclusivamente esa base temporal, no una cuenta del
+entorno de desarrollo. Requiere Python 3, Docker, Java y Maven:
+
+```bash
+python3 scripts/probar-persistencia.py
+```
+
+Sin `CATALOGO_DB_TEST=true`, Maven omite las cuatro pruebas de base de datos para
+no conectarse accidentalmente a una base de desarrollo. El script activa esa
+variable y define todas las variables DB apuntando a su base temporal.
