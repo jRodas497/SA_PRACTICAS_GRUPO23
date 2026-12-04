@@ -1,0 +1,119 @@
+# Entorno de entrega: Keycloak + PostgreSQL + Catálogo + Reportes (+ frontend opcional).
+# Preparación previa: ./scripts/init-env.sh   (crea .env con secretos locales)
+name: ticketera
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Define DB_NAME en .env}
+      POSTGRES_USER: ${DB_USER:?Define DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      KC_DB_USER: ${KC_DB_USER:?Define KC_DB_USER en .env}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD:?Define KC_DB_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/10-keycloak-db.sh:/docker-entrypoint-initdb.d/10-keycloak-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [interna]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    command: start-dev --import-realm
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:?Define KC_ADMIN_USER en .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?Define KC_ADMIN_PASSWORD en .env}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${KC_DB_USER}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      # Issuer canónico fijo: los tokens llevan siempre esta URL aunque el
+      # contenedor pida el token por http://keycloak:8080.
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:-http://localhost:18080}
+      KC_HEALTH_ENABLED: "true"
+      # Sustituidos en la importación del realm (el JSON no contiene secretos)
+      DEV_USER_PASSWORD: ${DEV_USER_PASSWORD:?Define DEV_USER_PASSWORD en .env}
+      REPORTES_CLIENT_SECRET: ${REPORTES_CLIENT_SECRET:?Define REPORTES_CLIENT_SECRET en .env}
+    ports:
+      - "127.0.0.1:${KC_HTTP_PORT:-18080}:8080"
+    volumes:
+      - ./infra/keycloak/ticketera-realm.json:/opt/keycloak/data/import/ticketera-realm.json:ro
+    healthcheck:
+      # La imagen no trae curl: se prueba /health/ready (puerto de gestión 9000) con bash.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    networks: [interna]
+
+  catalogo:
+    # Dockerfile aportado por el integrante 2 (contexto ./catalogo)
+    build: ./catalogo
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CATALOGO_HTTP_ENABLED: "true"
+      CATALOGO_HTTP_ADDRESS: 0.0.0.0
+      CATALOGO_HTTP_PORT: ${CATALOGO_HTTP_PORT:-18081}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:18080/realms/ticketera}
+      KEYCLOAK_JWKS_URL: ${KEYCLOAK_JWKS_URL:-http://keycloak:8080/realms/ticketera/protocol/openid-connect/certs}
+      CATALOGO_AUDIENCE: ${CATALOGO_AUDIENCE:-ticketera-catalogo}
+    ports:
+      - "127.0.0.1:${CATALOGO_HTTP_PORT:-18081}:${CATALOGO_HTTP_PORT:-18081}"
+    networks: [interna]
+
+  reportes:
+    # Dockerfile aportado por el integrante 3 (contexto ./reportes)
+    build: ./reportes
+    restart: unless-stopped
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      catalogo:
+        condition: service_started
+    environment:
+      KEYCLOAK_TOKEN_URL: ${KEYCLOAK_TOKEN_URL:-http://keycloak:8080/realms/ticketera/protocol/openid-connect/token}
+      REPORTES_CLIENT_ID: ${REPORTES_CLIENT_ID:-ticketera-reportes}
+      REPORTES_CLIENT_SECRET: ${REPORTES_CLIENT_SECRET:?Define REPORTES_CLIENT_SECRET en .env}
+      CATALOGO_BASE_URL: ${CATALOGO_BASE_URL:-http://catalogo:18081}
+      HTTP_TIMEOUT_MS: ${HTTP_TIMEOUT_MS:-5000}
+      TOKEN_REFRESH_MARGIN_SECONDS: ${TOKEN_REFRESH_MARGIN_SECONDS:-30}
+    networks: [interna]
+
+  # Opcional: demostración del flujo PKCE (sin login propio; login alojado en Keycloak)
+  frontend:
+    build: ./frontend
+    profiles: ["frontend"]
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL:-http://localhost:18080}
+      WEB_CLIENT_ID: ${WEB_CLIENT_ID:-ticketera-web}
+      CATALOGO_PUBLIC_URL: ${CATALOGO_PUBLIC_URL:-http://localhost:18081}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  pgdata:
