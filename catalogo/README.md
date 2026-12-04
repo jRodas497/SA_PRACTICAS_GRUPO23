@@ -205,8 +205,64 @@ Para publicar HTTP en Compose se debe configurar la dirección de escucha y
 coordinar las tres variables con el integrante 1.
 
 `EventoHttpTest.java` usa un decodificador simulado para probar las respuestas
-HTTP y los doce cruces de método/rol: no prueba firmas reales. La integración con
-Keycloak real, renovación de llaves y su comportamiento ante fallos están aún
-pendientes de verificación. `CatalogoGrpcServiceTest.java` desactiva la seguridad
-automática gRPC solo en ese test para seguir probando el adaptador conservado;
-no demuestra seguridad gRPC.
+HTTP y los doce cruces de método/rol: no prueba firmas reales. Las pruebas con
+Keycloak real están en la sección siguiente.
+
+`CatalogoGrpcServiceTest.java` desactiva la seguridad automática gRPC solo en
+ese test para seguir probando el adaptador conservado; no demuestra seguridad
+gRPC.
+
+## Pruebas con Keycloak real
+
+`scripts/probar-jwt-keycloak.sh` usa tokens reales emitidos por el realm de
+`dev/` (solo `bash` y `curl`). Con el entorno levantado y el Catálogo en HTTP:
+
+```bash
+# Catálogo dentro de la red del entorno: JWKS por red interna, issuer público.
+docker run -d --name catalogo-dev-app --network catalogo-dev_default \
+  --env-file catalogo/dev/.env -e DB_HOST=postgres \
+  -e CATALOGO_HTTP_ENABLED=true -e CATALOGO_HTTP_ADDRESS=0.0.0.0 \
+  -e KEYCLOAK_ISSUER=http://localhost:18080/realms/ticketera \
+  -e KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/ticketera/protocol/openid-connect/certs \
+  -p 127.0.0.1:18081:18081 -v "$PWD/catalogo/target:/app" \
+  eclipse-temurin:21-jre java -jar /app/catalogo-0.0.1-SNAPSHOT.jar
+
+set -a; . catalogo/dev/.env; set +a
+bash catalogo/scripts/probar-jwt-keycloak.sh                         # ~5 s
+ESPERAR_VENCIMIENTO=1 bash catalogo/scripts/probar-jwt-keycloak.sh   # + token vencido, ~6 min
+```
+
+Compilar con `mvn clean package`: `package` sin `clean` puede dejar migraciones
+antiguas en `target/classes` y Flyway rechaza dos migraciones con la misma versión.
+
+Resultado del 04/12/2026:
+
+| Caso | Esperado | Obtenido |
+|---|---|---|
+| Matriz: 4 rutas × `comprador1`, `organizador1`, `admin1`, `sinrol1` | 200/201 o 403 según la matriz | 16/16 correctos |
+| Sin token / token malformado | 401 | 401 |
+| Firma alterada | 401 | 401 |
+| Audiencia incorrecta (token de `admin-cli`, mismo realm) | 401 | 401 |
+| Issuer incorrecto (token del realm `master`) | 401 | 401 |
+| Token vencido (consultado 6 min 10 s después de emitido) | 401 | 401 |
+
+Se verificó que los tokens de los casos negativos existen y traen solo el defecto
+probado (el de `master` difiere además en audiencia).
+
+### Rotación de llave (manual, con `kcadm.sh`)
+
+1. Se creó en `ticketera` un proveedor `rsa-generated` con prioridad 200.
+   Keycloak firma desde entonces con el nuevo `kid`.
+2. Token nuevo → 200 **sin reiniciar el Catálogo** (misma hora de inicio del
+   contenedor): ante un `kid` desconocido se descarga de nuevo el JWKS.
+3. El token anterior siguió en 200: Keycloak mantiene publicada la llave previa.
+4. Una llave con `active=false` (pasiva) **sigue publicada** en el JWKS; solo
+   deja de firmar. Para retirarla hay que usar `enabled=false` o eliminarla.
+5. Tras deshabilitarla, el JWKS ya no la publica, pero el Catálogo siguió
+   aceptando sus tokens unos 4 min 40 s (consultas cada 15 s) por la caché del
+   JWKS. El 401 posterior indicó `no matching key(s) found` en la cabecera
+   `WWW-Authenticate`, no vencimiento: el token aún estaba dentro de la
+   tolerancia de reloj de 60 s que Spring aplica por defecto a `exp`.
+
+Conclusión: rotar la llave no revoca de inmediato los tokens ya emitidos. El
+límite real es la vida del token (5 min) y la caché del JWKS.
