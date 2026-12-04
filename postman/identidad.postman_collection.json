@@ -1,0 +1,278 @@
+{
+  "info": {
+    "name": "Ticketera — Identidad (integrante 1)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Casos de identidad. No contiene secretos ni tokens: defina client_secret en las variables de entorno/colección de su Postman local (valor 'current')."
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/auth",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "ticketera-web",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/callback",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "keycloak_url",
+      "value": "http://localhost:18080"
+    },
+    {
+      "key": "catalogo_url",
+      "value": "http://localhost:18081"
+    },
+    {
+      "key": "catalogo_audience",
+      "value": "ticketera-catalogo"
+    },
+    {
+      "key": "reportes_client_id",
+      "value": "ticketera-reportes"
+    },
+    {
+      "key": "client_secret",
+      "value": ""
+    },
+    {
+      "key": "reportes_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Discovery y JWKS",
+      "item": [
+        {
+          "name": "OIDC discovery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/.well-known/openid-configuration",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('issuer', () => pm.expect(pm.response.json().issuer).to.eql(pm.variables.get('keycloak_url') + '/realms/ticketera'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JWKS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/certs",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('tiene llaves', () => pm.expect(pm.response.json().keys.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Client Credentials (Reportes)",
+      "item": [
+        {
+          "name": "Token válido (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{reportes_client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const p = JSON.parse(atob(j.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "pm.test('iss canónico', () => pm.expect(p.iss).to.eql(pm.variables.get('keycloak_url') + '/realms/ticketera'));",
+                  "pm.test('aud = catálogo', () => pm.expect([].concat(p.aud)).to.include(pm.variables.get('catalogo_audience')));",
+                  "pm.test('vida 300 s', () => pm.expect(p.exp - p.iat).to.eql(300));",
+                  "pm.collectionVariables.set('reportes_token', j.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Secret inválido (401)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{reportes_client_id}}"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "incorrecto"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Usuarios (PKCE, token vía pestaña Authorization)",
+      "item": [
+        {
+          "name": "Userinfo con token de usuario (Get New Access Token → comprador1/organizador1/admin1)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/userinfo",
+            "description": "En la pestaña Authorization de la colección pulse 'Get New Access Token'. Keycloak muestra su propio login.",
+            "auth": {
+              "type": "inherit"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Userinfo sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/userinfo",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
