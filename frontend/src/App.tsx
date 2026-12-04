@@ -1,122 +1,122 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react'
+import type { User } from 'oidc-client-ts'
+import { cfg, rolesDe, userManager } from './auth'
 
-function App() {
-  const [count, setCount] = useState(0)
+// Evita procesar dos veces el callback (StrictMode ejecuta los efectos dos veces en desarrollo).
+let callbackEnCurso: Promise<User | undefined> | null = null
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+function useSesion() {
+  const [user, setUser] = useState<User | null>(null)
+  const [mensaje, setMensaje] = useState('')
+  const [cargando, setCargando] = useState(true)
 
-      <div className="ticks"></div>
+  useEffect(() => {
+    const ev = userManager.events
+    const cargado = (u: User) => setUser(u)
+    const descargado = () => setUser(null)
+    const error = () => {
+      setUser(null)
+      setMensaje('La sesión expiró; inicia sesión de nuevo.')
+    }
+    ev.addUserLoaded(cargado)
+    ev.addUserUnloaded(descargado)
+    ev.addSilentRenewError(error)
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+    const p = new URLSearchParams(window.location.search)
+    ;(async () => {
+      try {
+        if (p.has('error')) {
+          setMensaje('Error de autenticación: ' + p.get('error'))
+        } else if (p.has('code') && p.has('state')) {
+          callbackEnCurso ??= userManager.signinCallback()
+          const u = await callbackEnCurso
+          if (u) setUser(u)
+        } else if (p.has('state')) {
+          // Retorno de cierre de sesión (post_logout_redirect_uri)
+          await userManager.signoutCallback().catch(() => undefined)
+        }
+      } catch (e) {
+        setMensaje('Error: ' + (e as Error).message)
+      } finally {
+        if (window.location.search) window.history.replaceState({}, '', '/')
+        setCargando(false)
+      }
+    })()
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+    return () => {
+      ev.removeUserLoaded(cargado)
+      ev.removeUserUnloaded(descargado)
+      ev.removeSilentRenewError(error)
+    }
+  }, [])
+
+  return { user, mensaje, cargando }
 }
 
-export default App
+function useSegundosRestantes(user: User | null) {
+  const [s, setS] = useState(0)
+  useEffect(() => {
+    if (!user) return
+    const tick = () => setS(Math.max(0, (user.expires_at ?? 0) - Math.floor(Date.now() / 1000)))
+    tick()
+    const t = setInterval(tick, 1000)
+    return () => clearInterval(t)
+  }, [user])
+  return s
+}
+
+export default function App() {
+  const { user, mensaje, cargando } = useSesion()
+  const restantes = useSegundosRestantes(user)
+  const [salida, setSalida] = useState<string | null>(null)
+
+  const listarEventos = useCallback(async () => {
+    if (!user) return
+    try {
+      const r = await fetch(`${cfg.catalogoUrl}/eventos`, {
+        headers: { Authorization: `Bearer ${user.access_token}` },
+      })
+      setSalida(`HTTP ${r.status}\n${await r.text()}`)
+    } catch (e) {
+      setSalida('No se pudo consultar el Catálogo: ' + (e as Error).message)
+    }
+  }, [user])
+
+  if (cargando) {
+    return (
+      <main>
+        <p role="status">Cargando…</p>
+      </main>
+    )
+  }
+
+  return (
+    <main>
+      <h1>Ticketera — Identidad</h1>
+      <p>
+        El inicio de sesión lo aloja Keycloak (Authorization Code + PKCE S256). Esta página no
+        maneja contraseñas.
+      </p>
+      <p role="status">{user ? 'Sesión activa.' : mensaje || 'Sin sesión.'}</p>
+      {user ? (
+        <>
+          <dl>
+            <dt>Usuario</dt>
+            <dd>{String(user.profile.preferred_username ?? user.profile.sub)}</dd>
+            <dt>Roles</dt>
+            <dd>{rolesDe(user.access_token).join(', ') || '(ninguno)'}</dd>
+            <dt>Sesión</dt>
+            <dd>activa (renovación automática antes de vencer)</dd>
+            <dt>Expira en</dt>
+            <dd>{restantes} s</dd>
+          </dl>
+          <button onClick={listarEventos}>Listar eventos</button>
+          <button onClick={() => userManager.signoutRedirect()}>Cerrar sesión</button>
+          {salida && <pre>{salida}</pre>}
+        </>
+      ) : (
+        <button onClick={() => userManager.signinRedirect()}>Iniciar sesión con Keycloak</button>
+      )}
+    </main>
+  )
+}
