@@ -10,6 +10,16 @@ import java.util.UUID;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -19,9 +29,22 @@ import tools.jackson.databind.ObjectMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.grpc.server.port=0", "catalogo.http.enabled=true"})
+        properties = {"spring.grpc.server.port=0", "catalogo.http.enabled=true", "spring.main.allow-bean-definition-overriding=true"})
+@Import(EventoHttpTest.DecoderPrueba.class)
 @EnabledIfEnvironmentVariable(named = "CATALOGO_DB_TEST", matches = "true")
 class EventoHttpTest {
+    @TestConfiguration
+    static class DecoderPrueba {
+        @Bean @Primary JwtDecoder decoderPrueba() {
+            return token -> {
+                if (!List.of("comprador", "organizador", "administrador").contains(token))
+                    throw new BadJwtException("token invalido");
+                return Jwt.withTokenValue(token).header("alg", "RS256").subject("test")
+                        .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300))
+                        .claim("realm_access", Map.of("roles", List.of(token))).build();
+            };
+        }
+    }
     @Autowired Environment environment;
     @Autowired JdbcClient jdbc;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -40,8 +63,13 @@ class EventoHttpTest {
     }
 
     private HttpResponse<String> llamar(String metodo, String ruta, String body) throws Exception {
+        return llamarComo(metodo, ruta, body, "administrador");
+    }
+
+    private HttpResponse<String> llamarComo(String metodo, String ruta, String body, String token) throws Exception {
         var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:"
                 + environment.getProperty("local.server.port") + ruta)).timeout(Duration.ofSeconds(10));
+        if (token != null) builder.header("Authorization", "Bearer " + token);
         if (body != null) builder.header("Content-Type", "application/json");
         return cliente.send(builder.method(metodo, body == null ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
@@ -49,6 +77,22 @@ class EventoHttpTest {
 
     private JsonNode json(HttpResponse<String> response) {
         return mapper.readTree(response.body());
+    }
+
+    @Test
+    void autenticaYAplicaMatrizDePermisos() throws Exception {
+        assertEquals(401, llamarComo("GET", "/eventos", null, null).statusCode());
+        assertEquals(401, llamarComo("GET", "/eventos", null, "invalido").statusCode());
+        String id = UUID.randomUUID().toString();
+        String body = "{\"nombre\":\"Evento\",\"fecha\":\"2026-12-05T00:00:00Z\",\"ubicacion\":\"GT\"}";
+        for (String rol : List.of("comprador", "organizador", "administrador")) {
+            assertEquals(200, llamarComo("GET", "/eventos", null, rol).statusCode());
+            assertEquals(404, llamarComo("GET", "/eventos/" + id, null, rol).statusCode());
+            assertEquals(rol.equals("comprador") ? 403 : 201,
+                    llamarComo("POST", "/eventos", body, rol).statusCode());
+            assertEquals(rol.equals("administrador") ? 404 : 403,
+                    llamarComo("PATCH", "/eventos/" + id + "/cancelar", null, rol).statusCode());
+        }
     }
 
     @Test

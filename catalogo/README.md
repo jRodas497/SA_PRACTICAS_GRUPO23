@@ -4,8 +4,9 @@
 
 HTTP REST/JSON es el transporte principal provisional según
 [ADR-001](../docs/adr/ADR-001-transporte-comunicacion.md). Las cuatro rutas
-reutilizan `CatalogoService` y PostgreSQL. JWT, roles y timeouts están pendientes.
-Los adaptadores HTTP y gRPC están desactivados por defecto hasta integrar JWT.
+reutilizan `CatalogoService` y PostgreSQL. HTTP incorpora validación JWT y roles; la prueba con Keycloak real, rotación de
+llaves y timeouts siguen pendientes. Los adaptadores HTTP y gRPC están
+desactivados por defecto; la seguridad implementada para el proyecto es HTTP.
 Se conserva el contrato Protobuf y su adaptador. Los apartados gRPC documentan
 ese avance conservado, no el transporte principal vigente.
 
@@ -133,7 +134,7 @@ persistida. Los errores al cliente no incluyen SQL ni causas internas.
 `application.properties` incorpora `CATALOGO_GRPC_ENABLED`, desactivado por
 defecto. Para probar manualmente este avance exclusivamente en local, exportar
 `CATALOGO_GRPC_ENABLED=true` antes de arrancar Java. No hay validación de tokens
-ni roles todavía. La activación temporal se retirará al integrar el interceptor.
+ni roles todavía. gRPC no tiene todavía una política de roles equivalente y no debe habilitarse para integración.
 
 `src/test/java/ticketera/catalogo/grpc/CatalogoGrpcServiceTest.java` realiza llamadas
 por un canal gRPC real a un puerto asignado dinámicamente y comprueba el ciclo
@@ -186,4 +187,26 @@ Las pruebas HTTP con BD también se ejecutan con
 `python3 scripts/probar-persistencia.py`. Sus pruebas limpian `eventos` y requieren
 una base exclusiva. Para una ejecución manual de desarrollo, exportar las
 variables DB y `CATALOGO_HTTP_ENABLED=true` antes de arrancar el JAR; consultar el
-contrato HTTP para ejemplos. Aún no hay verificación de Bearer ni permisos.
+contrato HTTP para ejemplos. HTTP requiere Bearer y verifica los permisos configurados.
+
+## Seguridad HTTP
+
+`src/main/java/ticketera/catalogo/security/SeguridadHttp.java` configura Spring
+Security Resource Server, verifica tokens RS256 mediante JWKS y valida emisor,
+audiencia y expiración. Lee roles de `realm_access.roles` y aplica la matriz de
+permisos por método y ruta. Las rutas desconocidas se deniegan. Los errores de
+autenticación y autorización son 401 y 403 respectivamente.
+
+`application.properties` define `KEYCLOAK_ISSUER`, `KEYCLOAK_JWKS_URL` y
+`CATALOGO_AUDIENCE`; por defecto apuntan al realm de desarrollo `ticketera` y
+audiencia `catalogo`. El issuer debe coincidir exactamente con el claim `iss`;
+la URL JWKS puede ser una dirección de red interna que apunte al mismo realm.
+Para publicar HTTP en Compose se debe configurar la dirección de escucha y
+coordinar las tres variables con el integrante 1.
+
+`EventoHttpTest.java` usa un decodificador simulado para probar las respuestas
+HTTP y los doce cruces de método/rol: no prueba firmas reales. La integración con
+Keycloak real, renovación de llaves y su comportamiento ante fallos están aún
+pendientes de verificación. `CatalogoGrpcServiceTest.java` desactiva la seguridad
+automática gRPC solo en ese test para seguir probando el adaptador conservado;
+no demuestra seguridad gRPC.

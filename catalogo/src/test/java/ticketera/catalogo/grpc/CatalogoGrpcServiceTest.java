@@ -18,7 +18,7 @@ import ticketera.catalogo.v1.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(properties = {"spring.grpc.server.port=0", "catalogo.grpc.enabled=true"})
+@SpringBootTest(properties = {"spring.grpc.server.port=0", "catalogo.grpc.enabled=true", "spring.autoconfigure.exclude=org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerSecurityAutoConfiguration,org.springframework.boot.grpc.server.autoconfigure.security.GrpcServerOAuth2ResourceServerAutoConfiguration"})
 @EnabledIfEnvironmentVariable(named = "CATALOGO_DB_TEST", matches = "true")
 class CatalogoGrpcServiceTest {
     @Autowired GrpcServerLifecycle server;
