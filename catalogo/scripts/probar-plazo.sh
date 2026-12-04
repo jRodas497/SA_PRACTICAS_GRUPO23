@@ -36,7 +36,8 @@ sql "BEGIN; LOCK TABLE eventos IN ACCESS EXCLUSIVE MODE; SELECT pg_sleep(12); CO
 bloqueo=$!
 sleep 1
 verificar "cliente pide 1000 ms" 504 1.5 "$(pedir GET 1000)"
-colgadas=$(sql "SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%FROM eventos ORDER BY%'")
+# Solo sesiones del Catálogo (driver JDBC) y nunca esta misma consulta de diagnóstico.
+colgadas=$(sql "SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND pid <> pg_backend_pid() AND application_name = 'PostgreSQL JDBC Driver'")
 if [ "$colgadas" = "0" ]; then echo "OK    PostgreSQL canceló la consulta (0 esperando)"
 else echo "FALLA quedan $colgadas consultas del Catálogo esperando"; fallas=$((fallas + 1)); fi
 verificar "sin cabecera: máximo del servidor (3000 ms)" 504 3.5 "$(pedir GET "")"

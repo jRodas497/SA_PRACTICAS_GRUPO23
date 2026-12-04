@@ -266,3 +266,40 @@ probado (el de `master` difiere además en audiencia).
 
 Conclusión: rotar la llave no revoca de inmediato los tokens ya emitidos. El
 límite real es la vida del token (5 min) y la caché del JWKS.
+
+## Plazos (deadlines) HTTP
+
+HTTP no transporta deadlines como gRPC. Cada petición recibe un plazo:
+`min(X-Timeout-Ms, CATALOGO_TIMEOUT_MAX_MS)` (máximo por defecto 3000 ms). El
+cliente puede acortarlo, nunca ampliarlo; una cabecera ausente o inválida usa
+el máximo. `PlazoHttpFilter` lo fija antes de Spring Security.
+
+Antes de cada sentencia, `EventoRepository` traslada el tiempo restante a
+PostgreSQL con `set_config('statement_timeout', ms, true)` (solo para esa
+transacción). Al agotarse, **PostgreSQL cancela la sentencia** (SQLSTATE 57014);
+Spring la traduce a `QueryTimeoutException`. Si el plazo ya se agotó antes de
+empezar, no se ejecuta SQL (`PlazoAgotadoException`). Ambos casos responden
+**504** con `{"codigo":"DEADLINE_EXCEEDED", ...}`.
+
+`scripts/probar-plazo.sh` usa una demora real: otra sesión bloquea `eventos`.
+
+```bash
+set -a; . catalogo/dev/.env; set +a
+bash catalogo/scripts/probar-plazo.sh
+```
+
+Resultado del 04/12/2026:
+
+| Caso | Resultado |
+|---|---|
+| Tabla bloqueada, `X-Timeout-Ms: 1000` | 504 en ~1.0 s |
+| Sentencias del Catálogo esperando en PostgreSQL tras el 504 | 0 |
+| Tabla bloqueada, sin cabecera | 504 en ~3.0 s |
+| Tabla bloqueada, `X-Timeout-Ms: 60000` | 504 en ~3.0 s (no amplía) |
+| `POST` con `X-Timeout-Ms: 1` | 504 y ningún evento creado |
+
+**Limitación conocida:** el plazo se aplica en la base de datos, no durante la
+validación del JWT. Con la caché del JWKS vacía, una petición con
+`X-Timeout-Ms: 1000` respondió 504 en 1.66 s: la descarga del JWKS no se corta
+al agotarse el plazo, y por defecto no tiene timeout propio. Pendiente de
+corregir.
