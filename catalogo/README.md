@@ -2,9 +2,12 @@
 
 ## Estado de este bloque
 
-El proyecto genera los stubs desde `../proto/catalogo.proto` y prepara PostgreSQL
-mediante Flyway al arrancar. Los handlers de eventos y el interceptor JWT aún
-están pendientes; este bloque no constituye una API funcional ni protegida.
+HTTP REST/JSON es el transporte principal provisional según
+[ADR-001](../docs/adr/ADR-001-transporte-comunicacion.md). Las cuatro rutas
+reutilizan `CatalogoService` y PostgreSQL. JWT, roles y timeouts están pendientes.
+Los adaptadores HTTP y gRPC están desactivados por defecto hasta integrar JWT.
+Se conserva el contrato Protobuf y su adaptador. Los apartados gRPC documentan
+ese avance conservado, no el transporte principal vigente.
 
 ## Conexión y arranque
 
@@ -109,3 +112,78 @@ python3 scripts/probar-persistencia.py
 Sin `CATALOGO_DB_TEST=true`, Maven omite las cuatro pruebas de base de datos para
 no conectarse accidentalmente a una base de desarrollo. El script activa esa
 variable y define todas las variables DB apuntando a su base temporal.
+
+## Handlers gRPC
+
+`src/main/java/ticketera/catalogo/grpc/CatalogoGrpcService.java` adapta los cuatro
+RPC a `CatalogoService`, convierte entre dominio y Protobuf y traduce errores
+a códigos gRPC. Comprueba el formato de Timestamp antes de convertirlo. El
+servicio de aplicación valida los datos de negocio y genera el UUID. No
+impone que la fecha sea futura. PostgreSQL conserva precisión de microsegundos,
+por lo que una fecha recibida con nanosegundos se devuelve con la precisión
+persistida. Los errores al cliente no incluyen SQL ni causas internas.
+
+| Caso | Código gRPC |
+|---|---|
+| Datos inválidos | `INVALID_ARGUMENT` |
+| UUID válido inexistente | `NOT_FOUND` |
+| Fallo de conexión o acceso transitorio | `UNAVAILABLE` |
+| Otro error de almacenamiento o error inesperado | `INTERNAL` |
+
+`application.properties` incorpora `CATALOGO_GRPC_ENABLED`, desactivado por
+defecto. Para probar manualmente este avance exclusivamente en local, exportar
+`CATALOGO_GRPC_ENABLED=true` antes de arrancar Java. No hay validación de tokens
+ni roles todavía. La activación temporal se retirará al integrar el interceptor.
+
+`src/test/java/ticketera/catalogo/grpc/CatalogoGrpcServiceTest.java` realiza llamadas
+por un canal gRPC real a un puerto asignado dinámicamente y comprueba el ciclo
+completo y los errores de validación contra PostgreSQL. Requiere una base de
+pruebas exclusiva: limpia `eventos` antes y después de cada prueba.
+
+`src/test/java/ticketera/catalogo/grpc/CatalogoGrpcErrorTest.java` simula fallos de
+almacenamiento e inesperados para verificar los códigos y que no se filtren sus
+detalles. Estas pruebas no necesitan PostgreSQL.
+
+El mismo comando `python3 scripts/probar-persistencia.py` ejecuta ahora tanto
+las pruebas del repositorio como las de los handlers. Las pruebas gRPC con BD
+solo se activan con `CATALOGO_DB_TEST=true`; las de errores se ejecutan siempre.
+
+## Separación conforme a la guía actualizada
+
+- `src/main/java/ticketera/catalogo/application/CatalogoService.java`: concentra
+  las cuatro operaciones, UUID, campos obligatorios y rango de fechas; no importa
+  clases gRPC, HTTP ni Protobuf. Puede reutilizarse desde otro transporte.
+- `application/EventoNoEncontradoException.java`, bajo la misma raíz Java:
+  representa ausencia sin imponer un código de transporte.
+- `src/test/java/ticketera/catalogo/application/CatalogoServiceTest.java`: comprueba
+  que datos inválidos no ejecuten persistencia y que el negocio funcione sin
+  mensajes Protobuf.
+- `src/test/java/ticketera/catalogo/grpc/CatalogoGrpcErrorTest.java`: ahora simula
+  la capa de aplicación para seguir comprobando la traducción de errores.
+- `../docs/catalogo-api.md`: registra el transporte pendiente de confirmación,
+  contrato HTTP candidato y acuerdos necesarios para integración. No afirma
+  que existan rutas REST.
+
+La persistencia y el contrato Protobuf se conservan. ADR-001 adopta HTTP/JSON
+provisionalmente, reutilizando la capa de aplicación existente.
+
+## Transporte HTTP principal: archivos e intención
+
+- `src/main/java/ticketera/catalogo/http/EventoController.java`: define las cuatro
+  rutas y sus cuerpos JSON, delega negocio y devuelve 201/Location al crear.
+- `src/main/java/ticketera/catalogo/http/ApiExceptionHandler.java`: traduce errores
+  a 400, 404, 503 o 500 con un cuerpo consistente, sin detalles internos.
+- `src/test/java/ticketera/catalogo/http/EventoHttpTest.java`: usa HTTP real con
+  un puerto aleatorio y PostgreSQL temporal para probar el ciclo y errores.
+- `pom.xml`: añade el starter MVC de Spring Boot, que incluye servidor HTTP y JSON.
+- `application.properties`: configura puerto 18081, escucha local y activación
+  explícita `CATALOGO_HTTP_ENABLED=true`; oculta detalles del error del servidor.
+- `../docs/adr/ADR-001-transporte-comunicacion.md`: conserva la decisión del equipo,
+  alternativas, motivos, consecuencias y condición de revisión.
+- `../docs/catalogo-api.md`: especifica rutas, JSON, códigos y acuerdos pendientes.
+
+Las pruebas HTTP con BD también se ejecutan con
+`python3 scripts/probar-persistencia.py`. Sus pruebas limpian `eventos` y requieren
+una base exclusiva. Para una ejecución manual de desarrollo, exportar las
+variables DB y `CATALOGO_HTTP_ENABLED=true` antes de arrancar el JAR; consultar el
+contrato HTTP para ejemplos. Aún no hay verificación de Bearer ni permisos.
