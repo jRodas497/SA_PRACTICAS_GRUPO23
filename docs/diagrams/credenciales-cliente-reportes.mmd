@@ -1,0 +1,75 @@
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "actorBkg": "#dae8fc",
+    "actorBorder": "#6c8ebf",
+    "actorTextColor": "#000000",
+    "actorLineColor": "#6c8ebf",
+    "signalColor": "#000000",
+    "signalTextColor": "#000000",
+    "labelBoxBkgColor": "#dae8fc",
+    "labelBoxBorderColor": "#6c8ebf",
+    "labelTextColor": "#000000",
+    "loopTextColor": "#000000",
+    "noteBkgColor": "#dae8fc",
+    "noteBorderColor": "#6c8ebf",
+    "noteTextColor": "#000000",
+    "activationBkgColor": "#dae8fc",
+    "activationBorderColor": "#6c8ebf",
+    "sequenceNumberColor": "#ffffff"
+  }
+}}%%
+%% flujo Client Credentials entre Reportes y Catálogo
+sequenceDiagram
+    autonumber
+    actor Op as Operador
+    participant R as Reportes (Go)
+    participant K as Keycloak (realm ticketera)
+    participant C as Catálogo (Spring Boot)
+    participant DB as PostgreSQL
+
+    Op->>R: GET /reportes/eventos-por-fecha
+
+    alt no hay token en caché o le quedan menos de 30 s
+        R->>K: POST /protocol/openid-connect/token<br/>grant_type=client_credentials<br/>Authorization: Basic (client_id:client_secret)
+        K->>K: valida el secret del cliente confidencial<br/>y arma el JWT de la service account
+        K-->>R: 200 {access_token, token_type: Bearer, expires_in: 300}
+        R->>R: guarda el token en memoria<br/>(se renueva 30 s antes de vencer)
+    else token vigente en caché
+        R->>R: reutiliza el token, no llama a Keycloak
+    end
+
+    R->>C: GET /eventos<br/>Authorization: Bearer (token)<br/>X-Timeout-Ms: 3000
+
+    opt llave desconocida (kid nuevo) o caché de JWKS vacía
+        C->>K: GET /protocol/openid-connect/certs
+        K-->>C: JWKS (llaves públicas)
+    end
+
+    C->>C: verifica firma con JWKS, iss, aud=ticketera-catalogo y exp
+
+    alt token inválido (firma, iss, aud o exp)
+        C-->>R: 401 + WWW-Authenticate (invalid_token)
+        R->>R: invalida el token guardado
+        R->>K: POST /token (client_credentials)
+        K-->>R: access_token nuevo
+        R->>C: GET /eventos con el token nuevo (un solo reintento)
+        alt sigue en 401
+            C-->>R: 401
+            R-->>Op: 502 CATALOGO_UNAUTHENTICATED
+        end
+    else rol de la service account no alcanza para ListarEventos
+        C-->>R: 403 + WWW-Authenticate (insufficient_scope)
+        R-->>Op: 502 CATALOGO_PERMISSION_DENIED
+    else token válido y rol comprador
+        C->>DB: SELECT de eventos
+        alt responde antes del plazo
+            DB-->>C: filas
+            C-->>R: 200 {"eventos": [...]}
+            R->>R: convierte fechas a America/Guatemala<br/>y agrupa por día (activos / cancelados)
+            R-->>Op: 200 resumen por fecha<br/>X-Solicitudes-Token: n
+        else se agota el plazo de X-Timeout-Ms
+            C-->>R: 504 {"codigo": "DEADLINE_EXCEEDED"}
+            R-->>Op: 504 DEADLINE_EXCEEDED
+        end
+    end
