@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -21,6 +22,10 @@ import (
 // main carga la configuración, arma el token, el cliente de catálogo y el reporte,
 // arranca el servidor HTTP y lo apaga ordenadamente con SIGTERM
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "-healthcheck" {
+		os.Exit(healthcheck())
+	}
+
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: nivelLog()}))
 
 	cfg, err := config.Cargar(os.Getenv)
@@ -80,4 +85,24 @@ func nivelLog() slog.Level {
 		return slog.LevelDebug
 	}
 	return slog.LevelInfo
+}
+
+// healthcheck llama a /health del propio servicio y devuelve 0 si respondió 200, o 1 si no
+func healthcheck() int {
+	puerto := os.Getenv("REPORTES_HTTP_PORT")
+	if puerto == "" {
+		puerto = "18082"
+	}
+	cliente := &http.Client{Timeout: 2 * time.Second}
+	resp, err := cliente.Get("http://127.0.0.1:" + puerto + "/health")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "healthcheck fallo:", err)
+		return 1
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintln(os.Stderr, "healthcheck status:", resp.StatusCode)
+		return 1
+	}
+	return 0
 }
