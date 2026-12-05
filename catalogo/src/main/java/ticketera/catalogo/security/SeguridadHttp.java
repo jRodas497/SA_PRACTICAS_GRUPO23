@@ -1,5 +1,6 @@
 package ticketera.catalogo.security;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.Map;
 
@@ -8,6 +9,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestTemplate;
+import ticketera.catalogo.application.Plazo;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
@@ -56,9 +61,24 @@ public class SeguridadHttp {
     @Bean
     JwtDecoder jwtDecoder(@Value("${catalogo.jwt.issuer}") String issuer,
                           @Value("${catalogo.jwt.jwks-url}") String jwks,
-                          @Value("${catalogo.jwt.audience}") String audience) {
+                          @Value("${catalogo.jwt.audience}") String audience,
+                          @Value("${catalogo.jwt.jwks-timeout-ms}") int timeoutMs) {
+        if (timeoutMs <= 0) throw new IllegalArgumentException("El timeout JWKS debe ser positivo");
+        // Se crea una fábrica por solicitud para no compartir límites mutables entre hilos.
+        ClientHttpRequestFactory factory = (uri, metodo) -> {
+            var restante = Plazo.restanteMs();
+            if (restante.isPresent() && restante.getAsLong() <= 0)
+                throw new IOException("Plazo agotado antes de consultar JWKS");
+            int espera = restante.isPresent() ? (int) Math.min(timeoutMs, restante.getAsLong()) : timeoutMs;
+            var conexion = new SimpleClientHttpRequestFactory();
+            conexion.setConnectTimeout(espera);
+            conexion.setReadTimeout(espera);
+            return conexion.createRequest(uri, metodo);
+        };
+        var cliente = new RestTemplate(factory);
         var decoder = NimbusJwtDecoder.withJwkSetUri(jwks)
-                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256).build();
+                .jwsAlgorithm(org.springframework.security.oauth2.jose.jws.SignatureAlgorithm.RS256)
+                .restOperations(cliente).build();
         OAuth2TokenValidator<Jwt> claims = jwt -> jwt.getExpiresAt() != null
                 && jwt.getAudience() != null && jwt.getAudience().contains(audience)
                 ? OAuth2TokenValidatorResult.success()

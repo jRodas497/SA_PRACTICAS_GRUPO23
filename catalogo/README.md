@@ -4,8 +4,8 @@
 
 HTTP REST/JSON es el transporte principal provisional según
 [ADR-001](../docs/adr/ADR-001-transporte-comunicacion.md). Las cuatro rutas
-reutilizan `CatalogoService` y PostgreSQL. HTTP incorpora validación JWT y roles; la prueba con Keycloak real, rotación de
-llaves y timeouts siguen pendientes. Los adaptadores HTTP y gRPC están
+reutilizan `CatalogoService` y PostgreSQL. HTTP incorpora validación JWT, roles y límites de espera; las pruebas registradas
+incluyen Keycloak real, rotación de llaves y plazos de PostgreSQL. Los adaptadores HTTP y gRPC están
 desactivados por defecto; la seguridad implementada para el proyecto es HTTP.
 Se conserva el contrato Protobuf y su adaptador. Los apartados gRPC documentan
 ese avance conservado, no el transporte principal vigente.
@@ -80,7 +80,8 @@ temporal aislado. Se comprobó que:
 - el segundo arranque conserva el evento y mantiene una sola aplicación de V1.
 
 El contenedor temporal y su almacenamiento se eliminaron al terminar. Esta
-verificación cubre el esquema y el arranque, no los RPC ni la seguridad pendiente.
+verificación cubrió el esquema y el arranque; las pruebas posteriores de RPC y
+seguridad se describen en sus respectivas secciones.
 
 ## Repositorio JDBC
 
@@ -92,9 +93,9 @@ viven en `src/main/java/ticketera/catalogo/` y no dependen de Protobuf.
 mediante `JdbcClient`. Los valores se pasan como parámetros SQL. Listar incluye
 cancelados y ordena por fecha e ID; obtener y cancelar devuelven `Optional.empty()`
 si el UUID no existe. Cancelar conserva el registro y sus demás datos. Las
-escrituras son transaccionales. Los handlers futuros deberán validar las entradas,
-generar el UUID y traducir los errores a estados gRPC; este repositorio todavía
-no propaga deadlines.
+escrituras son transaccionales. La capa de aplicación valida las entradas y los
+controladores traducen las respuestas al transporte. El repositorio aplica el plazo
+HTTP restante a las sentencias PostgreSQL; gRPC no propaga su deadline aquí.
 
 `src/test/java/ticketera/catalogo/persistence/EventoRepositoryTest.java` comprueba
 estas operaciones sobre PostgreSQL real, incluidos texto con apariencia de SQL,
@@ -133,8 +134,7 @@ persistida. Los errores al cliente no incluyen SQL ni causas internas.
 
 `application.properties` incorpora `CATALOGO_GRPC_ENABLED`, desactivado por
 defecto. Para probar manualmente este avance exclusivamente en local, exportar
-`CATALOGO_GRPC_ENABLED=true` antes de arrancar Java. No hay validación de tokens
-ni roles todavía. gRPC no tiene todavía una política de roles equivalente y no debe habilitarse para integración.
+`CATALOGO_GRPC_ENABLED=true` antes de arrancar Java. gRPC no tiene una política de roles equivalente a HTTP y no debe habilitarse para integración.
 
 `src/test/java/ticketera/catalogo/grpc/CatalogoGrpcServiceTest.java` realiza llamadas
 por un canal gRPC real a un puerto asignado dinámicamente y comprueba el ciclo
@@ -298,8 +298,68 @@ Resultado del 04/12/2026:
 | Tabla bloqueada, `X-Timeout-Ms: 60000` | 504 en ~3.0 s (no amplía) |
 | `POST` con `X-Timeout-Ms: 1` | 504 y ningún evento creado |
 
-**Limitación conocida:** el plazo se aplica en la base de datos, no durante la
-validación del JWT. Con la caché del JWKS vacía, una petición con
-`X-Timeout-Ms: 1000` respondió 504 en 1.66 s: la descarga del JWKS no se corta
-al agotarse el plazo, y por defecto no tiene timeout propio. Pendiente de
-corregir.
+### Espera al consultar JWKS
+
+`JWKS_TIMEOUT_MS` limita por separado la espera de conexión y de lectura de la
+respuesta JWKS; por defecto es 500 ms y debe ser mayor que cero. Si la petición
+HTTP dispone de menos tiempo, cada límite se reduce al plazo restante al iniciar
+la consulta. Se conserva la caché de Spring Security, sin consultar Keycloak por
+cada llamada con una llave conocida. Si no se puede verificar un token, la
+solicitud no obtiene acceso.
+
+Los límites son por operación de red: no constituyen un límite total estricto de
+la petición. Conexión y lectura pueden acumularse, y la resolución DNS, tiempos
+entre lecturas, concurrencia o validación no están limitados por un cronómetro
+general. Un fallo de JWKS se trata como fallo de autenticación/proveedor, no
+necesariamente como un 504 de plazo. El mecanismo de PostgreSQL sigue aplicando
+el tiempo restante al llegar al repositorio.
+
+`src/test/java/ticketera/catalogo/security/JwksTimeoutTest.java` crea un servidor
+JWKS local: comprueba una firma de prueba real, la reutilización de la caché y el
+límite de espera frente a una respuesta lenta. Las llaves y tokens se generan
+únicamente en la prueba; la aplicación no emite tokens propios.
+
+La configuración del cliente HTTP para JWKS está en `SeguridadHttp.java`; cada
+consulta usa su propia configuración para evitar compartir límites mutables entre
+peticiones concurrentes. La configuración usa la interfaz `RestOperations` que
+Spring Security proporciona para personalizar las esperas del JWKS.
+
+## Construcción del contenedor
+
+El Dockerfile se construye desde la raíz del repositorio porque Maven genera
+código desde `proto/catalogo.proto`:
+
+```bash
+docker build -f catalogo/Dockerfile -t ticketera-catalogo .
+```
+
+`Dockerfile` usa Maven y Java 21 para compilar; copia solo el JAR a una segunda
+imagen con Java 21 y ejecuta la aplicación como usuario sin privilegios. La
+compilación de la imagen omite la ejecución de pruebas: para ejecutarlas usar
+`python3 catalogo/scripts/probar-persistencia.py` desde la raíz. El `.dockerignore`
+de la raíz excluye archivos de entorno, dependencias locales y resultados de
+compilación del contexto de Docker.
+
+El Compose grupal ya configura el contexto y las variables de conexión de
+Catálogo. El realm grupal y Compose usan audiencia `ticketera-catalogo`; el
+entorno `catalogo/dev` usa `catalogo`. El issuer público y la URL interna del
+JWKS deben apuntar al mismo realm. Coordinar el Compose y los valores definitivos
+con el integrante 1.
+
+Verificación del 04/12/2026: se construyó la imagen y se levantaron PostgreSQL,
+Keycloak y Catálogo con el Compose grupal en un proyecto temporal aislado. Se
+aplicó la migración y `GET /eventos` devolvió la lista vacía con un token real de
+la cuenta `ticketera-reportes` por Client Credentials; sin token devolvió 401.
+Se eliminaron el proyecto y el volumen temporales. En esa primera prueba no se arrancó Reportes; la prueba posterior se describe
+en la sección siguiente.
+
+### Prueba de integración con Reportes
+
+El 04/12/2026 se probaron Catálogo en `b7045b7` y Reportes en `c72f16f`
+en una copia temporal, con PostgreSQL y Keycloak del Compose grupal. En un
+proyecto Docker aislado se insertó un evento activo directamente en la base de
+pruebas y se llamó dos veces a `GET /reportes/eventos-por-fecha`: el resumen
+incluyó un evento activo y `X-Solicitudes-Token` permaneció en 1. Esto comprueba
+que Reportes consultó Catálogo y reutilizó el token en esas dos llamadas; no
+verifica la creación HTTP del evento ni la renovación tras su vencimiento. Los
+contenedores y el volumen temporales se eliminaron al finalizar.

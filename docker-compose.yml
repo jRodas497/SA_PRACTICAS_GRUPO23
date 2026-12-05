@@ -57,7 +57,10 @@ services:
     networks: [interna]
 
   catalogo:
-    build: ./catalogo
+    # El contrato compartido proto/ está fuera de catalogo/.
+    build:
+      context: .
+      dockerfile: catalogo/Dockerfile
     restart: unless-stopped
     depends_on:
       postgres:
