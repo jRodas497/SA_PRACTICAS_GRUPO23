@@ -1,4 +1,4 @@
-// aquí reportes levanta el Servicio de Reportes de la ticketera.
+// main es el comando que levanta el Servicio de Reportes de la ticketera
 package main
 
 import (
@@ -11,13 +11,16 @@ import (
 	"syscall"
 	"time"
 
+	"ticketera/reportes/internal/catalogo"
 	"ticketera/reportes/internal/config"
+	"ticketera/reportes/internal/reporte"
 	"ticketera/reportes/internal/servidor"
+	"ticketera/reportes/internal/token"
 )
 
-// main carga la configuración, arranca el servidor HTTP y lo apaga ordenadamente con SIGTERM
+// main carga la configuración, arma el token, el cliente de catálogo y el reporte,
+// arranca el servidor HTTP y lo apaga ordenadamente con SIGTERM
 func main() {
-	// logs en JSON a stdout para que docker compose logs se puedan filtrar con jq
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: nivelLog()}))
 
 	cfg, err := config.Cargar(os.Getenv)
@@ -27,11 +30,27 @@ func main() {
 	}
 	log.Info("configuracion cargada", "config", cfg.ParaLog())
 
-	// señales de docker stop y ctrl+c para cerrar bien
 	ctx, cancelar := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancelar()
 
-	srv := servidor.Nuevo(cfg.DireccionEscucha(), log)
+	tokens := token.Nuevo(token.Opciones{
+		URLToken:     cfg.KeycloakTokenURL,
+		ClientID:     cfg.ClientID,
+		ClientSecret: cfg.ClientSecret,
+		Timeout:      cfg.TimeoutKeycloak,
+		Margen:       cfg.MargenRenovacion,
+		Log:          log,
+	})
+	cliCatalogo := catalogo.Nuevo(catalogo.Opciones{
+		BaseURL: cfg.CatalogoBaseURL,
+		Tokens:  tokens,
+		Timeout: cfg.TimeoutHTTP,
+		Plazo:   cfg.PlazoCatalogo,
+		Log:     log,
+	})
+	rep := reporte.Nuevo(cliCatalogo, cfg.ZonaHoraria, tokens.Solicitudes, log)
+
+	srv := servidor.Nuevo(cfg.DireccionEscucha(), log, rep)
 
 	errServidor := make(chan error, 1)
 	go func() {
@@ -41,14 +60,12 @@ func main() {
 
 	select {
 	case err := <-errServidor:
-		// si el puerto está ocupado o algo así, sale con error
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("el servidor se detuvo", "error", err.Error())
 			os.Exit(1)
 		}
 	case <-ctx.Done():
 		log.Info("apagando servicio de reportes")
-		// aquí se esperan unos 10 segundos a las peticiones que estén en curso
 		ctxApagado, cancelarApagado := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancelarApagado()
 		if err := srv.Shutdown(ctxApagado); err != nil {
@@ -57,7 +74,7 @@ func main() {
 	}
 }
 
-// nivelLog devuelve debug si REPORTES_LOG_LEVEL=debug e info en cualquier otro caso
+// nivelLog devuelve debug si REPORTES_LOG_LEVEL=debug y info en cualquier otro caso
 func nivelLog() slog.Level {
 	if os.Getenv("REPORTES_LOG_LEVEL") == "debug" {
 		return slog.LevelDebug

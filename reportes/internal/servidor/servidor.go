@@ -1,4 +1,4 @@
-// este package arma el servidor HTTP del servicio de reportes
+// servidor arma el servidor HTTP del servicio de reportes
 package servidor
 
 import (
@@ -8,17 +8,18 @@ import (
 	"time"
 )
 
-// Nuevo recibe la dirección de escucha y el logger, y devuelve el servidor HTTP con sus rutas
-func Nuevo(direccion string, log *slog.Logger) *http.Server {
+// Nuevo recibe la dirección de escucha, el logger y el handler del reporte, y devuelve el servidor HTTP con sus rutas
+func Nuevo(direccion string, log *slog.Logger, reporte http.Handler) *http.Server {
 	mux := http.NewServeMux()
 
-	// aquí solo se registra GET, así cualquier otro método devuelve 405 automáticamente
 	mux.HandleFunc("GET /health", salud)
+	if reporte != nil {
+		mux.Handle("GET /reportes/eventos-por-fecha", reporte)
+	}
 
 	return &http.Server{
-		Addr:    direccion,
-		Handler: registrarPeticiones(mux, log),
-		// aquí se ponen límites para que una conexión lenta no se quede colgada para siempre
+		Addr:              direccion,
+		Handler:           registrarPeticiones(mux, log),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -63,12 +64,10 @@ func registrarPeticiones(siguiente http.Handler, log *slog.Logger) http.Handler 
 		g := &grabadorStatus{ResponseWriter: w, status: http.StatusOK}
 		siguiente.ServeHTTP(g, r)
 
-		// el healthcheck de docker pega seguido, por eso mejor ponerlo en debug para no llenar los logs
 		nivel := slog.LevelInfo
 		if r.URL.Path == "/health" {
 			nivel = slog.LevelDebug
 		}
-		// aquí no se registran headers para que el Authorization nunca termine en un log
 		log.Log(r.Context(), nivel, "peticion atendida",
 			"metodo", r.Method,
 			"ruta", r.URL.Path,
