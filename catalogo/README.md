@@ -323,3 +323,32 @@ La configuración del cliente HTTP para JWKS está en `SeguridadHttp.java`; cada
 consulta usa su propia configuración para evitar compartir límites mutables entre
 peticiones concurrentes. La configuración usa la interfaz `RestOperations` que
 Spring Security proporciona para personalizar las esperas del JWKS.
+
+## Construcción del contenedor
+
+El Dockerfile se construye desde la raíz del repositorio porque Maven genera
+código desde `proto/catalogo.proto`:
+
+```bash
+docker build -f catalogo/Dockerfile -t ticketera-catalogo .
+```
+
+`Dockerfile` usa Maven y Java 21 para compilar; copia solo el JAR a una segunda
+imagen con Java 21 y ejecuta la aplicación como usuario sin privilegios. La
+compilación de la imagen omite la ejecución de pruebas: para ejecutarlas usar
+`python3 catalogo/scripts/probar-persistencia.py` desde la raíz. El `.dockerignore`
+de la raíz excluye archivos de entorno, dependencias locales y resultados de
+compilación del contexto de Docker.
+
+El Compose grupal ya configura el contexto y las variables de conexión de
+Catálogo. El realm grupal y Compose usan audiencia `ticketera-catalogo`; el
+entorno `catalogo/dev` usa `catalogo`. El issuer público y la URL interna del
+JWKS deben apuntar al mismo realm. Coordinar el Compose y los valores definitivos
+con el integrante 1.
+
+Verificación del 04/12/2026: se construyó la imagen y se levantaron PostgreSQL,
+Keycloak y Catálogo con el Compose grupal en un proyecto temporal aislado. Se
+aplicó la migración y `GET /eventos` devolvió la lista vacía con un token real de
+la cuenta `ticketera-reportes` por Client Credentials; sin token devolvió 401.
+Se eliminaron el proyecto y el volumen temporales. No se arrancó el servicio de
+Reportes ni se verificó todavía el resumen completo de extremo a extremo.
