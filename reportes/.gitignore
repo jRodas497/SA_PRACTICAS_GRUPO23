@@ -1,0 +1,10 @@
+# binarios que genera go build
+/reportes
+/bin/
+
+# archivos locales con secretos, nunca se suben
+.env
+*.env.local
+
+# salida de pruebas
+coverage.out

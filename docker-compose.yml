@@ -84,7 +84,6 @@ services:
     networks: [interna]
 
   reportes:
-    # Dockerfile aportado por el integrante 3 (contexto ./reportes)
     build: ./reportes
     restart: unless-stopped
     depends_on:
@@ -99,6 +98,8 @@ services:
       CATALOGO_BASE_URL: ${CATALOGO_BASE_URL:-http://catalogo:18081}
       HTTP_TIMEOUT_MS: ${HTTP_TIMEOUT_MS:-5000}
       TOKEN_REFRESH_MARGIN_SECONDS: ${TOKEN_REFRESH_MARGIN_SECONDS:-30}
+    ports:
+      - "127.0.0.1:18082:18082"
     networks: [interna]
 
   # Opcional: demostración del flujo PKCE (sin login propio; login alojado en Keycloak)

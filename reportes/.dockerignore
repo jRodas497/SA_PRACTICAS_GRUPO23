@@ -1,0 +1,7 @@
+# archivos que no entran al contexto del build
+.env
+*.env.local
+coverage.out
+/reportes
+/bin/
+*.md
