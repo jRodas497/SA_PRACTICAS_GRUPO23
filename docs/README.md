@@ -83,7 +83,7 @@ repartida en los handlers. Los roles se leen del claim `realm_access.roles` del 
 |---|---|
 | **Sesiones de servidor** | Atan la autenticación a un almacén de sesiones compartido y a cookies. Sirven poco para APIs y para que un servicio llame a otro, y cada servicio tendría que consultar ese almacén. |
 | **SAML** | Está basado en XML y es pesado; está pensado para SSO web empresarial. No encaja con una SPA ni con la comunicación entre servicios. |
-| **OpenID Connect (sobre OAuth 2.0)** ✔ | Usa JSON/JWT, ofrece Authorization Code + PKCE para usuarios y Client Credentials para servicios, y cada servicio valida el token **localmente** con JWKS, sin consultar a Keycloak en cada petición. |
+| **OpenID Connect (sobre OAuth 2.0)** | Usa JSON/JWT, ofrece Authorization Code + PKCE para usuarios y Client Credentials para servicios, y cada servicio valida el token **localmente** con JWKS, sin consultar a Keycloak en cada petición. |
 
 **Decisión:** OIDC sobre OAuth 2.0 con Keycloak como único emisor de tokens. Ningún servicio guarda contraseñas ni
 emite tokens propios.
