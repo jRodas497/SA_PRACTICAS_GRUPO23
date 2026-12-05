@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -52,19 +53,31 @@ type Opciones struct {
 	URLToken     string
 	ClientID     string
 	ClientSecret string
-	Timeout      time.Duration // tiempo máximo de cada solicitud a Keycloak
-	Cliente      *http.Client  // opcional, si viene nil uso uno propio
-	Log          *slog.Logger  // opcional
+	Timeout      time.Duration    // tiempo máximo de cada solicitud a Keycloak
+	Margen       time.Duration    // cuánto antes de vencer se pide uno nuevo
+	Cliente      *http.Client     // opcional, si viene nil uso uno propio
+	Log          *slog.Logger     // opcional
+	Ahora        func() time.Time // opcional, lo uso en las pruebas para mover el reloj
 }
 
-// Proveedor pide access tokens a Keycloak usando la identidad propia del servicio.
+// Proveedor pide access tokens a Keycloak usando la identidad propia del servicio
+// y los guarda en memoria para reutilizarlos mientras sigan vigentes.
 type Proveedor struct {
 	urlToken     string
 	clientID     string
 	clientSecret string
 	timeout      time.Duration
+	margen       time.Duration
 	cliente      *http.Client
 	log          *slog.Logger
+	ahora        func() time.Time
+
+	// mu protege el token guardado; renovacion deja que solo una goroutine hable con Keycloak a la vez
+	mu         sync.RWMutex
+	token      string
+	renovarEn  time.Time // a partir de aquí ya no lo reutilizo
+	vence      time.Time // momento en que Keycloak lo da por vencido
+	renovacion chan struct{}
 
 	solicitudes atomic.Int64 // cuántas veces se le pidió token a Keycloak
 }
@@ -97,24 +110,103 @@ func Nuevo(op Opciones) *Proveedor {
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
+	margen := op.Margen
+	if margen < 0 {
+		margen = 0
+	}
+	ahora := op.Ahora
+	if ahora == nil {
+		ahora = time.Now
+	}
 	return &Proveedor{
 		urlToken:     op.URLToken,
 		clientID:     op.ClientID,
 		clientSecret: op.ClientSecret,
 		timeout:      timeout,
+		margen:       margen,
 		cliente:      cliente,
 		log:          log.With("componente", "token"),
+		ahora:        ahora,
+		// canal de capacidad 1: funciona como mutex pero puedo cancelarlo con el contexto
+		renovacion: make(chan struct{}, 1),
 	}
 }
 
-// Token devuelve un access token para llamar a Catálogo.
+// Token devuelve un access token vigente. Reutiliza el guardado y solo le pide uno nuevo
+// a Keycloak cuando no hay o cuando ya está dentro del margen de renovación.
 func (p *Proveedor) Token(ctx context.Context) (string, error) {
-	// por ahora pido uno nuevo cada vez; en el siguiente paso agrego la caché
+	// primero reviso la caché sin bloquear a nadie más
+	if tok, ok := p.vigente(); ok {
+		p.log.Info("token reutilizado de cache", "solicitudes_keycloak", p.solicitudes.Load())
+		return tok, nil
+	}
+
+	// tomo el turno de renovación; si el contexto se cancela mientras espero, me salgo
+	select {
+	case p.renovacion <- struct{}{}:
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+	defer func() { <-p.renovacion }()
+
+	// vuelvo a revisar porque otra goroutine pudo haberlo renovado mientras yo esperaba
+	if tok, ok := p.vigente(); ok {
+		p.log.Info("token renovado por otra peticion, lo reutilizo", "solicitudes_keycloak", p.solicitudes.Load())
+		return tok, nil
+	}
+
+	p.log.Info("token ausente o por vencer, pido uno nuevo")
+	obtenido := p.ahora()
 	r, err := p.solicitar(ctx)
 	if err != nil {
+		// si falla no toco lo guardado; el siguiente intento vuelve a pedir, sin ciclos
 		return "", err
 	}
+	p.guardar(r, obtenido)
 	return r.AccessToken, nil
+}
+
+// Invalidar descarta el token guardado si sigue siendo el que se usó. Sirve cuando Catálogo
+// responde 401 y se quiere reintentar una sola vez con un token nuevo.
+func (p *Proveedor) Invalidar(tokenUsado string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	// solo lo borro si es el mismo, para no tirar uno que otra petición acaba de renovar
+	if p.token != "" && p.token == tokenUsado {
+		p.token = ""
+		p.log.Warn("token invalidado por rechazo de catalogo")
+	}
+}
+
+// vigente devuelve el token guardado si todavía no llegó a su momento de renovación.
+func (p *Proveedor) vigente() (string, bool) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	if p.token == "" || !p.ahora().Before(p.renovarEn) {
+		return "", false
+	}
+	return p.token, true
+}
+
+// guardar deja el token en memoria y calcula cuándo hay que renovarlo.
+func (p *Proveedor) guardar(r respuestaToken, obtenido time.Time) {
+	vida := time.Duration(r.ExpiresIn) * time.Second
+
+	// si la vida del token es menor o igual al margen, uso la mitad de la vida como margen
+	// para no quedarme pidiendo un token en cada llamada
+	margen := p.margen
+	if margen >= vida {
+		margen = vida / 2
+	}
+
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	// cuento desde antes de mandar la solicitud, así me quedo del lado seguro
+	p.token = r.AccessToken
+	p.vence = obtenido.Add(vida)
+	p.renovarEn = p.vence.Add(-margen)
+	p.log.Info("token guardado en cache",
+		"vence", p.vence.Format(time.RFC3339), "renovar_en", p.renovarEn.Format(time.RFC3339))
 }
 
 // Solicitudes devuelve cuántas veces se ha pedido token a Keycloak desde que arrancó el servicio.
