@@ -1,5 +1,5 @@
-// este package es el adaptador que consume el Servicio de Catálogo por HTTP
-// Los tipos siguen el mapeo JSON del contrato proto/catalogo.proto
+// catalogo es el adaptador que consume el Servicio de Catálogo por HTTP.
+// Los tipos siguen el mapeo JSON del contrato proto/catalogo.proto.
 package catalogo
 
 import (
@@ -17,10 +17,10 @@ import (
 	"ticketera/reportes/internal/resumen"
 )
 
-// tamañoMaximoRespuesta limita lo que leo de Catálogo
+// tamañoMaximoRespuesta limita a 8 MB lo que se lee de Catálogo
 const tamañoMaximoRespuesta = 8 << 20
 
-// Códigos con los que se clasificanlos fallos de Catálogo
+// Códigos con los que se clasifican los fallos de Catálogo
 const (
 	CodigoNoAutenticado       = "UNAUTHENTICATED"
 	CodigoPermisoDenegado     = "PERMISSION_DENIED"
@@ -30,11 +30,11 @@ const (
 	CodigoRespuestaInesperada = "RESPUESTA_INESPERADA"
 )
 
-// ErrorCatalogo describe por qué falló la llamada a Catálogo
+// ErrorCatalogo describe por qué falló la llamada a Catálogo.
 type ErrorCatalogo struct {
-	Status  int    // status HTTP que responde Catálogo, 0 si no hay respuesta
-	Codigo  string // UNAUTHENTICATED, PERMISSION_DENIED, DEADLINE_EXCEEDED, etc.
-	Mensaje string // detalle sin datos sensibles (ej. error_description del WWW-Authenticate)
+	Status  int
+	Codigo  string
+	Mensaje string
 	Causa   error
 }
 
@@ -59,14 +59,14 @@ type ProveedorToken interface {
 	Invalidar(tokenUsado string)
 }
 
-// Opciones agrupa la configuración del cliente.
+// Opciones agrupa la configuración del cliente
 type Opciones struct {
-	BaseURL string         // ej. http://catalogo:18081, sin barra final
-	Tokens  ProveedorToken // de donde sale el access token de servicio
-	Timeout time.Duration  // tiempo máximo de cada intento contra Catálogo
-	Plazo   time.Duration  // lo que se manda en X-Timeout-Ms
-	Cliente *http.Client   // opcional
-	Log     *slog.Logger   // opcional
+	BaseURL string
+	Tokens  ProveedorToken
+	Timeout time.Duration
+	Plazo   time.Duration
+	Cliente *http.Client
+	Log     *slog.Logger
 }
 
 // Cliente llama a ListarEventos con la identidad propia del Servicio de Reportes
@@ -124,10 +124,26 @@ func Nuevo(op Opciones) *Cliente {
 func (c *Cliente) ListarEventos(ctx context.Context) ([]resumen.Evento, error) {
 	tok, err := c.tokens.Token(ctx)
 	if err != nil {
-		// el error del token ya viene clasificado
 		return nil, err
 	}
-	return c.listarConToken(ctx, tok)
+
+	eventos, err := c.listarConToken(ctx, tok)
+	var ec *ErrorCatalogo
+	if !errors.As(err, &ec) || ec.Status != http.StatusUnauthorized {
+		return eventos, err
+	}
+
+	c.log.Warn("catalogo respondio 401, reintento una vez con token nuevo", "detalle", ec.Mensaje)
+	c.tokens.Invalidar(tok)
+	nuevo, err := c.tokens.Token(ctx)
+	if err != nil {
+		return nil, err
+	}
+	eventos, err = c.listarConToken(ctx, nuevo)
+	if errors.As(err, &ec) && ec.Status == http.StatusUnauthorized {
+		c.log.Error("catalogo sigue rechazando con token nuevo, revisar audiencia, issuer o JWKS", "detalle", ec.Mensaje)
+	}
+	return eventos, err
 }
 
 // listarConToken hace un intento de GET /eventos con el token indicado
@@ -185,7 +201,6 @@ func (c *Cliente) plazoParaEnviar(ctx context.Context) time.Duration {
 			plazo = queda
 		}
 	}
-	// el catálogo ignora valores menores o iguales a cero
 	if plazo < time.Millisecond {
 		plazo = time.Millisecond
 	}
@@ -198,13 +213,12 @@ var (
 	reDescripcionBearer = regexp.MustCompile(`error_description="([^"]*)"`)
 )
 
-// clasificar convierte una respuesta no exitosa de Catálogo en un ErrorCatalogo.
+// clasificar convierte una respuesta no exitosa de Catálogo en un ErrorCatalogo
 func clasificar(resp *http.Response, datos []byte) *ErrorCatalogo {
 	e := &ErrorCatalogo{Status: resp.StatusCode}
 
 	switch resp.StatusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		// spring security responde con cuerpo vacío; la causa viene en WWW-Authenticate
 		if resp.StatusCode == http.StatusUnauthorized {
 			e.Codigo = CodigoNoAutenticado
 		} else {
@@ -219,7 +233,6 @@ func clasificar(resp *http.Response, datos []byte) *ErrorCatalogo {
 		return e
 	}
 
-	// para el resto se usa el formato {"codigo","mensaje"} de ApiExceptionHandler si viene
 	var cuerpo errorJSON
 	if json.Unmarshal(datos, &cuerpo) == nil && cuerpo.Codigo != "" {
 		e.Codigo = cuerpo.Codigo

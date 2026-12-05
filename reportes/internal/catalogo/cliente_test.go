@@ -178,7 +178,7 @@ func TestRespuestasMalformadas(t *testing.T) {
 	}
 }
 
-// TestCatalogoLentoOApagado es el del error controlado, nunca lista vacía
+// TestCatalogoLentoOApagado revisa que un Catálogo lento o apagado dé un error controlado y nunca una lista vacía
 func TestCatalogoLentoOApagado(t *testing.T) {
 	t.Run("lento", func(t *testing.T) {
 		cli := levantarCatalogo(t, func(w http.ResponseWriter, _ *http.Request) {
@@ -211,7 +211,7 @@ func TestCatalogoLentoOApagado(t *testing.T) {
 	})
 }
 
-// TestErrorDeTokenNoLlamaACatalogo revisa que sin token no se haga la petición a Catálogo.
+// TestErrorDeTokenNoLlamaACatalogo revisa que sin token no se haga la petición a Catálogo
 func TestErrorDeTokenNoLlamaACatalogo(t *testing.T) {
 	errToken := errors.New("keycloak caido")
 	llamado := false
@@ -226,7 +226,7 @@ func TestErrorDeTokenNoLlamaACatalogo(t *testing.T) {
 	}
 }
 
-// TestPlazoNoSuperaElContexto revisa que X-Timeout-Ms no sea mayor que lo que queda de tiempo.
+// TestPlazoNoSuperaElContexto revisa que X-Timeout-Ms no sea mayor que lo que queda de tiempo
 func TestPlazoNoSuperaElContexto(t *testing.T) {
 	var recibido int
 	cli := levantarCatalogo(t, func(w http.ResponseWriter, r *http.Request) {
@@ -242,5 +242,76 @@ func TestPlazoNoSuperaElContexto(t *testing.T) {
 	}
 	if recibido <= 0 || recibido > 200 {
 		t.Errorf("X-Timeout-Ms = %d, esperaba entre 1 y 200", recibido)
+	}
+}
+
+// TestReintentaUnaVezAnte401 revisa que un 401 provoque exactamente un reintento con token nuevo
+func TestReintentaUnaVezAnte401(t *testing.T) {
+	var tokensRecibidos []string
+	var mu sync.Mutex
+	tokens := &tokensFalsos{}
+	cli := levantarCatalogo(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		tokensRecibidos = append(tokensRecibidos, r.Header.Get("Authorization"))
+		mu.Unlock()
+		if r.Header.Get("Authorization") == "Bearer token-0" {
+			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token", error_description="Jwt expired"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		fmt.Fprint(w, `{"eventos":[]}`)
+	}, tokens)
+
+	if _, err := cli.ListarEventos(context.Background()); err != nil {
+		t.Fatalf("esperaba éxito en el reintento, vino %v", err)
+	}
+	if len(tokensRecibidos) != 2 || tokensRecibidos[1] != "Bearer token-1" {
+		t.Errorf("tokens recibidos = %v", tokensRecibidos)
+	}
+	if len(tokens.invalidados) != 1 || tokens.invalidados[0] != "token-0" {
+		t.Errorf("invalidados = %v", tokens.invalidados)
+	}
+}
+
+// TestNoReintentaMasDeUnaVez es el caso de audiencia mala: el 401 sigue y no hay ciclo
+func TestNoReintentaMasDeUnaVez(t *testing.T) {
+	var llamadas int
+	var mu sync.Mutex
+	cli := levantarCatalogo(t, func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		llamadas++
+		mu.Unlock()
+		w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token", error_description="The required audience is missing"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}, &tokensFalsos{})
+
+	_, err := cli.ListarEventos(context.Background())
+	var ec *ErrorCatalogo
+	if !errors.As(err, &ec) || ec.Codigo != CodigoNoAutenticado {
+		t.Fatalf("esperaba %s, vino %v", CodigoNoAutenticado, err)
+	}
+	if llamadas != 2 {
+		t.Errorf("llamadas = %d, esperaba 2 (original + un reintento)", llamadas)
+	}
+}
+
+// TestNoReintentaAnte403 revisa que un rol insuficiente no se reintente
+func TestNoReintentaAnte403(t *testing.T) {
+	var llamadas int
+	var mu sync.Mutex
+	tokens := &tokensFalsos{}
+	cli := levantarCatalogo(t, func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		llamadas++
+		mu.Unlock()
+		w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope"`)
+		w.WriteHeader(http.StatusForbidden)
+	}, tokens)
+
+	if _, err := cli.ListarEventos(context.Background()); err == nil {
+		t.Fatal("esperaba error")
+	}
+	if llamadas != 1 || len(tokens.invalidados) != 0 {
+		t.Errorf("llamadas=%d invalidados=%v", llamadas, tokens.invalidados)
 	}
 }
