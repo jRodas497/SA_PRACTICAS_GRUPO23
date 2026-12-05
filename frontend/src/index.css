@@ -1,0 +1,38 @@
+body { 
+    font-family: system-ui, sans-serif; 
+    color: #1b1f24; 
+    margin: 0; 
+}
+    
+main { 
+    max-width: 42rem; 
+    margin: 2rem auto; 
+    padding: 0 1rem; 
+    text-align: left; 
+}
+
+button { 
+    padding: .5rem 1rem; 
+    margin-right: .5rem; 
+    cursor: pointer; 
+}
+
+dl { 
+    display: grid; 
+    grid-template-columns: 9rem 1fr; 
+    gap: .25rem 1rem; 
+}
+
+dt { 
+    font-weight: 600; 
+}
+
+dd { 
+    margin: 0; 
+}
+
+pre { 
+    background: #f3f4f6; 
+    padding: .75rem; 
+    overflow: auto; 
+}
