@@ -298,8 +298,28 @@ Resultado del 04/12/2026:
 | Tabla bloqueada, `X-Timeout-Ms: 60000` | 504 en ~3.0 s (no amplía) |
 | `POST` con `X-Timeout-Ms: 1` | 504 y ningún evento creado |
 
-**Limitación conocida:** el plazo se aplica en la base de datos, no durante la
-validación del JWT. Con la caché del JWKS vacía, una petición con
-`X-Timeout-Ms: 1000` respondió 504 en 1.66 s: la descarga del JWKS no se corta
-al agotarse el plazo, y por defecto no tiene timeout propio. Pendiente de
-corregir.
+### Espera al consultar JWKS
+
+`JWKS_TIMEOUT_MS` limita por separado la espera de conexión y de lectura de la
+respuesta JWKS; por defecto es 500 ms y debe ser mayor que cero. Si la petición
+HTTP dispone de menos tiempo, cada límite se reduce al plazo restante al iniciar
+la consulta. Se conserva la caché de Spring Security, sin consultar Keycloak por
+cada llamada con una llave conocida. Si no se puede verificar un token, la
+solicitud no obtiene acceso.
+
+Los límites son por operación de red: no constituyen un límite total estricto de
+la petición. Conexión y lectura pueden acumularse, y la resolución DNS, tiempos
+entre lecturas, concurrencia o validación no están limitados por un cronómetro
+general. Un fallo de JWKS se trata como fallo de autenticación/proveedor, no
+necesariamente como un 504 de plazo. El mecanismo de PostgreSQL sigue aplicando
+el tiempo restante al llegar al repositorio.
+
+`src/test/java/ticketera/catalogo/security/JwksTimeoutTest.java` crea un servidor
+JWKS local: comprueba una firma de prueba real, la reutilización de la caché y el
+límite de espera frente a una respuesta lenta. Las llaves y tokens se generan
+únicamente en la prueba; la aplicación no emite tokens propios.
+
+La configuración del cliente HTTP para JWKS está en `SeguridadHttp.java`; cada
+consulta usa su propia configuración para evitar compartir límites mutables entre
+peticiones concurrentes. La configuración usa la interfaz `RestOperations` que
+Spring Security proporciona para personalizar las esperas del JWKS.
