@@ -1,0 +1,179 @@
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram id="pkce" name="PKCE">
+    <mxGraphModel dx="1746" dy="961" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="972" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pkce-1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;participant=umlActor;verticalAlign=bottom;labelPosition=center;verticalLabelPosition=top;" value="Usuario (navegador)" vertex="1">
+          <mxGeometry height="892" width="40" x="120" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pkce-2" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Cliente público ticketera-web" vertex="1">
+          <mxGeometry height="892" width="200" x="380" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pkce-3" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Keycloak (realm ticketera)" vertex="1">
+          <mxGeometry height="892" width="200" x="720" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pkce-4" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Catálogo" vertex="1">
+          <mxGeometry height="892" width="200" x="1060" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="pkce-5" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="1. Iniciar sesión">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="140" y="147" as="sourcePoint" />
+            <mxPoint x="480" y="147" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-6" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="187" />
+              <mxPoint x="520" y="217" />
+            </Array>
+            <mxPoint x="480" y="187" as="sourcePoint" />
+            <mxPoint x="480" y="217" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-7" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;labelBackgroundColor=#ffffff;" value="2. Generar code_verifier,&lt;br&gt;code_challenge (S256) y state" vertex="1">
+          <mxGeometry height="36" width="270" x="526" y="184" as="geometry" />
+        </mxCell>
+        <mxCell id="pkce-8" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="3. GET /auth (response_type=code,&lt;br&gt;code_challenge, state)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="286" as="sourcePoint" />
+            <mxPoint x="820" y="286" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-9" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="4. Login alojado en Keycloak">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="820" y="333" as="sourcePoint" />
+            <mxPoint x="140" y="333" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-10" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="5. Credenciales (solo se envían a Keycloak)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="140" y="380" as="sourcePoint" />
+            <mxPoint x="820" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-11" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="6. Redirect con code y state">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="820" y="427" as="sourcePoint" />
+            <mxPoint x="480" y="427" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-12" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="467" />
+              <mxPoint x="520" y="497" />
+            </Array>
+            <mxPoint x="480" y="467" as="sourcePoint" />
+            <mxPoint x="480" y="497" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-13" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;labelBackgroundColor=#ffffff;" value="7. Validar state" vertex="1">
+          <mxGeometry height="18" width="270" x="526" y="473" as="geometry" />
+        </mxCell>
+        <mxCell id="pkce-14" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="8. POST /token (code + code_verifier)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="549" as="sourcePoint" />
+            <mxPoint x="820" y="549" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-15" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="9. Access token (300 s,&lt;br&gt;aud=ticketera-catalogo), ID token, refresh&lt;br&gt;token">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="820" y="630" as="sourcePoint" />
+            <mxPoint x="480" y="630" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-16" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="10. GET /eventos con Authorization: Bearer access_token">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="677" as="sourcePoint" />
+            <mxPoint x="1160" y="677" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-17" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="11. 200 / 401 / 403 (valida firma JWKS, iss, aud, exp y rol)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1160" y="724" as="sourcePoint" />
+            <mxPoint x="480" y="724" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-18" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="12. POST /token (refresh_token) antes de&lt;br&gt;vencer">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="788" as="sourcePoint" />
+            <mxPoint x="820" y="788" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-19" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="13. Nuevos tokens">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="820" y="835" as="sourcePoint" />
+            <mxPoint x="480" y="835" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pkce-20" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="14. GET /logout (id_token_hint)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="882" as="sourcePoint" />
+            <mxPoint x="820" y="882" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="cc" name="Credenciales de clientes">
+    <mxGraphModel dx="1157" dy="637" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="674" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cc-1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Reportes (ticketera-reportes)" vertex="1">
+          <mxGeometry height="594" width="200" x="40" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cc-2" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Keycloak (realm ticketera)" vertex="1">
+          <mxGeometry height="594" width="200" x="380" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cc-3" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;size=60;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" value="Catálogo" vertex="1">
+          <mxGeometry height="594" width="200" x="720" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cc-4" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="1. POST /token&lt;br&gt;(grant_type=client_credentials, client_id,&lt;br&gt;client_secret)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="140" y="181" as="sourcePoint" />
+            <mxPoint x="480" y="181" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cc-5" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="2. Access token (300 s,&lt;br&gt;aud=ticketera-catalogo, rol comprador)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="245" as="sourcePoint" />
+            <mxPoint x="140" y="245" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cc-6" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="3. GET /eventos con Bearer access_token">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="140" y="292" as="sourcePoint" />
+            <mxPoint x="820" y="292" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cc-7" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="4. GET /certs (JWKS, en caché; recarga si&lt;br&gt;aparece un kid nuevo)">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="820" y="356" as="sourcePoint" />
+            <mxPoint x="480" y="356" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cc-8" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="5. 200 con eventos">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="820" y="403" as="sourcePoint" />
+            <mxPoint x="140" y="403" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cc-9" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;endArrow=block;endFill=1;verticalAlign=bottom;" value="6. POST /token (nuevo client_credentials)&lt;br&gt;solo al acercarse a exp">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="140" y="537" as="sourcePoint" />
+            <mxPoint x="480" y="537" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cc-10" edge="1" parent="1" style="html=1;rounded=0;fontSize=12;labelBackgroundColor=#ffffff;dashed=1;endArrow=open;verticalAlign=bottom;" value="7. Nuevo access token">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="480" y="584" as="sourcePoint" />
+            <mxPoint x="140" y="584" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
