@@ -2,6 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import type { User } from 'oidc-client-ts'
 import { cfg, rolesDe, userManager } from './auth'
 
+type Evento = {
+  id: string
+  nombre: string
+  descripcion: string
+  fecha: string
+  ubicacion: string
+  estado: string
+}
+
 // Evita procesar dos veces el callback (StrictMode ejecuta los efectos dos veces en desarrollo).
 let callbackEnCurso: Promise<User | undefined> | null = null
 
@@ -68,17 +77,27 @@ function useSegundosRestantes(user: User | null) {
 export default function App() {
   const { user, mensaje, cargando } = useSesion()
   const restantes = useSegundosRestantes(user)
-  const [salida, setSalida] = useState<string | null>(null)
+  const [eventos, setEventos] = useState<Evento[] | null>(null)
+  const [errorEventos, setErrorEventos] = useState<string | null>(null)
+  const [consultando, setConsultando] = useState(false)
 
   const listarEventos = useCallback(async () => {
     if (!user) return
+    setConsultando(true)
+    setErrorEventos(null)
+    setEventos(null)
     try {
       const r = await fetch(`${cfg.catalogoUrl}/eventos`, {
         headers: { Authorization: `Bearer ${user.access_token}` },
       })
-      setSalida(`HTTP ${r.status}\n${await r.text()}`)
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      const datos: { eventos: Evento[] } = await r.json()
+      if (!Array.isArray(datos.eventos)) throw new Error('Respuesta inesperada')
+      setEventos(datos.eventos)
     } catch (e) {
-      setSalida('No se pudo consultar el Catálogo: ' + (e as Error).message)
+      setErrorEventos('No se pudo consultar el Catálogo: ' + (e as Error).message)
+    } finally {
+      setConsultando(false)
     }
   }, [user])
 
@@ -110,9 +129,31 @@ export default function App() {
             <dt>Expira en</dt>
             <dd>{restantes} s</dd>
           </dl>
-          <button onClick={listarEventos}>Listar eventos</button>
+          <button onClick={listarEventos} disabled={consultando}>{consultando ? 'Consultando…' : 'Listar eventos'}</button>
           <button onClick={() => userManager.signoutRedirect()}>Cerrar sesión</button>
-          {salida && <pre>{salida}</pre>}
+          {errorEventos && <p role="alert">{errorEventos}</p>}
+          {eventos && (
+            <section aria-labelledby="titulo-eventos" className="eventos">
+              <h2 id="titulo-eventos">Eventos</h2>
+              {eventos.length === 0 ? <p>No hay eventos disponibles.</p> : (
+                <div className="tabla-contenedor">
+                  <table>
+                    <thead><tr><th>Nombre</th><th>Fecha</th><th>Ubicación</th><th>Estado</th></tr></thead>
+                    <tbody>
+                      {eventos.map((evento) => (
+                        <tr key={evento.id}>
+                          <td>{evento.nombre}</td>
+                          <td>{new Date(evento.fecha).toLocaleString('es-GT', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guatemala' })}</td>
+                          <td>{evento.ubicacion}</td>
+                          <td>{evento.estado === 'ACTIVO' ? 'Activo' : evento.estado === 'CANCELADO' ? 'Cancelado' : evento.estado}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
         </>
       ) : (
         <button onClick={() => userManager.signinRedirect()}>Iniciar sesión con Keycloak</button>
