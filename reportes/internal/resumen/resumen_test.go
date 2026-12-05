@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// guatemala carga la zona para el reporte
+// guatemala carga la zona horaria que se usa en las pruebas del reporte
 func guatemala(t *testing.T) *time.Location {
 	t.Helper()
 	loc, err := time.LoadLocation("America/Guatemala")
@@ -29,7 +29,7 @@ func utc(t *testing.T, s string) time.Time {
 	return f
 }
 
-// TestListaVaciaEsResumenVacio es parte del caso R06: sin eventos no es error
+// TestListaVaciaEsResumenVacio revisa que sin eventos el resumen salga vacío y no sea error
 func TestListaVaciaEsResumenVacio(t *testing.T) {
 	r, err := PorFecha(nil, guatemala(t), time.Now())
 	if err != nil {

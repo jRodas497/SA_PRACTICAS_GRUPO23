@@ -192,7 +192,7 @@ func levantarConReloj(t *testing.T, k *keycloakFalso, margen time.Duration) (*Pr
 	return p, r
 }
 
-// TestReutilizaTokenVigente es el caso R02: varias llamadas seguidas usan una sola solicitud.
+// TestReutilizaTokenVigente revisa que varias llamadas seguidas usen una sola solicitud de token
 func TestReutilizaTokenVigente(t *testing.T) {
 	k := &keycloakFalso{expiresIn: 300}
 	p, r := levantarConReloj(t, k, 30*time.Second)
@@ -210,7 +210,7 @@ func TestReutilizaTokenVigente(t *testing.T) {
 	}
 }
 
-// TestRenuevaAntesDeVencer es el caso R03: dentro del margen pide otro y sigue funcionando.
+// TestRenuevaAntesDeVencer revisa que dentro del margen se pida otro token y todo siga funcionando
 func TestRenuevaAntesDeVencer(t *testing.T) {
 	k := &keycloakFalso{expiresIn: 300}
 	p, r := levantarConReloj(t, k, 30*time.Second)
@@ -281,7 +281,7 @@ func TestRenovacionConcurrente(t *testing.T) {
 	}
 }
 
-// TestErrorNoSeGuardaNiHaceCiclos es el caso R04: un fallo no deja token y no reintenta solo.
+// TestErrorNoSeGuardaNiHaceCiclos revisa que un fallo no deje token guardado ni reintente solo
 func TestErrorNoSeGuardaNiHaceCiclos(t *testing.T) {
 	k := &keycloakFalso{status: http.StatusUnauthorized}
 	p, _ := levantarConReloj(t, k, 30*time.Second)

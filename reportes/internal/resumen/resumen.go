@@ -57,7 +57,7 @@ func PorFecha(eventos []Evento, zona *time.Location, generadoEn time.Time) (Resu
 			return Resumen{}, fmt.Errorf("%w: el evento %q no trae fecha", ErrDatoInvalido, e.ID)
 		}
 
-		// aquí se convierte de UTC a la zona acordada antes de sacar el día, porque un evento a las 00:30 UTC todavía es el día anterior en Guatemala
+		// aquí se convierte de UTC a la zona configurada antes de sacar el día, porque un evento a las 00:30 UTC todavía es el día anterior en Guatemala
 		dia := e.Fecha.In(zona).Format(formatoDia)
 		d, ok := porDia[dia]
 		if !ok {
