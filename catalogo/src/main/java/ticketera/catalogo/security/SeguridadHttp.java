@@ -27,6 +27,9 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SeguridadHttp {
@@ -34,7 +37,8 @@ public class SeguridadHttp {
     SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
         var converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(roles());
-        return http.csrf(csrf -> csrf.disable())
+        return http.cors(org.springframework.security.config.Customizer.withDefaults())
+                .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, "/eventos", "/eventos/*")
@@ -46,6 +50,19 @@ public class SeguridadHttp {
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)))
                 .build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${catalogo.cors.origin}") String origin) {
+        var config = new CorsConfiguration();
+        config.setAllowedOrigins(java.util.List.of(origin));
+        config.setAllowedMethods(java.util.List.of("GET", "POST", "PATCH"));
+        config.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "X-Timeout-Ms"));
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/eventos", config);
+        source.registerCorsConfiguration("/eventos/**", config);
+        return source;
     }
 
     private Converter<Jwt, Collection<GrantedAuthority>> roles() {

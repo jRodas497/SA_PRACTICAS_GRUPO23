@@ -96,6 +96,26 @@ class EventoHttpTest {
     }
 
     @Test
+    void corsPermiteFrontendSinSaltarAutenticacion() throws Exception {
+        var url = URI.create("http://127.0.0.1:" + environment.getProperty("local.server.port") + "/eventos");
+        var preflight = HttpRequest.newBuilder(url).header("Origin", "http://localhost:3000")
+                .header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "authorization")
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build();
+        var permitido = cliente.send(preflight, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, permitido.statusCode());
+        assertEquals("http://localhost:3000", permitido.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
+        var sinToken = HttpRequest.newBuilder(url).header("Origin", "http://localhost:3000").GET().build();
+        var rechazo = cliente.send(sinToken, HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, rechazo.statusCode());
+        assertEquals("http://localhost:3000", rechazo.headers().firstValue("Access-Control-Allow-Origin").orElseThrow());
+        var otroOrigen = HttpRequest.newBuilder(url).header("Origin", "http://otro.example")
+                .header("Access-Control-Request-Method", "GET")
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build();
+        assertEquals(403, cliente.send(otroOrigen, HttpResponse.BodyHandlers.ofString()).statusCode());
+    }
+
+    @Test
     void cicloCompletoRestJsonSobrePostgres() throws Exception {
         assertEquals(0, json(llamar("GET", "/eventos", null)).get("eventos").size());
         var creado = llamar("POST", "/eventos", """

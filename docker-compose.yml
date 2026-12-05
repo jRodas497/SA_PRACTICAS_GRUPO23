@@ -74,6 +74,7 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       CATALOGO_HTTP_ENABLED: "true"
+      CATALOGO_CORS_ORIGIN: ${CATALOGO_CORS_ORIGIN:-http://localhost:3000}
       CATALOGO_HTTP_ADDRESS: 0.0.0.0
       CATALOGO_HTTP_PORT: ${CATALOGO_HTTP_PORT:-18081}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:18080/realms/ticketera}
