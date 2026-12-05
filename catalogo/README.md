@@ -4,8 +4,8 @@
 
 HTTP REST/JSON es el transporte principal provisional según
 [ADR-001](../docs/adr/ADR-001-transporte-comunicacion.md). Las cuatro rutas
-reutilizan `CatalogoService` y PostgreSQL. HTTP incorpora validación JWT y roles; la prueba con Keycloak real, rotación de
-llaves y timeouts siguen pendientes. Los adaptadores HTTP y gRPC están
+reutilizan `CatalogoService` y PostgreSQL. HTTP incorpora validación JWT, roles y límites de espera; las pruebas registradas
+incluyen Keycloak real, rotación de llaves y plazos de PostgreSQL. Los adaptadores HTTP y gRPC están
 desactivados por defecto; la seguridad implementada para el proyecto es HTTP.
 Se conserva el contrato Protobuf y su adaptador. Los apartados gRPC documentan
 ese avance conservado, no el transporte principal vigente.
@@ -80,7 +80,8 @@ temporal aislado. Se comprobó que:
 - el segundo arranque conserva el evento y mantiene una sola aplicación de V1.
 
 El contenedor temporal y su almacenamiento se eliminaron al terminar. Esta
-verificación cubre el esquema y el arranque, no los RPC ni la seguridad pendiente.
+verificación cubrió el esquema y el arranque; las pruebas posteriores de RPC y
+seguridad se describen en sus respectivas secciones.
 
 ## Repositorio JDBC
 
@@ -92,9 +93,9 @@ viven en `src/main/java/ticketera/catalogo/` y no dependen de Protobuf.
 mediante `JdbcClient`. Los valores se pasan como parámetros SQL. Listar incluye
 cancelados y ordena por fecha e ID; obtener y cancelar devuelven `Optional.empty()`
 si el UUID no existe. Cancelar conserva el registro y sus demás datos. Las
-escrituras son transaccionales. Los handlers futuros deberán validar las entradas,
-generar el UUID y traducir los errores a estados gRPC; este repositorio todavía
-no propaga deadlines.
+escrituras son transaccionales. La capa de aplicación valida las entradas y los
+controladores traducen las respuestas al transporte. El repositorio aplica el plazo
+HTTP restante a las sentencias PostgreSQL; gRPC no propaga su deadline aquí.
 
 `src/test/java/ticketera/catalogo/persistence/EventoRepositoryTest.java` comprueba
 estas operaciones sobre PostgreSQL real, incluidos texto con apariencia de SQL,
@@ -133,8 +134,7 @@ persistida. Los errores al cliente no incluyen SQL ni causas internas.
 
 `application.properties` incorpora `CATALOGO_GRPC_ENABLED`, desactivado por
 defecto. Para probar manualmente este avance exclusivamente en local, exportar
-`CATALOGO_GRPC_ENABLED=true` antes de arrancar Java. No hay validación de tokens
-ni roles todavía. gRPC no tiene todavía una política de roles equivalente y no debe habilitarse para integración.
+`CATALOGO_GRPC_ENABLED=true` antes de arrancar Java. gRPC no tiene una política de roles equivalente a HTTP y no debe habilitarse para integración.
 
 `src/test/java/ticketera/catalogo/grpc/CatalogoGrpcServiceTest.java` realiza llamadas
 por un canal gRPC real a un puerto asignado dinámicamente y comprueba el ciclo
@@ -350,8 +350,8 @@ Verificación del 04/12/2026: se construyó la imagen y se levantaron PostgreSQL
 Keycloak y Catálogo con el Compose grupal en un proyecto temporal aislado. Se
 aplicó la migración y `GET /eventos` devolvió la lista vacía con un token real de
 la cuenta `ticketera-reportes` por Client Credentials; sin token devolvió 401.
-Se eliminaron el proyecto y el volumen temporales. No se arrancó el servicio de
-Reportes ni se verificó todavía el resumen completo de extremo a extremo.
+Se eliminaron el proyecto y el volumen temporales. En esa primera prueba no se arrancó Reportes; la prueba posterior se describe
+en la sección siguiente.
 
 ### Prueba de integración con Reportes
 
