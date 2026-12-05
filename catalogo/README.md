@@ -352,3 +352,14 @@ aplicó la migración y `GET /eventos` devolvió la lista vacía con un token re
 la cuenta `ticketera-reportes` por Client Credentials; sin token devolvió 401.
 Se eliminaron el proyecto y el volumen temporales. No se arrancó el servicio de
 Reportes ni se verificó todavía el resumen completo de extremo a extremo.
+
+### Prueba de integración con Reportes
+
+El 04/12/2026 se probaron Catálogo en `b7045b7` y Reportes en `c72f16f`
+en una copia temporal, con PostgreSQL y Keycloak del Compose grupal. En un
+proyecto Docker aislado se insertó un evento activo directamente en la base de
+pruebas y se llamó dos veces a `GET /reportes/eventos-por-fecha`: el resumen
+incluyó un evento activo y `X-Solicitudes-Token` permaneció en 1. Esto comprueba
+que Reportes consultó Catálogo y reutilizó el token en esas dos llamadas; no
+verifica la creación HTTP del evento ni la renovación tras su vencimiento. Los
+contenedores y el volumen temporales se eliminaron al finalizar.
