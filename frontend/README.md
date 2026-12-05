@@ -1,32 +1,40 @@
-# React + TypeScript + Vite
+# Frontend de la ticketera
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Interfaz React para iniciar sesión en Keycloak y probar las operaciones del
+Catálogo desde el navegador. El inicio de sesión usa Authorization Code con
+PKCE; las contraseñas se introducen en Keycloak, no en el frontend.
 
-Currently, two official plugins are available:
+## Probar localmente
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Desde la raíz del repositorio, con `.env` configurado:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+docker compose --profile frontend up -d --build
+docker compose ps
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Abre `http://localhost:3000` e inicia sesión con un usuario del realm
+`ticketera`. Si necesitas la contraseña local de los usuarios de prueba, desde
+la raíz ejecuta `sed -n 's/^DEV_USER_PASSWORD=//p' .env`. No compartas el
+archivo `.env` ni los tokens. Catálogo debe permitir el origen del frontend
+mediante `CATALOGO_CORS_ORIGIN` (por defecto `http://localhost:3000`).
+
+## Operaciones por rol
+
+- `comprador1`: listar eventos y consultar su detalle.
+- `organizador1`: listar, consultar detalle y crear eventos.
+- `admin1`: listar, consultar detalle, crear y cancelar eventos activos.
+
+Para crear un evento, rellena el formulario con nombre, descripción opcional,
+fecha y hora de Guatemala y ubicación. La tabla se actualiza al guardar. Para
+consultar uno, pulsa **Ver detalle**. Como administrador, pulsa **Cancelar
+evento** y confirma; el registro permanece con estado cancelado.
+
+Ocultar acciones en el frontend facilita el uso; la autorización efectiva la
+realiza Catálogo al verificar el token y el rol en cada solicitud.
+
+## Desarrollo
+
+`src/App.tsx` contiene el formulario, la tabla y las llamadas HTTP; `src/auth.ts`
+configura OIDC. `src/index.css` mantiene los estilos. La aplicación obtiene sus
+URLs desde la configuración pública que se sirve en `/config.js`.
