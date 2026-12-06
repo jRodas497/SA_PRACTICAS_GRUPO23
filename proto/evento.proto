@@ -1,0 +1,35 @@
+// Contrato unico compartido por las 4 implementaciones (Go, Rust, .NET, Java).
+// Ver docs/contrato.md para estados, orden y casos de equivalencia.
+syntax = "proto3";
+
+package ticketera.v1;
+
+option csharp_namespace = "Ticketera.V1";
+option java_package = "gt.usac.sa.ticketera.v1";
+option java_multiple_files = true;
+option go_package = "ticketera/v1;ticketerav1";
+
+service EventoService {
+  // ID vacio -> INVALID_ARGUMENT; ID inexistente -> NOT_FOUND.
+  rpc ObtenerEvento(ObtenerEventoRequest) returns (Evento);
+  // Devuelve exactamente los primeros 50 eventos del dataset, en su orden original.
+  rpc ListarEventos(ListarEventosRequest) returns (ListarEventosResponse);
+}
+
+message Evento {
+  string id = 1;
+  string nombre = 2;
+  string descripcion = 3;
+  string fecha = 4;      // ISO 8601 UTC, p. ej. 2027-03-15T20:00:00Z
+  string ubicacion = 5;
+}
+
+message ObtenerEventoRequest {
+  string id = 1;
+}
+
+message ListarEventosRequest {}
+
+message ListarEventosResponse {
+  repeated Evento eventos = 1;
+}
