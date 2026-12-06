@@ -1,0 +1,25 @@
+// Copia del proto estandar grpc.health.v1 (grpc/grpc, health.proto). Se incluye solo
+// para que ghz (sin reflexion) pueda invocar Health/Check como sonda externa.
+// Los servicios usan sus librerias estandar de health, no este archivo.
+syntax = "proto3";
+
+package grpc.health.v1;
+
+message HealthCheckRequest {
+  string service = 1;
+}
+
+message HealthCheckResponse {
+  enum ServingStatus {
+    UNKNOWN = 0;
+    SERVING = 1;
+    NOT_SERVING = 2;
+    SERVICE_UNKNOWN = 3;
+  }
+  ServingStatus status = 1;
+}
+
+service Health {
+  rpc Check(HealthCheckRequest) returns (HealthCheckResponse);
+  rpc Watch(HealthCheckRequest) returns (stream HealthCheckResponse);
+}
