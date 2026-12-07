@@ -3,3 +3,4 @@
 pub mod config;
 pub mod eventos;
 pub mod proto;
+pub mod servicio;

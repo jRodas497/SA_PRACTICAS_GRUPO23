@@ -22,3 +22,7 @@ tonic-prost = "=0.14.9"
 # Dependencias de compilación
 [build-dependencies]
 tonic-prost-build = "=0.14.9"
+
+# Dependencias de las pruebas
+[dev-dependencies]
+tokio = { version = "=1.54.1", features = ["macros", "rt"] }
