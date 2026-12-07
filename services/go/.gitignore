@@ -5,3 +5,6 @@
 
 # Reportes de cobertura
 *.out
+
+# Código generado
+/gen/
