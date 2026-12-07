@@ -14,6 +14,8 @@ path = "src/main.rs"
 # Dependencias del servicio
 [dependencies]
 prost = "=0.14.6"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.157"
 tonic = "=0.14.9"
 tonic-prost = "=0.14.9"
 
