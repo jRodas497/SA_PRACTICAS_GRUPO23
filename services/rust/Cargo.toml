@@ -10,3 +10,13 @@ publish = false
 [[bin]]
 name = "servidor"
 path = "src/main.rs"
+
+# Dependencias del servicio
+[dependencies]
+prost = "=0.14.6"
+tonic = "=0.14.9"
+tonic-prost = "=0.14.9"
+
+# Dependencias de compilación
+[build-dependencies]
+tonic-prost-build = "=0.14.9"
