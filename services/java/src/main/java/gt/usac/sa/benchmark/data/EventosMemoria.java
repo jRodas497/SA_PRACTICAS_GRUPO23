@@ -67,4 +67,8 @@ public class EventosMemoria {
     public List<EventoDato> primeros50() {
         return ordenados.subList(0, MINIMO_EVENTOS);
     }
+
+    public int total() {
+        return ordenados.size();
+    }
 }
