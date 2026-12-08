@@ -9,10 +9,14 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
-// Ejecutar atiende solicitudes hasta que se cancela el contexto y fuerza el cierre si se supera el plazo
-func Ejecutar(ctx context.Context, escucha net.Listener, srv *grpc.Server, plazo time.Duration) error {
+// Ejecutar marca el servicio como listo, atiende hasta que se cancela el contexto y fuerza el cierre si se supera el plazo
+func Ejecutar(ctx context.Context, escucha net.Listener, srv *grpc.Server, salud *health.Server, plazo time.Duration) error {
+	marcarSalud(salud, healthpb.HealthCheckResponse_SERVING)
+
 	resultado := make(chan error, 1)
 	go func() { resultado <- srv.Serve(escucha) }()
 
@@ -23,6 +27,7 @@ func Ejecutar(ctx context.Context, escucha net.Listener, srv *grpc.Server, plazo
 	case <-ctx.Done():
 	}
 
+	salud.Shutdown()
 	detener(srv, plazo)
 	return errorDeServe(<-resultado)
 }

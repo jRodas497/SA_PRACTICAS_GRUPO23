@@ -50,9 +50,10 @@ func main() {
 
 	srv := grpc.NewServer()
 	ticketerav1.RegisterEventoServiceServer(srv, servicio.Nuevo(repositorio))
+	salud := servidor.RegistrarSalud(srv)
 
 	registro.Info("servidor iniciado", "puerto", cfg.Puerto, "rutaDatos", cfg.RutaDatos, "eventos", repositorio.Total())
-	if err := servidor.Ejecutar(ctx, escucha, srv, plazoDeCierre); err != nil {
+	if err := servidor.Ejecutar(ctx, escucha, srv, salud, plazoDeCierre); err != nil {
 		registro.Error("fallo del servidor", "error", err)
 		os.Exit(1)
 	}

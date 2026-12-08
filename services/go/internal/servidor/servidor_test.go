@@ -36,20 +36,9 @@ func (s *servicioBloqueado) ObtenerEvento(ctx context.Context, _ *ticketerav1.Ob
 	return nil, ctx.Err()
 }
 
-// iniciar levanta el servidor en memoria y devuelve un cliente, la cancelación y el resultado de Ejecutar
-func iniciar(t *testing.T, implementacion ticketerav1.EventoServiceServer, plazo time.Duration) (ticketerav1.EventoServiceClient, context.CancelFunc, <-chan error) {
+// conectar crea un cliente real sobre la escucha en memoria
+func conectar(t *testing.T, escucha *bufconn.Listener) *grpc.ClientConn {
 	t.Helper()
-
-	escucha := bufconn.Listen(1024 * 1024)
-	srv := grpc.NewServer()
-	ticketerav1.RegisterEventoServiceServer(srv, implementacion)
-	t.Cleanup(srv.Stop)
-
-	ctx, cancelar := context.WithCancel(context.Background())
-	t.Cleanup(cancelar)
-
-	resultado := make(chan error, 1)
-	go func() { resultado <- Ejecutar(ctx, escucha, srv, plazo) }()
 
 	conexion, err := grpc.NewClient("passthrough:///bufconn",
 		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
@@ -62,7 +51,26 @@ func iniciar(t *testing.T, implementacion ticketerav1.EventoServiceServer, plazo
 	}
 	t.Cleanup(func() { conexion.Close() })
 
-	return ticketerav1.NewEventoServiceClient(conexion), cancelar, resultado
+	return conexion
+}
+
+// iniciar levanta el servidor en memoria y devuelve una conexión, la cancelación y el resultado de Ejecutar
+func iniciar(t *testing.T, implementacion ticketerav1.EventoServiceServer, plazo time.Duration) (*grpc.ClientConn, context.CancelFunc, <-chan error) {
+	t.Helper()
+
+	escucha := bufconn.Listen(1024 * 1024)
+	srv := grpc.NewServer()
+	ticketerav1.RegisterEventoServiceServer(srv, implementacion)
+	salud := RegistrarSalud(srv)
+	t.Cleanup(srv.Stop)
+
+	ctx, cancelar := context.WithCancel(context.Background())
+	t.Cleanup(cancelar)
+
+	resultado := make(chan error, 1)
+	go func() { resultado <- Ejecutar(ctx, escucha, srv, salud, plazo) }()
+
+	return conectar(t, escucha), cancelar, resultado
 }
 
 // esperarCierre revisa que Ejecutar termine sin error dentro del tiempo límite
@@ -84,7 +92,8 @@ func TestEjecutar(t *testing.T) {
 	if err != nil {
 		t.Fatalf("error inesperado: %v", err)
 	}
-	cliente, cancelar, resultado := iniciar(t, servicio.Nuevo(repositorio), esperaMaxima)
+	conexion, cancelar, resultado := iniciar(t, servicio.Nuevo(repositorio), esperaMaxima)
+	cliente := ticketerav1.NewEventoServiceClient(conexion)
 
 	ctx, liberar := context.WithTimeout(context.Background(), esperaMaxima)
 	defer liberar()
@@ -112,7 +121,8 @@ func TestEjecutar(t *testing.T) {
 // TestEjecutarFuerzaCierre revisa que se corten las solicitudes que superan el plazo
 func TestEjecutarFuerzaCierre(t *testing.T) {
 	bloqueado := &servicioBloqueado{iniciado: make(chan struct{})}
-	cliente, cancelar, resultado := iniciar(t, bloqueado, 100*time.Millisecond)
+	conexion, cancelar, resultado := iniciar(t, bloqueado, 100*time.Millisecond)
+	cliente := ticketerav1.NewEventoServiceClient(conexion)
 
 	ctx, liberar := context.WithTimeout(context.Background(), 2*esperaMaxima)
 	defer liberar()
@@ -141,8 +151,9 @@ func TestEjecutarFuerzaCierre(t *testing.T) {
 func TestEjecutarFalloDeServe(t *testing.T) {
 	escucha := bufconn.Listen(1024)
 	escucha.Close()
+	srv := grpc.NewServer()
 
-	if err := Ejecutar(context.Background(), escucha, grpc.NewServer(), esperaMaxima); err == nil {
+	if err := Ejecutar(context.Background(), escucha, srv, RegistrarSalud(srv), esperaMaxima); err == nil {
 		t.Fatal("se esperaba un error con la escucha cerrada")
 	}
 }
