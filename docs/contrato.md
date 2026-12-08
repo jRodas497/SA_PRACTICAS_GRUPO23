@@ -1,6 +1,6 @@
 # Contrato comun y reglas de equivalencia (T07)
 
-Estado: **propuesta del integrante 2, pendiente de acuerdo del equipo** antes de congelar `proto/evento.proto`.
+Estado: **propuesta de Isaac Mahanaim Loarca Bautista, pendiente de acuerdo del equipo** antes de congelar `proto/evento.proto`.
 No es un requisito adicional del tutor.
 
 | Elemento | Valor |
@@ -38,7 +38,7 @@ No es un requisito adicional del tutor.
 | 9 | `Health/Check{service:"otro"}` | `NOT_FOUND` |
 | 10 | Dataset inexistente/invalido | error en log, proceso termina != 0 |
 
-Las pruebas del servicio .NET (`services/dotnet/tests`) cubren estos casos; los demas integrantes pueden reutilizar la tabla.
+Las pruebas del servicio .NET (`services/dotnet/tests`) cubren estos casos; Jorge Manuel Atz Muñoz y Juan José Rodas Mansilla pueden reutilizar la tabla.
 
 ## Ejemplos (ghz o grpcurl con `-proto proto/evento.proto`)
 
