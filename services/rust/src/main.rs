@@ -9,7 +9,7 @@ use eventos::config;
 use eventos::eventos::Repositorio;
 use eventos::proto::evento_service_server::EventoServiceServer;
 use eventos::servicio::Servicio;
-use eventos::servidor::ejecutar;
+use eventos::servidor::{crear_salud, ejecutar};
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
@@ -55,14 +55,17 @@ async fn main() -> ExitCode {
 
     let total = repositorio.total();
     let servicio = EventoServiceServer::new(Servicio::nuevo(repositorio));
-    let router = Server::builder().add_service(servicio);
+    let (salud, servicio_de_salud) = crear_salud().await;
+    let router = Server::builder()
+        .add_service(servicio_de_salud)
+        .add_service(servicio);
     registrar(
         "INFO",
         "servidor iniciado",
         json!({ "puerto": config.puerto, "rutaDatos": config.ruta_datos, "eventos": total }),
     );
 
-    match ejecutar(escucha, router, apagado, PLAZO_DE_CIERRE).await {
+    match ejecutar(escucha, router, salud, apagado, PLAZO_DE_CIERRE).await {
         Ok(()) => {
             registrar("INFO", "servidor detenido", json!({}));
             ExitCode::SUCCESS
