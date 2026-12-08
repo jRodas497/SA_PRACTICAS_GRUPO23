@@ -1,88 +1,85 @@
-# Metodología de medición — borrador para el equipo
+# Metodologia y operacion (infraestructura de benchmarks)
 
-Este documento prepara los acuerdos del benchmark de la práctica 2. Las
-propuestas se deben confirmar con el equipo y, cuando corresponda, con el tutor.
-Todavía no hay mediciones ni resultados oficiales registrados aquí.
+Indice: 1. Dependencias · 2. Comandos · 3. Limites · 4. Parametros de carga · 5. Identificacion de corridas · 6. Interfaces con k6 y recolector · 7. Interpretar errores · 8. .NET: JIT, GC y runtime · 9. Pendientes
 
-## Objetivo y condiciones comunes
+## 1. Dependencias y versiones fijadas
 
-Comparar las cuatro implementaciones gRPC del servicio de consulta de eventos
-(.NET Aspire 8/C#, Go, Rust y Spring Boot/Java). Todas deben usar el mismo
-`proto/evento.proto`, los mismos 1,000 eventos cargados en memoria, reglas y
-respuestas equivalentes. La base de datos no participa en el servicio medido.
+Solo se necesita en el anfitrion: Docker (con Compose v2), Python 3, GNU Make, bash. Todo lo demas corre en contenedores.
 
-El equipo debe usar la misma máquina y aplicar los mismos límites: 1 vCPU y
-512 MB por contenedor. Antes de medir, comprobar con `docker inspect` que los
-límites son efectivos; no basta con que estén escritos en Compose. Ejecutar un
-servicio medido a la vez y registrar si otras cargas de la máquina interfieren.
-
-## Escenarios requeridos
-
-| Escenario | Condición del enunciado | Herramienta propuesta |
-|---|---|---|
-| Carga constante | 100 solicitudes concurrentes durante 60 segundos | ghz |
-| Venta flash | Rampa de 0 a 500 usuarios virtuales | k6 gRPC |
-
-Antes de medir, realizar 30 segundos de calentamiento separados de la medición.
-Ejecutar tres repeticiones por escenario. No combinar muestras de warmup con
-resultados medidos. La duración de la rampa flash no está fijada en el enunciado
-transcrito: **60 segundos es una propuesta**, pendiente de acuerdo.
-
-Antes de automatizar, acordar RPC y payload por escenario, deadlines, conexiones,
-política de ritmo y ubicación del generador de carga. Los VUs, la concurrencia,
-las iteraciones por segundo y las solicitudes por segundo son medidas distintas;
-no intercambiarlas ni suponer que 500 VUs producen una tasa fija.
-
-### Propuesta de cobertura
-
-Medir ambos RPC por separado produciría 48 corridas medidas:
-`4 lenguajes × 2 RPC × 2 escenarios × 3 repeticiones`. Si cada escenario medido
-dura 60 s y cada calentamiento 30 s, las ventanas suman al menos 72 minutos, sin
-contar arranque, reposo, preparación o reintentos. Es una propuesta de
-planificación, no una exigencia textual ni duración final confirmada.
-
-## Métricas y evidencias
-
-| Métrica | Qué registrar |
+| Componente | Version |
 |---|---|
-| Latencia | p50, p95 y p99 por corrida, con unidad. |
-| Throughput y errores | Solicitudes totales y exitosas por segundo, cantidad y porcentaje de errores, y estados gRPC. Definir el denominador. |
-| CPU y memoria | Muestras con hora y fase en reposo y bajo carga; incluir unidad, límite y resumen. |
-| Arranque | Tiempo desde inicio del contenedor hasta health gRPC `SERVING`; excluir construcción y descarga de imágenes. |
-| Imagen | Tamaño de la imagen final y etiqueta exacta, con bytes y MiB. |
+| ghz | v0.120.0 (compilado desde el tag oficial, imagen `ticketera/loadgen:1.0.0`, base `alpine:3.21.0`, Go `1.23.4`) |
+| healthprobe | sonda propia (`benchmarks/ghz/probe`), `google.golang.org/grpc v1.68.1` |
+| .NET SDK / runtime | `8.0.404` / `aspnet:8.0.11-jammy-chiseled` |
+| Paquetes .NET | Grpc.AspNetCore 2.67.0, Grpc.HealthCheck 2.67.0 (pruebas: xUnit 2.9.2, Mvc.Testing 8.0.11) |
+| k6, collector | pendientes (Juan José Rodas Mansilla) |
 
-La propuesta para recursos es `docker stats`, con intervalo de muestreo fijo,
-por ejemplo 1 s, y un período de reposo igual para todos, por ejemplo 10 s.
-Estas duraciones deben acordarse. Medir el arranque con reloj monotónico,
-intervalo de sondeo constante y timeout; registrar también los fallos.
+Ningun componente usa `latest`. El hardware (CPU, RAM, kernel, Docker) se guarda en el `manifest.json` de cada corrida.
 
-Conservar por separado las tres repeticiones y todos los archivos crudos de ghz,
-k6 y recursos, incluidos intentos fallidos identificados. Como resumen se
-propone informar la mediana y el intervalo mínimo–máximo entre corridas, sin
-llamar a la mediana de los p95 un p95 global. No generar resultados ficticios.
+## 2. Comandos
 
-## Interfaz de integración por acordar
+```
+make check                        # dependencias, hardware, hash del dataset
+make build                        # imagenes de servicios y generador
+make pilot LANGS=dotnet           # humo: 5 s calentamiento / 10 s medicion / 1 rep -> results/pilot (no oficial)
+make benchmark                    # oficial: 30 s / 60 s / 3 reps -> results/raw, luego results/processed
+make summarize                    # solo reprocesa crudos
+make test-dotnet                  # xUnit (13 pruebas) dentro del contenedor
+scripts/benchmark.sh --help       # opciones: --mode --langs --rpcs --scenarios --reps --skip-build
+```
 
-El integrante 2 prepara contrato, dataset y runner. El integrante 3 prepara k6 y
-recolección; antes de implementar la integración, acordar:
+Flujo de cada corrida (`scripts/benchmark.sh`): estado limpio -> `compose create` solo del servicio -> verificar limites con `docker inspect` -> generador de carga persistente -> recolector -> `docker start` y sondeo de salud hasta `SERVING` -> reposo -> calentamiento -> medicion -> logs, manifiesto -> detener todo. Se mide un servicio a la vez; si faltan Dockerfile/imagen de un lenguaje se omite con aviso (nunca se inventa un resultado).
 
-- Archivo `.proto`, nombre completo de servicio y RPC, payloads y reglas de error.
-- Ruta del JSON, hash SHA-256 y orden de los 50 eventos de `ListarEventos`.
-- Puerto, nombre de servicio de health gRPC y modo de verificar `SERVING`.
-- Parámetros de k6 y del recolector, inicio y fin de fases, señal de parada,
-  identificador `run_id` y rutas de resultados.
-- Versiones de herramientas y formato de archivos crudos; distinguir piloto de
-  corridas oficiales, sin sobrescribir resultados.
-- Cómo registrar hardware, límites efectivos, versión/commit, configuración,
-  errores y posible saturación del generador.
+## 3. Limites de recursos
 
-## Preguntas para el tutor
+`docker-compose.yml` fija `cpus: 1.0`, `mem_limit: 512m`, `memswap_limit: 512m` por servicio. El runner **aborta** la corrida si `docker inspect` no muestra `NanoCpus=1000000000` y `Memory=536870912`; ambos valores quedan en el manifiesto. El generador corre en la misma maquina con su propio limite (`LOADGEN_CPUS`, 4 por defecto; con 2 se observo saturacion en el piloto, ver 7).
 
-- ¿Cuál es la duración esperada para la rampa de venta flash y debe incluir meseta?
-- ¿Se espera medir ambos RPC por separado o se acepta otro patrón de carga?
-- ¿Qué componentes específicos de Aspire 8 deben acompañar al servicio .NET?
-- ¿A qué hora será la calificación presencial del viernes 11 de diciembre?
+## 4. Parametros de carga
 
-La nube y GraalVM son opcionales según el enunciado. Las menciones a K3S,
-Terraform y Ansible pertenecen a un índice que no coincide con el contenido y
-no se tratan aquí como requisitos confirmados.
+| Escenario | Herramienta | Parametros |
+|---|---|---|
+| constant | ghz | 100 solicitudes **concurrentes** (`-c 100`, `-r 0` sin limite de RPS), 60 s, 10 conexiones, timeout 5 s, 30 s de calentamiento aparte (`warmup.json`, no se mide) |
+| flash | k6 (Juan José Rodas Mansilla) | rampa 0 -> 500 VUs en 60 s sin meseta (propuesta, ver ADR 0003) |
+
+Payload: `benchmarks/ghz/payloads/obtener.json` (1000 IDs en round-robin) y `listar.json` (`{}`). Cada repeticion reinicia el servicio (arranque en frio) y repite el calentamiento. Reposo: `IDLE_S` (15 s oficial) tras `SERVING`.
+
+## 5. Identificacion y estructura de resultados
+
+```
+results/raw/<lenguaje>/<rpc>/<escenario>/run-<n>/
+  manifest.json   run_id, lenguaje, rpc, escenario, rep, estado, fecha, commit, hash dataset, limites efectivos,
+                  parametros, version de herramientas, hardware, tiempo a SERVING, tamano de imagen
+  ghz.json        salida cruda de ghz (medicion)      warmup.json   calentamiento (no usar)
+  stats.csv       docker stats del servicio y del generador (CPU % con 100 = 1 vCPU, memoria)
+  phases.csv      marcas epoch: serving, idle_*, load_begin/load_end ...
+  service.log  ghz.stderr  ghz-params.env  status
+```
+
+`status`: `OK`, `FAILED` o `SKIPPED` (con `reason`). Nada se sobrescribe: un reintento crea `run-<n>-retry-<k>`; los fallidos se conservan. `scripts/summarize.py` genera `runs.csv` (todas) y `summary.csv` (mediana y min-max sobre corridas OK). La mediana de p95 por corrida **no** es el p95 global. El tiempo de arranque usa `/proc/uptime` (monotonico, 10 ms), desde justo antes de `docker start` (sin build ni pull) hasta la primera sonda `SERVING`; incluye el sondeo (intervalo 0.1 s + ~50 ms del `docker exec`, timeout 120 s).
+
+## 6. Interfaces esperadas de Jorge Manuel Atz Muñoz y Juan José Rodas Mansilla
+
+- `benchmarks/k6/run_flash.sh` (ejecutable, Juan José Rodas Mansilla). Entorno: `TARGET`, `NETWORK`, `RPC` (obtener|listar), `WARMUP_S`, `RAMP_S`, `MAX_VUS`, `OUT_DIR`. Debe escribir `k6-summary.json` en `OUT_DIR`. Si no existe, la corrida flash queda `SKIPPED`.
+- `benchmarks/metrics/collect.sh start|stop <dir_corrida> <contenedor> <loadgen>` (opcional, Juan José Rodas Mansilla). Si no existe se usa `scripts/lib/stats_fallback.sh` (`docker stats`). Si lo aportan, debe escribir `stats.csv` con las columnas del respaldo o ajustar `summarize.py`.
+- Dockerfiles `services/<lang>/Dockerfile` con contexto en la raiz, imagen `ticketera/eventos-<lang>:1.0.0`, puerto 50051, variables `GRPC_PORT` y `EVENTOS_PATH`.
+
+## 7. Como interpretar errores
+
+- `runs.csv` separa `total` de `ok`; la tasa de errores se calcula por estado RPC (`status_codes`).
+- En el piloto de .NET (10 s, **no oficial**) ghz reporto 0.1-0.4 % de `Unavailable ... use of closed network connection` y 1 `Canceled`: coincide con llamadas en vuelo al cerrar el generador al terminar la ventana (~ del orden de la concurrencia). Hay que verificarlo con los datos oficiales; si el numero de errores crece con la duracion, es error real del servicio.
+- `loadgen_saturated=True` (CPU del generador >= 90 % de su limite): la corrida mide al generador, no al servicio. Con `LOADGEN_CPUS=2` el piloto marco saturacion (generador ~190 % y .NET ~85 % de CPU); con 4 el servicio llega a ~97-100 % de su vCPU.
+- `FAILED` con "timeout esperando SERVING": ver `service.log` y `last_probe.txt`.
+
+## 8. .NET: JIT, GC y runtime (aporte para el analisis)
+
+- JIT: el codigo IL se compila en tiempo de ejecucion; el arranque en frio es mas lento (piloto: ~1.8-2.2 s hasta `SERVING`) y las primeras solicitudes son mas lentas hasta que el JIT escalonado (tiered compilation + PGO dinamico) recompila las rutas calientes. Por eso el calentamiento de 30 s es relevante.
+- GC: Workstation GC no concurrente por defecto en contenedor; con 1 vCPU el heap es chico (piloto: ~21 MiB en reposo, ~36 MiB bajo carga). `DOTNET_gcServer=0` se fija explicito. Las pausas de GC aparecen en las colas de latencia (p99).
+- Runtime: imagen "chiseled" (sin shell ni gestor de paquetes, usuario no root 1654); ~161 MB incluyendo el runtime ASP.NET. Kestrel con HTTP/2 y Grpc.AspNetCore asignan por solicitud mensajes protobuf; no se usan caches de respuesta.
+- Estas observaciones del piloto son orientativas; las cifras del reporte salen solo de `results/raw`.
+
+## 9. Pendientes visibles
+
+- Duda AppHost/ServiceDefaults de Aspire: `docs/adr/0002-aspire-apphost.md`. Otras dudas: `docs/adr/0003-dudas-abiertas.md`.
+- Falta validar el flujo con k6, el recolector de Juan José Rodas Mansilla y los servicios Go/Rust/Java (no existen aun en el repositorio).
+- Corrida oficial completa: en equipo, en una misma maquina, un servicio a la vez (no ejecutada).
+- Ensayos de troubleshooting (cambio de limites, latencia inyectada, health roto) no ejecutados; deben hacerse sin escribir en `results/raw` (usar `--mode pilot`).
