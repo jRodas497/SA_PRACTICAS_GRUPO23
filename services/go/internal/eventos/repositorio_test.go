@@ -15,6 +15,12 @@ import (
 // rutaDataset es la ubicación del JSON compartido relativa a este paquete
 const rutaDataset = "../../../../data/eventos.json"
 
+// sinTexto es el mensaje esperado cuando un campo del segundo evento no es texto
+const sinTexto = `evento 2: el campo "%s" falta o no es texto`
+
+// malaFecha es el mensaje esperado cuando la fecha del segundo evento no es válida
+const malaFecha = `evento 2: la fecha "%s" no tiene el formato yyyy-MM-ddTHH:mm:ssZ`
+
 // cargarDataset construye el repositorio con el JSON compartido
 func cargarDataset(t *testing.T) *Repositorio {
 	t.Helper()
@@ -127,11 +133,6 @@ func TestCargarCantidad(t *testing.T) {
 
 // TestCargarValidacion revisa cada regla sobre los campos y el orden en que se informan
 func TestCargarValidacion(t *testing.T) {
-	const (
-		sinTexto  = `evento 2: el campo "%s" falta o no es texto`
-		malaFecha = `evento 2: la fecha "%s" no tiene el formato yyyy-MM-ddTHH:mm:ssZ`
-	)
-
 	casos := []struct {
 		nombre  string
 		cambios []cambio
