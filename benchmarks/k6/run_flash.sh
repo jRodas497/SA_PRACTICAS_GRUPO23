@@ -9,7 +9,7 @@
 #   RPC=obtener|listar  OUT_DIR=<dir>  TARGET=eventos:50051  NETWORK=ticketera-net
 #   MAX_VUS=500  RAMP_S=60  WARMUP_S=30
 # Propias (con valor por defecto):
-#   MESETA_S=0  TIMEOUT_S=5  PAUSA_MS=0  VALIDAR_CADA=1000  LOADGEN_CPUS=4 (mismo límite que ghz)
+#   MESETA_S=0  TIMEOUT_S=5  PAUSA_MS=0  VALIDAR_CADA=1000  LOADGEN_CPUS=8 (mismo límite que ghz)
 #   PAYLOADS_DIR=benchmarks/ghz/payloads  CRUDO=filtrado|completo|no  K6_IMAGE=grafana/k6:2.4.0@sha256:...
 # Salida en OUT_DIR: k6-summary.json, k6-generador.json, k6-stats.csv, k6-raw.csv.gz, k6.stdout,
 #   k6.stderr, k6.exitcode, k6-params.env, measure.start/end y lo mismo de warmup (ver README.md).
@@ -26,7 +26,7 @@ TARGET="${TARGET:-eventos:50051}"
 NETWORK="${NETWORK:-ticketera-net}"
 MAX_VUS="${MAX_VUS:-500}"; RAMP_S="${RAMP_S:-60}"; MESETA_S="${MESETA_S:-0}"; WARMUP_S="${WARMUP_S:-30}"
 TIMEOUT_S="${TIMEOUT_S:-5}"; PAUSA_MS="${PAUSA_MS:-0}"; VALIDAR_CADA="${VALIDAR_CADA:-1000}"
-LOADGEN_CPUS="${LOADGEN_CPUS:-4}"
+LOADGEN_CPUS="${LOADGEN_CPUS:-8}"
 PAYLOADS_DIR="${PAYLOADS_DIR:-$ROOT/benchmarks/ghz/payloads}"
 CRUDO="${CRUDO:-filtrado}"
 K6_IMAGE="${K6_IMAGE:-grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276}"

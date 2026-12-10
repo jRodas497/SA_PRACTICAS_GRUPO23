@@ -9,12 +9,12 @@
 #   --langs "go rust dotnet java"     --rpcs "obtener listar"     --scenarios "constant flash"
 #   --reps N                   sobreescribe repeticiones
 #   --skip-build               no construye imagenes (deben existir)
-# Variables: LOADGEN_CPUS (4), IDLE_S, CONCURRENCY (100), CONNECTIONS (10), TIMEOUT_S (5),
+# Variables: LOADGEN_CPUS (8), IDLE_S, CONCURRENCY (100), CONNECTIONS (10), TIMEOUT_S (5),
 #            RAMP_S (60, k6), STARTUP_TIMEOUT_S (120), PROBE_INTERVAL_S (0.1)
 #
 # Garantias: un solo servicio activo a la vez; nunca se sobrescribe un run previo (los reintentos
 # crean run-N-retry-K); los intentos fallidos se conservan con status=FAILED; el cleanup solo toca
-# recursos del proyecto compose "ticketera" y el contenedor ticketera-loadgen.
+# recursos del proyecto compose "ticketera-p2" y el contenedor ticketera-loadgen.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -43,7 +43,7 @@ case "$MODE" in
 esac
 RAMP_S="${RAMP_S:-60}"
 CONCURRENCY="${CONCURRENCY:-100}"; CONNECTIONS="${CONNECTIONS:-10}"; TIMEOUT_S="${TIMEOUT_S:-5}"
-LOADGEN_CPUS="${LOADGEN_CPUS:-4}"
+LOADGEN_CPUS="${LOADGEN_CPUS:-8}"
 STARTUP_TIMEOUT_S="${STARTUP_TIMEOUT_S:-120}"; PROBE_INTERVAL_S="${PROBE_INTERVAL_S:-0.1}"
 LOADGEN_IMAGE="${LOADGEN_IMAGE:-ticketera/loadgen:1.0.0}"
 LOADGEN=ticketera-loadgen; NETWORK=ticketera-net; PORT=50051
@@ -56,12 +56,11 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 mono() { awk '{print $1}' /proc/uptime; }   # CLOCK_BOOTTIME del kernel, monotonico (resolucion 10 ms)
 
 cleanup() {
-  log "cleanup (solo recursos del proyecto ticketera)"
+  log "cleanup (solo recursos del proyecto ticketera-p2)"
   [[ -n "${STATS_CSV:-}" ]] && stop_collector 2>/dev/null
   docker rm -f "$LOADGEN" >/dev/null 2>&1
-  "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down --remove-orphans >/dev/null 2>&1   # sin -v: no se borran volumenes
+  "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down >/dev/null 2>&1   # sin -v: no se borran volumenes
 }
-trap cleanup EXIT
 trap 'log "interrumpido"; exit 130' INT TERM
 
 # ---------------------------------------------------------------- verificacion de entorno
@@ -71,12 +70,13 @@ do_check() {
   docker info >/dev/null 2>&1 || die "el demonio docker no responde"
   local cpus mem; cpus="$(nproc)"; mem="$(awk '/MemTotal/{printf "%d", $2/1024}' /proc/meminfo)"
   log "hardware: ${cpus} CPU, ${mem} MB RAM; docker $(docker version -f '{{.Server.Version}}')"
-  (( cpus >= 4 )) || log "AVISO: <4 CPU; servicio (1) + generador (${LOADGEN_CPUS}) competiran por nucleos"
+  awk -v c="$cpus" -v g="$LOADGEN_CPUS" 'BEGIN{exit !(c >= g + 1)}' \
+    || log "AVISO: ${cpus} CPU; servicio (1) + generador (${LOADGEN_CPUS}) competiran por nucleos"
   (( mem >= 3000 )) || log "AVISO: <3 GB RAM; riesgo de memoria insuficiente"
   [[ -f data/eventos.json.sha256 ]] && (cd data && sha256sum -c eventos.json.sha256 >/dev/null) || die "hash de data/eventos.json no coincide"
   log "dataset: $(cut -d' ' -f1 data/eventos.json.sha256)"
-  if [[ -n "$(docker ps -q --filter name='^ticketera-' | head -1)" ]]; then
-    log "AVISO: hay contenedores ticketera-* activos; se detendran al iniciar cada corrida"
+  if [[ -n "$(docker ps -q --filter label=com.docker.compose.project=ticketera-p2 | head -1)" ]]; then
+    log "AVISO: hay contenedores del proyecto ticketera-p2 activos; se detendran al iniciar cada corrida"
   fi
 }
 
@@ -131,7 +131,7 @@ run_one() {   # $1=lang $2=rpc $3=scenario $4=rep
   steps() {
     # 1. estado limpio: ningun servicio activo, red y contenedor creados (sin arrancar)
     docker rm -f "$LOADGEN" >/dev/null 2>&1
-    "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down --remove-orphans >/dev/null 2>&1
+    "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down >/dev/null 2>&1
     "${COMPOSE[@]}" --profile "$lang" create --force-recreate "$lang" || { reason="compose create"; return 1; }
     # 2. limites efectivos (no basta con escribirlos en el YAML)
     read -r nano mem swap < <(docker inspect -f '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}' "$ctr")
@@ -164,7 +164,7 @@ run_one() {   # $1=lang $2=rpc $3=scenario $4=rep
       flash)
         if [[ -x benchmarks/k6/run_flash.sh ]]; then
           TARGET="eventos:$PORT" NETWORK="$NETWORK" RPC="$rpc" WARMUP_S="$WARMUP_S" RAMP_S="$RAMP_S" \
-            MAX_VUS=500 OUT_DIR="$RUN_DIR" benchmarks/k6/run_flash.sh || { reason="k6"; return 1; }
+            MAX_VUS=500 LOADGEN_CPUS="$LOADGEN_CPUS" OUT_DIR="$RUN_DIR" benchmarks/k6/run_flash.sh || { reason="k6"; return 1; }
         else
           status=SKIPPED; reason="benchmarks/k6/run_flash.sh no existe (entrega de Juan José Rodas Mansilla)"; return 1
         fi ;;
@@ -177,7 +177,7 @@ run_one() {   # $1=lang $2=rpc $3=scenario $4=rep
   phase run_end
   stop_collector
   docker logs "$ctr" > "$RUN_DIR/service.log" 2>&1
-  "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down --remove-orphans >/dev/null 2>&1
+  "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down >/dev/null 2>&1
   docker rm -f "$LOADGEN" >/dev/null 2>&1
 
   local dsha commit dirty img_id img_size
@@ -224,6 +224,6 @@ do_run() {
 case "$ACTION" in
   check) do_check ;;
   build) do_check; do_build ;;
-  run)   do_check; do_run ;;
-  all)   do_check; [[ $SKIP_BUILD == 1 ]] || do_build; do_run ;;
+  run)   do_check; trap cleanup EXIT; do_run ;;
+  all)   do_check; [[ $SKIP_BUILD == 1 ]] || do_build; trap cleanup EXIT; do_run ;;
 esac

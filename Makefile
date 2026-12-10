@@ -13,7 +13,7 @@ help:
 	@echo "make summarize      procesa results/raw -> results/processed"
 	@echo "make test-dotnet    pruebas xUnit del servicio .NET (en contenedor)"
 	@echo "make dataset        regenera data/eventos.json y los payloads (determinista)"
-	@echo "make down           detiene recursos del proyecto compose 'ticketera'"
+	@echo "make down           detiene recursos del proyecto compose 'ticketera-p2'"
 
 check:
 	$(BENCH) check
@@ -41,4 +41,4 @@ dataset:
 
 down:
 	docker rm -f ticketera-loadgen 2>/dev/null || true
-	docker compose --profile go --profile rust --profile dotnet --profile java down --remove-orphans
+	docker compose --profile go --profile rust --profile dotnet --profile java down

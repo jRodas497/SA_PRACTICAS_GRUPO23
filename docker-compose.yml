@@ -2,7 +2,7 @@
 #   docker compose --profile dotnet up -d dotnet
 # Los cuatro comparten: red ticketera-net, alias DNS "eventos", puerto 50051, dataset de solo lectura
 # y limites 1 vCPU / 512 MB. Los limites se verifican con "docker inspect" (scripts/benchmark.sh --check).
-name: ticketera
+name: ticketera-p2          # distinto de la Practica 1 ("ticketera") para no tocar sus contenedores
 
 x-limites: &limites
   cpus: 1.0
