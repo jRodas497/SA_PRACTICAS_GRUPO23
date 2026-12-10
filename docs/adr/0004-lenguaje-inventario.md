@@ -1,6 +1,6 @@
 # ADR 0004: lenguaje para el servicio de Inventario
 
-Estado: **propuesta pendiente de voto.** Los criterios y los pesos se propusieron antes de la corrida oficial. La parte medida ya está calculada; faltan los votos de C6 y C7 y el acuerdo de los tres integrantes.
+Estado: **aceptado.** El equipo elige **Go**. Los criterios y los pesos se propusieron antes de la corrida oficial; los votos se dieron después, con los resultados ya disponibles.
 
 ## Contexto
 
@@ -51,7 +51,7 @@ Lo medido pesa 65 y el juicio del equipo 35. Por qué:
 
 ## Decisión
 
-**Propuesta: Go. Pendiente de los votos y del acuerdo del equipo.**
+**Se elige Go**, con 92.3 puntos de 100.
 
 Criterios medidos, con la corrida oficial del 10/12/2026 ([agregado.csv](../../results/processed/agregado.csv)). Ningún grupo tuvo el generador saturado. Ninguna opción cae en las condiciones de descarte: los únicos errores son de cierre del generador ([resultados.md §2.6](../resultados.md#26-métricas-y-agregación)) y ninguna corrida falló.
 
@@ -66,25 +66,40 @@ Criterios medidos, con la corrida oficial del 10/12/2026 ([agregado.csv](../../r
 
 C3 abarca memoria bajo carga y en reposo; el método no decía cómo combinarlas y aquí pesan la mitad cada una (la carga es el promedio de los cuatro grupos). Promediando los cinco valores por igual, Go queda en 56.7 y Rust en 56.0: el orden no cambia.
 
-Votos de 1 a 5 (cada punto de C6 vale 5 y cada punto de C7 vale 2):
+Votos de 1 a 5. Cada integrante dio una sola nota por lenguaje, que se aplica a C6 (mantenibilidad) y a C7 (operabilidad). El método preveía una nota por consenso; como hubo diferencias, se usa el promedio.
 
-| Criterio (peso) | Go | Rust | .NET | Java | Justificación |
-|---|---|---|---|---|---|
-| C6 Mantenibilidad (25) | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
-| C7 Operabilidad (10) | Pendiente | Pendiente | Pendiente | Pendiente | Pendiente |
+| Integrante | Go | Rust | .NET | Java |
+|---|---:|---:|---:|---:|
+| Juan José Rodas Mansilla | 5 | 5 | 3 | 2 |
+| Jorge Manuel Atz Muñoz | 5 | 4 | 3 | 1 |
+| Isaac Mahanaim Loarca Bautista | 5 | 5 | 4 | 2 |
+| **Promedio** | **5.00** | **4.67** | **3.33** | **1.67** |
 
-Qué cambiaría la propuesta:
+Resultado:
 
-- Rust pasa a Go si recibe al menos 2 puntos ponderados más en juicio (por ejemplo, una nota más en operabilidad).
-- .NET pasa a Go si recibe al menos 13 puntos ponderados más (por ejemplo, 3 notas más en mantenibilidad).
-- Java no puede alcanzar a Go.
+| Criterio (peso) | Go | Rust | .NET | Java |
+|---|---:|---:|---:|---:|
+| Medido (65) | 57.3 | 56.0 | 44.6 | 27.2 |
+| C6 Mantenibilidad (25) | 25.0 | 23.3 | 16.7 | 8.3 |
+| C7 Operabilidad (10) | 10.0 | 9.3 | 6.7 | 3.3 |
+| **Total (100)** | **92.3** | **88.7** | **67.9** | **38.9** |
 
-**Sensibilidad.** Pendiente de los votos.
+**Sensibilidad.** El orden no cambia en ningún caso:
+
+| Reparto medido / juicio | Go | Rust | .NET | Java |
+|---|---:|---:|---:|---:|
+| 75 / 25 | 91.1 | 87.9 | 68.1 | 39.7 |
+| 65 / 35 (el usado) | 92.3 | 88.7 | 67.9 | 38.9 |
+| 55 / 45 | 93.5 | 89.4 | 67.7 | 38.0 |
+
+Usando la mediana de los votos en lugar del promedio, Go sigue primero (92.3), seguido de Rust (91.0).
 
 ## Consecuencias
 
-**Pendiente.** Sea cual sea la elección, antes de construir Inventario hay que hacer las pruebas que este benchmark no cubre ([resultados.md §6](../resultados.md#6-limitaciones-y-trabajo-futuro)):
+- Inventario se construirá en Go.
+- Rust queda muy cerca: la diferencia medida es de 1.3 puntos.
+- Antes de construirlo hay que hacer las pruebas que este benchmark no cubre ([resultados.md §6](../resultados.md#6-limitaciones-y-trabajo-futuro)):
 
-- reservas concurrentes contra PostgreSQL sin sobreventa;
-- corridas largas con los eventos de GC registrados;
-- un generador en otra máquina.
+  - reservas concurrentes contra PostgreSQL sin sobreventa;
+  - corridas largas con los eventos de GC registrados;
+  - un generador en otra máquina.

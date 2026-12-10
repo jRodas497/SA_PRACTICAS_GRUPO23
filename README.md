@@ -30,4 +30,4 @@ Contrato y reglas de equivalencia: [docs/contrato.md](docs/contrato.md). Metodol
 
 - Servicio .NET con pruebas, imagen y piloto ghz: implementado (ver metodologia, seccion 9).
 - Go, Rust, Java, k6 y recolector: a cargo de Jorge Manuel Atz Muñoz y Juan José Rodas Mansilla.
-- Corrida oficial (48 corridas) y [reporte](docs/resultados.md): listos; falta el voto del equipo para la recomendacion.
+- Corrida oficial (48 corridas) y [reporte](docs/resultados.md): listos. Lenguaje recomendado para Inventario: Go ([ADR 0004](docs/adr/0004-lenguaje-inventario.md)).

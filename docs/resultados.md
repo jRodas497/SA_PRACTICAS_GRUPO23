@@ -1,6 +1,6 @@
 # Reporte técnico: el servicio de eventos en Go, Rust, .NET y Java
 
-> **Estado: resultados de la corrida oficial del 10/12/2026** (48 corridas, 48 válidas, commit `702502b`). La recomendación de la sección 5 es una **propuesta**: faltan los votos del equipo en los dos criterios de juicio del ADR 0004. La metodología, las hipótesis y los pesos se escribieron antes de medir. Ninguna cifra de este reporte sale de otra fuente que `results/raw`.
+> **Estado: resultados de la corrida oficial del 10/12/2026** (48 corridas, 48 válidas, commit `702502b`). El equipo recomienda **Go** para Inventario (sección 5). La metodología, las hipótesis y los pesos se escribieron antes de medir. Ninguna cifra de este reporte sale de otra fuente que `results/raw`.
 
 ## Índice
 
@@ -263,9 +263,9 @@ Para comprobar las hipótesis de GC y JIT habría que registrar sus eventos dura
 
 ## 5. Recomendación para Inventario
 
-**Propuesta: Go.** Queda sujeta a los votos del equipo en mantenibilidad y operabilidad, que pesan 35 de los 100 puntos. Los criterios, pesos y método se fijaron antes de la corrida oficial en el [ADR 0004](adr/0004-lenguaje-inventario.md).
+**Recomendamos Go**, con 92.3 puntos de 100. Los criterios, pesos y método se fijaron antes de la corrida oficial en el [ADR 0004](adr/0004-lenguaje-inventario.md).
 
-Puntaje de los criterios medidos (máximo 65):
+Puntaje total. Los criterios medidos suman 65 puntos; mantenibilidad y operabilidad, 35, según el voto de los tres integrantes:
 
 | Criterio (peso) | Go | Rust | .NET | Java |
 |---|---:|---:|---:|---:|
@@ -274,18 +274,22 @@ Puntaje de los criterios medidos (máximo 65):
 | C3 memoria (10) | 5.8 | 10.0 | 1.9 | 0.6 |
 | C4 arranque (10) | 9.0 | 10.0 | 2.2 | 0.9 |
 | C5 imagen (5) | 5.0 | 2.4 | 0.7 | 0.4 |
-| **Total medido** | **57.3** | **56.0** | **44.6** | **27.2** |
+| *Subtotal medido (65)* | *57.3* | *56.0* | *44.6* | *27.2* |
+| C6 mantenibilidad (25) | 25.0 | 23.3 | 16.7 | 8.3 |
+| C7 operabilidad (10) | 10.0 | 9.3 | 6.7 | 3.3 |
+| **Total (100)** | **92.3** | **88.7** | **67.9** | **38.9** |
 
 Por qué Go:
 
 - Encabeza el puntaje medido, con el mayor throughput en la venta flash y un p99 cercano al de .NET.
 - Tiene la imagen más chica, y arranque y memoria muy por debajo de .NET y Java.
+- Es el mejor puntuado por el equipo: los tres le dieron 5 de 5.
 
 Qué tan firme es:
 
-- **Go y Rust están empatados en la práctica:** los separan 1.3 puntos, y buena parte de la desventaja de Rust en C1 viene del grupo con más dispersión (listar en flash).
-- **.NET es la alternativa** si el equipo lo puntúa claramente mejor en mantenibilidad: tiene el mejor p99 en venta flash y le faltan 12.7 puntos, que equivalen, por ejemplo, a 3 notas más que Go en mantenibilidad.
-- **Java no puede alcanzar** el primer lugar con ninguna combinación de votos.
+- El orden no cambia al mover 10 puntos entre lo medido y el juicio del equipo, ni al usar la mediana de los votos en vez del promedio.
+- **Rust es la alternativa más cercana** (88.7). En lo medido los separan solo 1.3 puntos, y buena parte de su desventaja en latencia viene del grupo con más dispersión (listar en venta flash).
+- Mantenibilidad y operabilidad son juicio del equipo, no mediciones, y se votaron con los resultados ya a la vista.
 - El benchmark solo mide lecturas en memoria. No prueba las transacciones que Inventario necesita (sección 6).
 
 ## 6. Limitaciones y trabajo futuro
@@ -314,7 +318,7 @@ Qué tan firme es:
 2. **Go, Rust y .NET rinden de forma parecida** en carga constante. Ninguno gana en todas las métricas: Rust en memoria y arranque, Go en imagen y throughput en venta flash, .NET en p99 en venta flash (3.1 y 3.4).
 3. **Java queda atrás con esta configuración:** cerca de la mitad del throughput en obtener, y el mayor arranque, memoria e imagen (3.1 y 3.4). No se probaron GraalVM ni otro recolector de basura.
 4. **El límite de CPU explica parte de la cola de latencia:** los runtimes con varios hilos pasan gran parte del tiempo frenados por la cuota (sección 4). Es una asociación observada, no una causa comprobada.
-5. **Para Inventario se propone Go**, a la espera del voto del equipo (sección 5). Antes de construirlo hay que probar reservas concurrentes contra una base de datos.
+5. **Para Inventario recomendamos Go** (92.3 de 100, sección 5). Antes de construirlo hay que probar reservas concurrentes contra una base de datos.
 
 ## 8. Anexo: archivos de datos y fuentes
 
