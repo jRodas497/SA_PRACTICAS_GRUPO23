@@ -1,0 +1,5 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:+UseSerialGC -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError
+2026-12-10T15:57:59.107Z  INFO 1 --- [eventos-java] [           main] g.usac.sa.benchmark.EventosApplication   : Starting EventosApplication v1.0.0 using Java 21.0.10 with PID 1 (/app/eventos-java.jar started by nonroot in /app)
+2026-12-10T15:57:59.111Z  INFO 1 --- [eventos-java] [           main] g.usac.sa.benchmark.EventosApplication   : No active profile set, falling back to 1 default profile: "default"
+2026-12-10T15:58:01.011Z  INFO 1 --- [eventos-java] [           main] g.usac.sa.benchmark.salud.EstadoDeSalud  : SERVING: 1000 eventos en memoria, puerto 50051
+2026-12-10T15:58:01.074Z  INFO 1 --- [eventos-java] [           main] g.usac.sa.benchmark.EventosApplication   : Started EventosApplication in 2.617 seconds (process running for 3.189)

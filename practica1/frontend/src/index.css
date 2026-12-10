@@ -1,0 +1,49 @@
+body { 
+    font-family: system-ui, sans-serif; 
+    color: #1b1f24; 
+    margin: 0; 
+}
+    
+main { 
+    max-width: 42rem; 
+    margin: 2rem auto; 
+    padding: 0 1rem; 
+    text-align: left; 
+}
+
+button { 
+    padding: .5rem 1rem; 
+    margin-right: .5rem; 
+    cursor: pointer; 
+}
+
+dl { 
+    display: grid; 
+    grid-template-columns: 9rem 1fr; 
+    gap: .25rem 1rem; 
+}
+
+dt { 
+    font-weight: 600; 
+}
+
+dd { 
+    margin: 0; 
+}
+
+.eventos { margin-top: 1.5rem; }
+.eventos h2 { font-size: 1.2rem; margin-bottom: .75rem; }
+.tabla-contenedor { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .7rem .75rem; border-bottom: 1px solid #d8dee4; vertical-align: top; }
+th { background: #f3f4f6; font-weight: 600; }
+tbody tr:hover { background: #f8fafc; }
+button:disabled { cursor: wait; opacity: .7; }
+
+.formulario-evento { display: grid; gap: .8rem; max-width: 32rem; }
+.formulario-evento label { display: grid; gap: .3rem; font-weight: 600; }
+.formulario-evento input, .formulario-evento textarea { box-sizing: border-box; width: 100%; padding: .5rem; font: inherit; }
+.formulario-evento textarea { min-height: 4rem; resize: vertical; }
+.formulario-evento button { justify-self: start; }
+td button { margin: .2rem .3rem .2rem 0; white-space: nowrap; }
+.evento-id { overflow-wrap: anywhere; }

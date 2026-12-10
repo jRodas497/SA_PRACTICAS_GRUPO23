@@ -1,0 +1,412 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="764" viewBox="0 0 960 764" role="img" aria-label="Latencia por percentil">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.t{font-size:16px;font-weight:600} .st{font-size:12px} .pt{font-size:13px;font-weight:600}
+.num{font-size:11px;font-variant-numeric:tabular-nums} .cat{font-size:12px} .nota{font-size:10.5px}
+.rej,.base,.lim{stroke-width:1} .bigote{stroke-width:1.5;fill:none} .anillo{stroke-width:4.5;fill:none}
+.linea{stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round} .guia{stroke-width:1}
+.hit{fill:transparent} .marca:hover .barra{opacity:.75} .marca:hover .punto{opacity:.75}
+text{fill:#191919} .sec{fill:#666666} .fondo{fill:#ffffff} .rej{stroke:#e7e7e7} .base{stroke:#c2c2c2} .lim{stroke:#666666} .bigote{stroke:#191919} .anillo{stroke:#ffffff} .guia{stroke:#666666} .s1{fill:#257de0} .o1{fill:#84b9f3} .o2{fill:#257de0} .o3{fill:#0f4a96} .c0{fill:#257de0} .c1{fill:#f47230} .c2{fill:#00b894} .c3{fill:#f2a600} .l0{stroke:#257de0} .l1{stroke:#f47230} .l2{stroke:#00b894} .l3{stroke:#f2a600}
+@media (prefers-color-scheme: dark){text{fill:#efefef} .sec{fill:#9c9c9c} .fondo{fill:#191919} .rej{stroke:#303030} .base{stroke:#474747} .lim{stroke:#9c9c9c} .bigote{stroke:#efefef} .anillo{stroke:#191919} .guia{stroke:#9c9c9c} .s1{fill:#338ced} .o1{fill:#1757ac} .o2{fill:#338ced} .o3{fill:#9dc8f7} .c0{fill:#338ced} .c1{fill:#e76624} .c2{fill:#00a888} .c3{fill:#d28e05} .l0{stroke:#338ced} .l1{stroke:#e76624} .l2{stroke:#00a888} .l3{stroke:#d28e05}}
+</style>
+<title>Latencia por percentil</title>
+<rect class="fondo" width="960" height="764"/>
+<text class="t" x="24" y="32">Latencia por percentil</text>
+<text class="st sec" x="24" y="52">Rótulo: p99. Incluye todas las solicitudes de la ventana de medición. Cada panel tiene su propia escala: no comparar entre paneles.</text>
+<rect class="o1" x="24" y="59" width="10" height="10" rx="2"/>
+<text class="st sec" x="40" y="68">p50</text>
+<rect class="o2" x="71" y="59" width="10" height="10" rx="2"/>
+<text class="st sec" x="87" y="68">p95</text>
+<rect class="o3" x="118" y="59" width="10" height="10" rx="2"/>
+<text class="st sec" x="134" y="68">p99</text>
+<g transform="translate(0,92)">
+<text class="pt" x="24" y="14">obtener · carga constante (ghz)</text>
+<text class="num sec" x="24" y="34">ms</text>
+<text class="num sec" x="66" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="456" y1="172.0" y2="172.0"/>
+<text class="num sec" x="66" y="176.0" text-anchor="end">20</text>
+<line class="rej" x1="72" x2="456" y1="132.0" y2="132.0"/>
+<text class="num sec" x="66" y="136.0" text-anchor="end">40</text>
+<line class="rej" x1="72" x2="456" y1="92.0" y2="92.0"/>
+<text class="num sec" x="66" y="96.0" text-anchor="end">60</text>
+<line class="rej" x1="72" x2="456" y1="52.0" y2="52.0"/>
+<text class="num sec" x="66" y="56.0" text-anchor="end">80</text>
+<g class="marca"><title>Go · p50: 2.77 ms (mediana de 3; mín 2.71, máx 3.19)&#10;Por corrida: 2.77; 2.71; 3.19</title>
+<rect class="hit" x="80.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M82.0,212.0V210.5Q82.0,206.5 86.0,206.5H102.0Q106.0,206.5 106.0,210.5V212.0Z"/>
+<path class="anillo" d="M94.0,206.6V205.6M90.0,206.6H98.0M90.0,205.6H98.0"/>
+<path class="bigote" d="M94.0,206.6V205.6M90.0,206.6H98.0M90.0,205.6H98.0"/>
+</g>
+<g class="marca"><title>Go · p95: 13.4 ms (mediana de 3; mín 13.2, máx 15.1)&#10;Por corrida: 13.2; 13.4; 15.1</title>
+<rect class="hit" x="106.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M108.0,212.0V189.2Q108.0,185.2 112.0,185.2H128.0Q132.0,185.2 132.0,189.2V212.0Z"/>
+<path class="anillo" d="M120.0,185.7V181.8M116.0,185.7H124.0M116.0,181.8H124.0"/>
+<path class="bigote" d="M120.0,185.7V181.8M116.0,185.7H124.0M116.0,181.8H124.0"/>
+</g>
+<g class="marca"><title>Go · p99: 25.6 ms (mediana de 3; mín 25.1, máx 27.6)&#10;Por corrida: 25.1; 25.6; 27.6</title>
+<rect class="hit" x="132.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M134.0,212.0V164.8Q134.0,160.8 138.0,160.8H154.0Q158.0,160.8 158.0,164.8V212.0Z"/>
+<path class="anillo" d="M146.0,161.8V156.8M142.0,161.8H150.0M142.0,156.8H150.0"/>
+<path class="bigote" d="M146.0,161.8V156.8M142.0,161.8H150.0M142.0,156.8H150.0"/>
+</g>
+<text class="num" x="146.0" y="150.8" text-anchor="middle">25.6</text>
+<text class="cat" x="120.0" y="230" text-anchor="middle">Go</text>
+<text class="nota sec" x="120.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · p50: 3.54 ms (mediana de 3; mín 3.45, máx 3.63)&#10;Por corrida: 3.45; 3.63; 3.54</title>
+<rect class="hit" x="176.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M178.0,212.0V208.9Q178.0,204.9 182.0,204.9H198.0Q202.0,204.9 202.0,208.9V212.0Z"/>
+<path class="anillo" d="M190.0,205.1V204.7M186.0,205.1H194.0M186.0,204.7H194.0"/>
+<path class="bigote" d="M190.0,205.1V204.7M186.0,205.1H194.0M186.0,204.7H194.0"/>
+</g>
+<g class="marca"><title>Rust · p95: 8.29 ms (mediana de 3; mín 7.99, máx 8.68)&#10;Por corrida: 7.99; 8.68; 8.29</title>
+<rect class="hit" x="202.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M204.0,212.0V199.4Q204.0,195.4 208.0,195.4H224.0Q228.0,195.4 228.0,199.4V212.0Z"/>
+<path class="anillo" d="M216.0,196.0V194.6M212.0,196.0H220.0M212.0,194.6H220.0"/>
+<path class="bigote" d="M216.0,196.0V194.6M212.0,196.0H220.0M212.0,194.6H220.0"/>
+</g>
+<g class="marca"><title>Rust · p99: 12.3 ms (mediana de 3; mín 11.8, máx 13.0)&#10;Por corrida: 11.8; 13.0; 12.3</title>
+<rect class="hit" x="228.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M230.0,212.0V191.3Q230.0,187.3 234.0,187.3H250.0Q254.0,187.3 254.0,191.3V212.0Z"/>
+<path class="anillo" d="M242.0,188.3V186.1M238.0,188.3H246.0M238.0,186.1H246.0"/>
+<path class="bigote" d="M242.0,188.3V186.1M238.0,188.3H246.0M238.0,186.1H246.0"/>
+</g>
+<text class="num" x="242.0" y="180.1" text-anchor="middle">12.3</text>
+<text class="cat" x="216.0" y="230" text-anchor="middle">Rust</text>
+<text class="nota sec" x="216.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · p50: 3.20 ms (mediana de 3; mín 3.17, máx 3.36)&#10;Por corrida: 3.17; 3.36; 3.20</title>
+<rect class="hit" x="272.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M274.0,212.0V209.6Q274.0,205.6 278.0,205.6H294.0Q298.0,205.6 298.0,209.6V212.0Z"/>
+<path class="anillo" d="M286.0,205.7V205.3M282.0,205.7H290.0M282.0,205.3H290.0"/>
+<path class="bigote" d="M286.0,205.7V205.3M282.0,205.7H290.0M282.0,205.3H290.0"/>
+</g>
+<g class="marca"><title>.NET · p95: 7.79 ms (mediana de 3; mín 7.76, máx 8.48)&#10;Por corrida: 7.79; 8.48; 7.76</title>
+<rect class="hit" x="298.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M300.0,212.0V200.4Q300.0,196.4 304.0,196.4H320.0Q324.0,196.4 324.0,200.4V212.0Z"/>
+<path class="anillo" d="M312.0,196.5V195.0M308.0,196.5H316.0M308.0,195.0H316.0"/>
+<path class="bigote" d="M312.0,196.5V195.0M308.0,196.5H316.0M308.0,195.0H316.0"/>
+</g>
+<g class="marca"><title>.NET · p99: 12.3 ms (mediana de 3; mín 11.6, máx 13.3)&#10;Por corrida: 12.3; 13.3; 11.6</title>
+<rect class="hit" x="324.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M326.0,212.0V191.4Q326.0,187.4 330.0,187.4H346.0Q350.0,187.4 350.0,191.4V212.0Z"/>
+<path class="anillo" d="M338.0,188.7V185.5M334.0,188.7H342.0M334.0,185.5H342.0"/>
+<path class="bigote" d="M338.0,188.7V185.5M334.0,188.7H342.0M334.0,185.5H342.0"/>
+</g>
+<text class="num" x="338.0" y="179.5" text-anchor="middle">12.3</text>
+<text class="cat" x="312.0" y="230" text-anchor="middle">.NET</text>
+<text class="nota sec" x="312.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · p50: 4.86 ms (mediana de 3; mín 4.80, máx 5.17)&#10;Por corrida: 4.80; 5.17; 4.86</title>
+<rect class="hit" x="368.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M370.0,212.0V206.3Q370.0,202.3 374.0,202.3H390.0Q394.0,202.3 394.0,206.3V212.0Z"/>
+<path class="anillo" d="M382.0,202.4V201.7M378.0,202.4H386.0M378.0,201.7H386.0"/>
+<path class="bigote" d="M382.0,202.4V201.7M378.0,202.4H386.0M378.0,201.7H386.0"/>
+</g>
+<g class="marca"><title>Java · p95: 44.0 ms (mediana de 3; mín 42.7, máx 45.2)&#10;Por corrida: 45.2; 44.0; 42.7</title>
+<rect class="hit" x="394.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M396.0,212.0V128.0Q396.0,124.0 400.0,124.0H416.0Q420.0,124.0 420.0,128.0V212.0Z"/>
+<path class="anillo" d="M408.0,126.5V121.5M404.0,126.5H412.0M404.0,121.5H412.0"/>
+<path class="bigote" d="M408.0,126.5V121.5M404.0,126.5H412.0M404.0,121.5H412.0"/>
+</g>
+<g class="marca"><title>Java · p99: 64.6 ms (mediana de 3; mín 60.2, máx 68.0)&#10;Por corrida: 60.2; 68.0; 64.6</title>
+<rect class="hit" x="420.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M422.0,212.0V86.7Q422.0,82.7 426.0,82.7H442.0Q446.0,82.7 446.0,86.7V212.0Z"/>
+<path class="anillo" d="M434.0,91.7V76.0M430.0,91.7H438.0M430.0,76.0H438.0"/>
+<path class="bigote" d="M434.0,91.7V76.0M430.0,91.7H438.0M430.0,76.0H438.0"/>
+</g>
+<text class="num" x="434.0" y="70.0" text-anchor="middle">64.6</text>
+<text class="cat" x="408.0" y="230" text-anchor="middle">Java</text>
+<text class="nota sec" x="408.0" y="244" text-anchor="middle">n = 3</text>
+<line class="base" x1="72" x2="456" y1="212" y2="212"/>
+<text class="pt" x="496" y="14">obtener · venta flash (k6)</text>
+<text class="num sec" x="496" y="34">ms</text>
+<text class="num sec" x="538" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="544" x2="928" y1="158.7" y2="158.7"/>
+<text class="num sec" x="538" y="162.7" text-anchor="end">50</text>
+<line class="rej" x1="544" x2="928" y1="105.3" y2="105.3"/>
+<text class="num sec" x="538" y="109.3" text-anchor="end">100</text>
+<line class="rej" x1="544" x2="928" y1="52.0" y2="52.0"/>
+<text class="num sec" x="538" y="56.0" text-anchor="end">150</text>
+<g class="marca"><title>Go · p50: 13.7 ms (mediana de 3; mín 13.4, máx 15.8)&#10;Por corrida: 15.8; 13.4; 13.7</title>
+<rect class="hit" x="552.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M554.0,212.0V201.4Q554.0,197.4 558.0,197.4H574.0Q578.0,197.4 578.0,201.4V212.0Z"/>
+<path class="anillo" d="M566.0,197.7V195.2M562.0,197.7H570.0M562.0,195.2H570.0"/>
+<path class="bigote" d="M566.0,197.7V195.2M562.0,197.7H570.0M562.0,195.2H570.0"/>
+</g>
+<g class="marca"><title>Go · p95: 62.2 ms (mediana de 3; mín 61.4, máx 72.7)&#10;Por corrida: 72.7; 62.2; 61.4</title>
+<rect class="hit" x="578.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M580.0,212.0V149.7Q580.0,145.7 584.0,145.7H600.0Q604.0,145.7 604.0,149.7V212.0Z"/>
+<path class="anillo" d="M592.0,146.5V134.4M588.0,146.5H596.0M588.0,134.4H596.0"/>
+<path class="bigote" d="M592.0,146.5V134.4M588.0,146.5H596.0M588.0,134.4H596.0"/>
+</g>
+<g class="marca"><title>Go · p99: 87.7 ms (mediana de 3; mín 82.6, máx 101.9)&#10;Por corrida: 101.9; 87.7; 82.6</title>
+<rect class="hit" x="604.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M606.0,212.0V122.5Q606.0,118.5 610.0,118.5H626.0Q630.0,118.5 630.0,122.5V212.0Z"/>
+<path class="anillo" d="M618.0,123.9V103.3M614.0,123.9H622.0M614.0,103.3H622.0"/>
+<path class="bigote" d="M618.0,123.9V103.3M614.0,123.9H622.0M614.0,103.3H622.0"/>
+</g>
+<text class="num" x="618.0" y="97.3" text-anchor="middle">87.7</text>
+<text class="cat" x="592.0" y="230" text-anchor="middle">Go</text>
+<text class="nota sec" x="592.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · p50: 19.5 ms (mediana de 3; mín 19.0, máx 19.8)&#10;Por corrida: 19.0; 19.5; 19.8</title>
+<rect class="hit" x="648.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M650.0,212.0V195.2Q650.0,191.2 654.0,191.2H670.0Q674.0,191.2 674.0,195.2V212.0Z"/>
+<path class="anillo" d="M662.0,191.7V190.8M658.0,191.7H666.0M658.0,190.8H666.0"/>
+<path class="bigote" d="M662.0,191.7V190.8M658.0,191.7H666.0M658.0,190.8H666.0"/>
+</g>
+<g class="marca"><title>Rust · p95: 63.0 ms (mediana de 3; mín 59.0, máx 63.5)&#10;Por corrida: 63.5; 63.0; 59.0</title>
+<rect class="hit" x="674.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M676.0,212.0V148.8Q676.0,144.8 680.0,144.8H696.0Q700.0,144.8 700.0,148.8V212.0Z"/>
+<path class="anillo" d="M688.0,149.1V144.3M684.0,149.1H692.0M684.0,144.3H692.0"/>
+<path class="bigote" d="M688.0,149.1V144.3M684.0,149.1H692.0M684.0,144.3H692.0"/>
+</g>
+<g class="marca"><title>Rust · p99: 94.1 ms (mediana de 3; mín 86.6, máx 99.8)&#10;Por corrida: 99.8; 94.1; 86.6</title>
+<rect class="hit" x="700.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M702.0,212.0V115.6Q702.0,111.6 706.0,111.6H722.0Q726.0,111.6 726.0,115.6V212.0Z"/>
+<path class="anillo" d="M714.0,119.6V105.6M710.0,119.6H718.0M710.0,105.6H718.0"/>
+<path class="bigote" d="M714.0,119.6V105.6M710.0,119.6H718.0M710.0,105.6H718.0"/>
+</g>
+<text class="num" x="714.0" y="99.6" text-anchor="middle">94.1</text>
+<text class="cat" x="688.0" y="230" text-anchor="middle">Rust</text>
+<text class="nota sec" x="688.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · p50: 18.9 ms (mediana de 3; mín 18.2, máx 18.9)&#10;Por corrida: 18.9; 18.2; 18.9</title>
+<rect class="hit" x="744.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M746.0,212.0V195.9Q746.0,191.9 750.0,191.9H766.0Q770.0,191.9 770.0,195.9V212.0Z"/>
+<path class="anillo" d="M758.0,192.6V191.8M754.0,192.6H762.0M754.0,191.8H762.0"/>
+<path class="bigote" d="M758.0,192.6V191.8M754.0,192.6H762.0M754.0,191.8H762.0"/>
+</g>
+<g class="marca"><title>.NET · p95: 65.1 ms (mediana de 3; mín 63.1, máx 66.7)&#10;Por corrida: 66.7; 65.1; 63.1</title>
+<rect class="hit" x="770.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M772.0,212.0V146.6Q772.0,142.6 776.0,142.6H792.0Q796.0,142.6 796.0,146.6V212.0Z"/>
+<path class="anillo" d="M784.0,144.7V140.9M780.0,144.7H788.0M780.0,140.9H788.0"/>
+<path class="bigote" d="M784.0,144.7V140.9M780.0,144.7H788.0M780.0,140.9H788.0"/>
+</g>
+<g class="marca"><title>.NET · p99: 85.2 ms (mediana de 3; mín 82.3, máx 88.5)&#10;Por corrida: 88.5; 85.2; 82.3</title>
+<rect class="hit" x="796.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M798.0,212.0V125.1Q798.0,121.1 802.0,121.1H818.0Q822.0,121.1 822.0,125.1V212.0Z"/>
+<path class="anillo" d="M810.0,124.2V117.5M806.0,124.2H814.0M806.0,117.5H814.0"/>
+<path class="bigote" d="M810.0,124.2V117.5M806.0,124.2H814.0M806.0,117.5H814.0"/>
+</g>
+<text class="num" x="810.0" y="111.5" text-anchor="middle">85.2</text>
+<text class="cat" x="784.0" y="230" text-anchor="middle">.NET</text>
+<text class="nota sec" x="784.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · p50: 41.8 ms (mediana de 3; mín 41.5, máx 42.3)&#10;Por corrida: 41.5; 41.8; 42.3</title>
+<rect class="hit" x="840.0" y="44" width="28" height="168.0"/>
+<path class="barra o1" d="M842.0,212.0V171.4Q842.0,167.4 846.0,167.4H862.0Q866.0,167.4 866.0,171.4V212.0Z"/>
+<path class="anillo" d="M854.0,167.7V166.9M850.0,167.7H858.0M850.0,166.9H858.0"/>
+<path class="bigote" d="M854.0,167.7V166.9M850.0,167.7H858.0M850.0,166.9H858.0"/>
+</g>
+<g class="marca"><title>Java · p95: 92.7 ms (mediana de 3; mín 91.8, máx 93.7)&#10;Por corrida: 91.8; 92.7; 93.7</title>
+<rect class="hit" x="866.0" y="44" width="28" height="168.0"/>
+<path class="barra o2" d="M868.0,212.0V117.1Q868.0,113.1 872.0,113.1H888.0Q892.0,113.1 892.0,117.1V212.0Z"/>
+<path class="anillo" d="M880.0,114.1V112.0M876.0,114.1H884.0M876.0,112.0H884.0"/>
+<path class="bigote" d="M880.0,114.1V112.0M876.0,114.1H884.0M876.0,112.0H884.0"/>
+</g>
+<g class="marca"><title>Java · p99: 126.5 ms (mediana de 3; mín 119.5, máx 127.2)&#10;Por corrida: 119.5; 127.2; 126.5</title>
+<rect class="hit" x="892.0" y="44" width="28" height="168.0"/>
+<path class="barra o3" d="M894.0,212.0V81.0Q894.0,77.0 898.0,77.0H914.0Q918.0,77.0 918.0,81.0V212.0Z"/>
+<path class="anillo" d="M906.0,84.6V76.4M902.0,84.6H910.0M902.0,76.4H910.0"/>
+<path class="bigote" d="M906.0,84.6V76.4M902.0,84.6H910.0M902.0,76.4H910.0"/>
+</g>
+<text class="num" x="906.0" y="70.4" text-anchor="middle">126.5</text>
+<text class="cat" x="880.0" y="230" text-anchor="middle">Java</text>
+<text class="nota sec" x="880.0" y="244" text-anchor="middle">n = 3</text>
+<line class="base" x1="544" x2="928" y1="212" y2="212"/>
+<text class="pt" x="24" y="302">listar · carga constante (ghz)</text>
+<text class="num sec" x="24" y="322">ms</text>
+<text class="num sec" x="66" y="504.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="456" y1="460.0" y2="460.0"/>
+<text class="num sec" x="66" y="464.0" text-anchor="end">20</text>
+<line class="rej" x1="72" x2="456" y1="420.0" y2="420.0"/>
+<text class="num sec" x="66" y="424.0" text-anchor="end">40</text>
+<line class="rej" x1="72" x2="456" y1="380.0" y2="380.0"/>
+<text class="num sec" x="66" y="384.0" text-anchor="end">60</text>
+<line class="rej" x1="72" x2="456" y1="340.0" y2="340.0"/>
+<text class="num sec" x="66" y="344.0" text-anchor="end">80</text>
+<g class="marca"><title>Go · p50: 8.65 ms (mediana de 3; mín 8.05, máx 9.59)&#10;Por corrida: 9.59; 8.05; 8.65</title>
+<rect class="hit" x="80.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M82.0,500.0V486.7Q82.0,482.7 86.0,482.7H102.0Q106.0,482.7 106.0,486.7V500.0Z"/>
+<path class="anillo" d="M94.0,483.9V480.8M90.0,483.9H98.0M90.0,480.8H98.0"/>
+<path class="bigote" d="M94.0,483.9V480.8M90.0,483.9H98.0M90.0,480.8H98.0"/>
+</g>
+<g class="marca"><title>Go · p95: 23.4 ms (mediana de 3; mín 21.1, máx 25.4)&#10;Por corrida: 25.4; 21.1; 23.4</title>
+<rect class="hit" x="106.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M108.0,500.0V457.3Q108.0,453.3 112.0,453.3H128.0Q132.0,453.3 132.0,457.3V500.0Z"/>
+<path class="anillo" d="M120.0,457.8V449.3M116.0,457.8H124.0M116.0,449.3H124.0"/>
+<path class="bigote" d="M120.0,457.8V449.3M116.0,457.8H124.0M116.0,449.3H124.0"/>
+</g>
+<g class="marca"><title>Go · p99: 32.9 ms (mediana de 3; mín 29.2, máx 34.7)&#10;Por corrida: 34.7; 29.2; 32.9</title>
+<rect class="hit" x="132.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M134.0,500.0V438.3Q134.0,434.3 138.0,434.3H154.0Q158.0,434.3 158.0,438.3V500.0Z"/>
+<path class="anillo" d="M146.0,441.6V430.5M142.0,441.6H150.0M142.0,430.5H150.0"/>
+<path class="bigote" d="M146.0,441.6V430.5M142.0,441.6H150.0M142.0,430.5H150.0"/>
+</g>
+<text class="num" x="146.0" y="424.5" text-anchor="middle">32.9</text>
+<text class="cat" x="120.0" y="518" text-anchor="middle">Go</text>
+<text class="nota sec" x="120.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · p50: 8.75 ms (mediana de 3; mín 8.70, máx 8.83)&#10;Por corrida: 8.83; 8.75; 8.70</title>
+<rect class="hit" x="176.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M178.0,500.0V486.5Q178.0,482.5 182.0,482.5H198.0Q202.0,482.5 202.0,486.5V500.0Z"/>
+<path class="anillo" d="M190.0,482.6V482.3M186.0,482.6H194.0M186.0,482.3H194.0"/>
+<path class="bigote" d="M190.0,482.6V482.3M186.0,482.6H194.0M186.0,482.3H194.0"/>
+</g>
+<g class="marca"><title>Rust · p95: 20.3 ms (mediana de 3; mín 20.2, máx 20.4)&#10;Por corrida: 20.4; 20.2; 20.3</title>
+<rect class="hit" x="202.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M204.0,500.0V463.4Q204.0,459.4 208.0,459.4H224.0Q228.0,459.4 228.0,463.4V500.0Z"/>
+<path class="anillo" d="M216.0,459.5V459.2M212.0,459.5H220.0M212.0,459.2H220.0"/>
+<path class="bigote" d="M216.0,459.5V459.2M212.0,459.5H220.0M212.0,459.2H220.0"/>
+</g>
+<g class="marca"><title>Rust · p99: 27.8 ms (mediana de 3; mín 27.5, máx 28.0)&#10;Por corrida: 28.0; 27.5; 27.8</title>
+<rect class="hit" x="228.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M230.0,500.0V448.5Q230.0,444.5 234.0,444.5H250.0Q254.0,444.5 254.0,448.5V500.0Z"/>
+<path class="anillo" d="M242.0,445.0V444.1M238.0,445.0H246.0M238.0,444.1H246.0"/>
+<path class="bigote" d="M242.0,445.0V444.1M238.0,445.0H246.0M238.0,444.1H246.0"/>
+</g>
+<text class="num" x="242.0" y="438.1" text-anchor="middle">27.8</text>
+<text class="cat" x="216.0" y="518" text-anchor="middle">Rust</text>
+<text class="nota sec" x="216.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · p50: 8.88 ms (mediana de 3; mín 8.85, máx 9.26)&#10;Por corrida: 8.88; 8.85; 9.26</title>
+<rect class="hit" x="272.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M274.0,500.0V486.2Q274.0,482.2 278.0,482.2H294.0Q298.0,482.2 298.0,486.2V500.0Z"/>
+<path class="anillo" d="M286.0,482.3V481.5M282.0,482.3H290.0M282.0,481.5H290.0"/>
+<path class="bigote" d="M286.0,482.3V481.5M282.0,482.3H290.0M282.0,481.5H290.0"/>
+</g>
+<g class="marca"><title>.NET · p95: 19.8 ms (mediana de 3; mín 19.7, máx 21.0)&#10;Por corrida: 19.7; 19.8; 21.0</title>
+<rect class="hit" x="298.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M300.0,500.0V464.4Q300.0,460.4 304.0,460.4H320.0Q324.0,460.4 324.0,464.4V500.0Z"/>
+<path class="anillo" d="M312.0,460.5V458.1M308.0,460.5H316.0M308.0,458.1H316.0"/>
+<path class="bigote" d="M312.0,460.5V458.1M308.0,460.5H316.0M308.0,458.1H316.0"/>
+</g>
+<g class="marca"><title>.NET · p99: 27.3 ms (mediana de 3; mín 26.9, máx 28.7)&#10;Por corrida: 26.9; 27.3; 28.7</title>
+<rect class="hit" x="324.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M326.0,500.0V449.4Q326.0,445.4 330.0,445.4H346.0Q350.0,445.4 350.0,449.4V500.0Z"/>
+<path class="anillo" d="M338.0,446.2V442.6M334.0,446.2H342.0M334.0,442.6H342.0"/>
+<path class="bigote" d="M338.0,446.2V442.6M334.0,446.2H342.0M334.0,442.6H342.0"/>
+</g>
+<text class="num" x="338.0" y="436.6" text-anchor="middle">27.3</text>
+<text class="cat" x="312.0" y="518" text-anchor="middle">.NET</text>
+<text class="nota sec" x="312.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · p50: 9.89 ms (mediana de 3; mín 9.80, máx 9.92)&#10;Por corrida: 9.89; 9.92; 9.80</title>
+<rect class="hit" x="368.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M370.0,500.0V484.2Q370.0,480.2 374.0,480.2H390.0Q394.0,480.2 394.0,484.2V500.0Z"/>
+<path class="anillo" d="M382.0,480.4V480.2M378.0,480.4H386.0M378.0,480.2H386.0"/>
+<path class="bigote" d="M382.0,480.4V480.2M378.0,480.4H386.0M378.0,480.2H386.0"/>
+</g>
+<g class="marca"><title>Java · p95: 47.5 ms (mediana de 3; mín 46.7, máx 50.7)&#10;Por corrida: 46.7; 50.7; 47.5</title>
+<rect class="hit" x="394.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M396.0,500.0V409.0Q396.0,405.0 400.0,405.0H416.0Q420.0,405.0 420.0,409.0V500.0Z"/>
+<path class="anillo" d="M408.0,406.6V398.7M404.0,406.6H412.0M404.0,398.7H412.0"/>
+<path class="bigote" d="M408.0,406.6V398.7M404.0,406.6H412.0M404.0,398.7H412.0"/>
+</g>
+<g class="marca"><title>Java · p99: 67.8 ms (mediana de 3; mín 65.9, máx 68.7)&#10;Por corrida: 65.9; 67.8; 68.7</title>
+<rect class="hit" x="420.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M422.0,500.0V368.5Q422.0,364.5 426.0,364.5H442.0Q446.0,364.5 446.0,368.5V500.0Z"/>
+<path class="anillo" d="M434.0,368.3V362.5M430.0,368.3H438.0M430.0,362.5H438.0"/>
+<path class="bigote" d="M434.0,368.3V362.5M430.0,368.3H438.0M430.0,362.5H438.0"/>
+</g>
+<text class="num" x="434.0" y="356.5" text-anchor="middle">67.8</text>
+<text class="cat" x="408.0" y="518" text-anchor="middle">Java</text>
+<text class="nota sec" x="408.0" y="532" text-anchor="middle">n = 3</text>
+<line class="base" x1="72" x2="456" y1="500" y2="500"/>
+<text class="pt" x="496" y="302">listar · venta flash (k6)</text>
+<text class="num sec" x="496" y="322">ms</text>
+<text class="num sec" x="538" y="504.0" text-anchor="end">0</text>
+<line class="rej" x1="544" x2="928" y1="460.0" y2="460.0"/>
+<text class="num sec" x="538" y="464.0" text-anchor="end">50</text>
+<line class="rej" x1="544" x2="928" y1="420.0" y2="420.0"/>
+<text class="num sec" x="538" y="424.0" text-anchor="end">100</text>
+<line class="rej" x1="544" x2="928" y1="380.0" y2="380.0"/>
+<text class="num sec" x="538" y="384.0" text-anchor="end">150</text>
+<line class="rej" x1="544" x2="928" y1="340.0" y2="340.0"/>
+<text class="num sec" x="538" y="344.0" text-anchor="end">200</text>
+<g class="marca"><title>Go · p50: 21.7 ms (mediana de 3; mín 21.5, máx 26.6)&#10;Por corrida: 21.7; 21.5; 26.6</title>
+<rect class="hit" x="552.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M554.0,500.0V486.6Q554.0,482.6 558.0,482.6H574.0Q578.0,482.6 578.0,486.6V500.0Z"/>
+<path class="anillo" d="M566.0,482.8V478.7M562.0,482.8H570.0M562.0,478.7H570.0"/>
+<path class="bigote" d="M566.0,482.8V478.7M562.0,482.8H570.0M562.0,478.7H570.0"/>
+</g>
+<g class="marca"><title>Go · p95: 84.4 ms (mediana de 3; mín 83.4, máx 108.3)&#10;Por corrida: 83.4; 84.4; 108.3</title>
+<rect class="hit" x="578.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M580.0,500.0V436.5Q580.0,432.5 584.0,432.5H600.0Q604.0,432.5 604.0,436.5V500.0Z"/>
+<path class="anillo" d="M592.0,433.3V413.3M588.0,433.3H596.0M588.0,413.3H596.0"/>
+<path class="bigote" d="M592.0,433.3V413.3M588.0,433.3H596.0M588.0,413.3H596.0"/>
+</g>
+<g class="marca"><title>Go · p99: 116.4 ms (mediana de 3; mín 107.1, máx 164.0)&#10;Por corrida: 107.1; 116.4; 164.0</title>
+<rect class="hit" x="604.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M606.0,500.0V410.9Q606.0,406.9 610.0,406.9H626.0Q630.0,406.9 630.0,410.9V500.0Z"/>
+<path class="anillo" d="M618.0,414.3V368.8M614.0,414.3H622.0M614.0,368.8H622.0"/>
+<path class="bigote" d="M618.0,414.3V368.8M614.0,414.3H622.0M614.0,368.8H622.0"/>
+</g>
+<text class="num" x="618.0" y="362.8" text-anchor="middle">116.4</text>
+<text class="cat" x="592.0" y="518" text-anchor="middle">Go</text>
+<text class="nota sec" x="592.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · p50: 31.7 ms (mediana de 3; mín 31.3, máx 35.0)&#10;Por corrida: 35.0; 31.7; 31.3</title>
+<rect class="hit" x="648.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M650.0,500.0V478.7Q650.0,474.7 654.0,474.7H670.0Q674.0,474.7 674.0,478.7V500.0Z"/>
+<path class="anillo" d="M662.0,474.9V472.0M658.0,474.9H666.0M658.0,472.0H666.0"/>
+<path class="bigote" d="M662.0,474.9V472.0M658.0,474.9H666.0M658.0,472.0H666.0"/>
+</g>
+<g class="marca"><title>Rust · p95: 126.3 ms (mediana de 3; mín 85.8, máx 127.2)&#10;Por corrida: 85.8; 126.3; 127.2</title>
+<rect class="hit" x="674.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M676.0,500.0V403.0Q676.0,399.0 680.0,399.0H696.0Q700.0,399.0 700.0,403.0V500.0Z"/>
+<path class="anillo" d="M688.0,431.4V398.2M684.0,431.4H692.0M684.0,398.2H692.0"/>
+<path class="bigote" d="M688.0,431.4V398.2M684.0,431.4H692.0M684.0,398.2H692.0"/>
+</g>
+<g class="marca"><title>Rust · p99: 181.3 ms (mediana de 3; mín 107.4, máx 182.6)&#10;Por corrida: 107.4; 181.3; 182.6</title>
+<rect class="hit" x="700.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M702.0,500.0V359.0Q702.0,355.0 706.0,355.0H722.0Q726.0,355.0 726.0,359.0V500.0Z"/>
+<path class="anillo" d="M714.0,414.1V353.9M710.0,414.1H718.0M710.0,353.9H718.0"/>
+<path class="bigote" d="M714.0,414.1V353.9M710.0,414.1H718.0M710.0,353.9H718.0"/>
+</g>
+<text class="num" x="714.0" y="347.9" text-anchor="middle">181.3</text>
+<text class="cat" x="688.0" y="518" text-anchor="middle">Rust</text>
+<text class="nota sec" x="688.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · p50: 30.4 ms (mediana de 3; mín 29.6, máx 30.6)&#10;Por corrida: 30.6; 30.4; 29.6</title>
+<rect class="hit" x="744.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M746.0,500.0V479.7Q746.0,475.7 750.0,475.7H766.0Q770.0,475.7 770.0,479.7V500.0Z"/>
+<path class="anillo" d="M758.0,476.3V475.5M754.0,476.3H762.0M754.0,475.5H762.0"/>
+<path class="bigote" d="M758.0,476.3V475.5M754.0,476.3H762.0M754.0,475.5H762.0"/>
+</g>
+<g class="marca"><title>.NET · p95: 82.4 ms (mediana de 3; mín 81.0, máx 83.0)&#10;Por corrida: 81.0; 83.0; 82.4</title>
+<rect class="hit" x="770.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M772.0,500.0V438.1Q772.0,434.1 776.0,434.1H792.0Q796.0,434.1 796.0,438.1V500.0Z"/>
+<path class="anillo" d="M784.0,435.2V433.6M780.0,435.2H788.0M780.0,433.6H788.0"/>
+<path class="bigote" d="M784.0,435.2V433.6M780.0,435.2H788.0M780.0,433.6H788.0"/>
+</g>
+<g class="marca"><title>.NET · p99: 106.6 ms (mediana de 3; mín 103.5, máx 110.1)&#10;Por corrida: 103.5; 110.1; 106.6</title>
+<rect class="hit" x="796.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M798.0,500.0V418.7Q798.0,414.7 802.0,414.7H818.0Q822.0,414.7 822.0,418.7V500.0Z"/>
+<path class="anillo" d="M810.0,417.2V411.9M806.0,417.2H814.0M806.0,411.9H814.0"/>
+<path class="bigote" d="M810.0,417.2V411.9M806.0,417.2H814.0M806.0,411.9H814.0"/>
+</g>
+<text class="num" x="810.0" y="405.9" text-anchor="middle">106.6</text>
+<text class="cat" x="784.0" y="518" text-anchor="middle">.NET</text>
+<text class="nota sec" x="784.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · p50: 61.3 ms (mediana de 3; mín 61.3, máx 62.0)&#10;Por corrida: 61.3; 62.0; 61.3</title>
+<rect class="hit" x="840.0" y="332" width="28" height="168.0"/>
+<path class="barra o1" d="M842.0,500.0V455.0Q842.0,451.0 846.0,451.0H862.0Q866.0,451.0 866.0,455.0V500.0Z"/>
+<path class="anillo" d="M854.0,451.0V450.4M850.0,451.0H858.0M850.0,450.4H858.0"/>
+<path class="bigote" d="M854.0,451.0V450.4M850.0,451.0H858.0M850.0,450.4H858.0"/>
+</g>
+<g class="marca"><title>Java · p95: 130.8 ms (mediana de 3; mín 130.3, máx 133.9)&#10;Por corrida: 133.9; 130.8; 130.3</title>
+<rect class="hit" x="866.0" y="332" width="28" height="168.0"/>
+<path class="barra o2" d="M868.0,500.0V399.4Q868.0,395.4 872.0,395.4H888.0Q892.0,395.4 892.0,399.4V500.0Z"/>
+<path class="anillo" d="M880.0,395.8V392.9M876.0,395.8H884.0M876.0,392.9H884.0"/>
+<path class="bigote" d="M880.0,395.8V392.9M876.0,395.8H884.0M876.0,392.9H884.0"/>
+</g>
+<g class="marca"><title>Java · p99: 167.2 ms (mediana de 3; mín 164.7, máx 176.5)&#10;Por corrida: 176.5; 167.2; 164.7</title>
+<rect class="hit" x="892.0" y="332" width="28" height="168.0"/>
+<path class="barra o3" d="M894.0,500.0V370.2Q894.0,366.2 898.0,366.2H914.0Q918.0,366.2 918.0,370.2V500.0Z"/>
+<path class="anillo" d="M906.0,368.2V358.8M902.0,368.2H910.0M902.0,358.8H910.0"/>
+<path class="bigote" d="M906.0,368.2V358.8M902.0,368.2H910.0M902.0,358.8H910.0"/>
+</g>
+<text class="num" x="906.0" y="352.8" text-anchor="middle">167.2</text>
+<text class="cat" x="880.0" y="518" text-anchor="middle">Java</text>
+<text class="nota sec" x="880.0" y="532" text-anchor="middle">n = 3</text>
+<line class="base" x1="544" x2="928" y1="500" y2="500"/>
+</g>
+<text class="nota sec" x="24" y="656">Servicio: 1 vCPU y 512 MiB sin swap, arranque en frío en cada corrida. Carga constante: ghz, 100 solicitudes concurrentes en 10 conexiones, 60 s de medición tras</text>
+<text class="nota sec" x="24" y="670">30 s de calentamiento. Venta flash: k6, rampa de 0 a 500 VUs en 60 s tras 30 s de calentamiento. Generador de carga: 8 CPU, en la misma máquina.</text>
+<text class="nota sec" x="24" y="684">Barra: mediana de las corridas válidas (n bajo cada lenguaje); línea: mínimo–máximo. ▲ gen. saturado (k/n): el generador usó ≥ 90 % de su límite de CPU en k de n</text>
+<text class="nota sec" x="24" y="698">corridas; esas cifras miden en parte al generador.</text>
+<text class="nota sec" x="24" y="712">Máquina: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, 8 CPU, 3799 MB, kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.9.1. Fuente: results/processed</text>
+<text class="nota sec" x="24" y="726">(scripts/procesar.py) a partir de results/raw.</text>
+</svg>

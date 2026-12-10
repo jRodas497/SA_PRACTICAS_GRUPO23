@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="488" height="460" viewBox="0 0 488 460" role="img" aria-label="Tamaño de la imagen">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.t{font-size:16px;font-weight:600} .st{font-size:12px} .pt{font-size:13px;font-weight:600}
+.num{font-size:11px;font-variant-numeric:tabular-nums} .cat{font-size:12px} .nota{font-size:10.5px}
+.rej,.base,.lim{stroke-width:1} .bigote{stroke-width:1.5;fill:none} .anillo{stroke-width:4.5;fill:none}
+.linea{stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round} .guia{stroke-width:1}
+.hit{fill:transparent} .marca:hover .barra{opacity:.75} .marca:hover .punto{opacity:.75}
+text{fill:#191919} .sec{fill:#666666} .fondo{fill:#ffffff} .rej{stroke:#e7e7e7} .base{stroke:#c2c2c2} .lim{stroke:#666666} .bigote{stroke:#191919} .anillo{stroke:#ffffff} .guia{stroke:#666666} .s1{fill:#257de0} .o1{fill:#84b9f3} .o2{fill:#257de0} .o3{fill:#0f4a96} .c0{fill:#257de0} .c1{fill:#f47230} .c2{fill:#00b894} .c3{fill:#f2a600} .l0{stroke:#257de0} .l1{stroke:#f47230} .l2{stroke:#00b894} .l3{stroke:#f2a600}
+@media (prefers-color-scheme: dark){text{fill:#efefef} .sec{fill:#9c9c9c} .fondo{fill:#191919} .rej{stroke:#303030} .base{stroke:#474747} .lim{stroke:#9c9c9c} .bigote{stroke:#efefef} .anillo{stroke:#191919} .guia{stroke:#9c9c9c} .s1{fill:#338ced} .o1{fill:#1757ac} .o2{fill:#338ced} .o3{fill:#9dc8f7} .c0{fill:#338ced} .c1{fill:#e76624} .c2{fill:#00a888} .c3{fill:#d28e05} .l0{stroke:#338ced} .l1{stroke:#e76624} .l2{stroke:#00a888} .l3{stroke:#d28e05}}
+</style>
+<title>Tamaño de la imagen</title>
+<rect class="fondo" width="488" height="460"/>
+<text class="t" x="24" y="32">Tamaño de la imagen</text>
+<text class="st sec" x="24" y="52">Capas sin comprimir de la etiqueta exacta, leídas de la API de Docker.</text>
+<g transform="translate(0,76)">
+<text class="pt" x="24" y="14">Imagen sin comprimir</text>
+<text class="num sec" x="24" y="34">MiB</text>
+<text class="num sec" x="66" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="456" y1="158.7" y2="158.7"/>
+<text class="num sec" x="66" y="162.7" text-anchor="end">100</text>
+<line class="rej" x1="72" x2="456" y1="105.3" y2="105.3"/>
+<text class="num sec" x="66" y="109.3" text-anchor="end">200</text>
+<line class="rej" x1="72" x2="456" y1="52.0" y2="52.0"/>
+<text class="num sec" x="66" y="56.0" text-anchor="end">300</text>
+<g class="marca"><title>Go · imagen sin comprimir: 15.9 MiB (mediana de 12; mín 15.9, máx 15.9)&#10;Por corrida: 15.9; 15.9; 15.9; 15.9; 15.9; 15.9; 15.9; 15.9; 15.9; 15.9; 15.9; 15.9</title>
+<rect class="hit" x="106.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M108.0,212.0V207.5Q108.0,203.5 112.0,203.5H128.0Q132.0,203.5 132.0,207.5V212.0Z"/>
+</g>
+<text class="num" x="120.0" y="197.5" text-anchor="middle">15.9</text>
+<text class="cat" x="120.0" y="230" text-anchor="middle">Go</text>
+<text class="nota sec" x="120.0" y="244" text-anchor="middle">n = 12</text>
+<g class="marca"><title>Rust · imagen sin comprimir: 33.6 MiB (mediana de 12; mín 33.6, máx 33.6)&#10;Por corrida: 33.6; 33.6; 33.6; 33.6; 33.6; 33.6; 33.6; 33.6; 33.6; 33.6; 33.6; 33.6</title>
+<rect class="hit" x="202.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M204.0,212.0V198.1Q204.0,194.1 208.0,194.1H224.0Q228.0,194.1 228.0,198.1V212.0Z"/>
+</g>
+<text class="num" x="216.0" y="188.1" text-anchor="middle">33.6</text>
+<text class="cat" x="216.0" y="230" text-anchor="middle">Rust</text>
+<text class="nota sec" x="216.0" y="244" text-anchor="middle">n = 12</text>
+<g class="marca"><title>.NET · imagen sin comprimir: 106.7 MiB (mediana de 12; mín 106.7, máx 106.7)&#10;Por corrida: 106.7; 106.7; 106.7; 106.7; 106.7; 106.7; 106.7; 106.7; 106.7; 106.7; 106.7; 106.7</title>
+<rect class="hit" x="298.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M300.0,212.0V159.1Q300.0,155.1 304.0,155.1H320.0Q324.0,155.1 324.0,159.1V212.0Z"/>
+</g>
+<text class="num" x="312.0" y="149.1" text-anchor="middle">106.7</text>
+<text class="cat" x="312.0" y="230" text-anchor="middle">.NET</text>
+<text class="nota sec" x="312.0" y="244" text-anchor="middle">n = 12</text>
+<g class="marca"><title>Java · imagen sin comprimir: 214.6 MiB (mediana de 12; mín 214.6, máx 214.6)&#10;Por corrida: 214.6; 214.6; 214.6; 214.6; 214.6; 214.6; 214.6; 214.6; 214.6; 214.6; 214.6; 214.6</title>
+<rect class="hit" x="394.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M396.0,212.0V101.5Q396.0,97.5 400.0,97.5H416.0Q420.0,97.5 420.0,101.5V212.0Z"/>
+</g>
+<text class="num" x="408.0" y="91.5" text-anchor="middle">214.6</text>
+<text class="cat" x="408.0" y="230" text-anchor="middle">Java</text>
+<text class="nota sec" x="408.0" y="244" text-anchor="middle">n = 12</text>
+<line class="base" x1="72" x2="456" y1="212" y2="212"/>
+</g>
+<text class="nota sec" x="24" y="352">Barra: mediana de las corridas válidas (n bajo cada lenguaje); línea:</text>
+<text class="nota sec" x="24" y="366">mínimo–máximo.</text>
+<text class="nota sec" x="24" y="380">Servicio: 1 vCPU y 512 MiB sin swap, arranque en frío en cada corrida.</text>
+<text class="nota sec" x="24" y="394">Máquina: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, 8 CPU, 3799 MB,</text>
+<text class="nota sec" x="24" y="408">kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.9.1. Fuente:</text>
+<text class="nota sec" x="24" y="422">results/processed (scripts/procesar.py) a partir de results/raw.</text>
+</svg>

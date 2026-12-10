@@ -1,0 +1,125 @@
+{
+  "servicio": "ticketera-dotnet",
+  "ventanas": {
+    "reposo": [
+      1796916692.981,
+      1796916707.992
+    ],
+    "calentamiento": [
+      1796916708.0,
+      1796916738.0
+    ],
+    "medicion": [
+      1796916738.0,
+      1796916798.0
+    ]
+  },
+  "contenedores": {
+    "ticketera-dotnet": {
+      "reposo": {
+        "muestras": 14,
+        "cpu_pct": {
+          "media": 0.07,
+          "mediana": 0.02,
+          "max": 0.32
+        },
+        "mem_mib": {
+          "media": 21.5,
+          "mediana": 21.55,
+          "max": 21.8
+        },
+        "hueco_max_s": 1.007,
+        "periodos": 10,
+        "periodos_limitados": 0,
+        "limitado_pct": 0.0
+      },
+      "calentamiento": {
+        "muestras": 29,
+        "cpu_pct": {
+          "media": 99.29,
+          "mediana": 99.37,
+          "max": 104.71
+        },
+        "mem_mib": {
+          "media": 37.99,
+          "mediana": 39.45,
+          "max": 41.34
+        },
+        "hueco_max_s": 1.014,
+        "periodos": 291,
+        "periodos_limitados": 219,
+        "limitado_pct": 75.3
+      },
+      "medicion": {
+        "muestras": 58,
+        "cpu_pct": {
+          "media": 91.51,
+          "mediana": 92.31,
+          "max": 96.99
+        },
+        "mem_mib": {
+          "media": 43.72,
+          "mediana": 43.27,
+          "max": 45.58
+        },
+        "hueco_max_s": 1.024,
+        "periodos": 585,
+        "periodos_limitados": 140,
+        "limitado_pct": 23.9
+      }
+    },
+    "ticketera-loadgen": {
+      "reposo": {
+        "muestras": 14,
+        "cpu_pct": {
+          "media": 0.0,
+          "mediana": 0.0,
+          "max": 0.0
+        },
+        "mem_mib": {
+          "media": 1.18,
+          "mediana": 1.24,
+          "max": 1.24
+        },
+        "hueco_max_s": 1.008,
+        "periodos": 0,
+        "periodos_limitados": 0,
+        "limitado_pct": 0.0
+      },
+      "calentamiento": {
+        "muestras": 29,
+        "cpu_pct": {
+          "media": 283.15,
+          "mediana": 276.67,
+          "max": 530.71
+        },
+        "mem_mib": {
+          "media": 99.99,
+          "mediana": 98.79,
+          "max": 130.71
+        },
+        "hueco_max_s": 1.018,
+        "periodos": 292,
+        "periodos_limitados": 0,
+        "limitado_pct": 0.0
+      },
+      "medicion": {
+        "muestras": 58,
+        "cpu_pct": {
+          "media": 604.76,
+          "mediana": 606.03,
+          "max": 632.46
+        },
+        "mem_mib": {
+          "media": 136.73,
+          "mediana": 138.83,
+          "max": 167.59
+        },
+        "hueco_max_s": 1.03,
+        "periodos": 586,
+        "periodos_limitados": 0,
+        "limitado_pct": 0.0
+      }
+    }
+  }
+}

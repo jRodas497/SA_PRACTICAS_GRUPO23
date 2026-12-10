@@ -1,0 +1,10 @@
+# Se excluye todo por defecto
+*
+
+# Contrato, datos y código del servicio
+!proto
+!data/eventos.json
+!services/rust
+
+# Salidas de compilación locales
+services/rust/target

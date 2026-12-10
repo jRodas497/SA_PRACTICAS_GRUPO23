@@ -1,0 +1,28 @@
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*.secret
+secrets/
+
+# Exportaciones del realm con credenciales (usar infra/keycloak/ticketera-realm.json)
+*-realm-export*.json
+
+# Java / Maven
+target/
+*.class
+*.log
+
+# Node / Go / Rust
+node_modules/
+bin/
+*.exe
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Sistema
+.DS_Store
+Thumbs.db

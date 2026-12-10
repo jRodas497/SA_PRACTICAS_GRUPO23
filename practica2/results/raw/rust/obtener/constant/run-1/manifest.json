@@ -1,0 +1,46 @@
+{
+  "run_id": "rust-obtener-constant-r1-20261210T145959Z",
+  "lang": "rust",
+  "rpc": "obtener",
+  "scenario": "constant",
+  "rep": 1,
+  "mode": "official",
+  "status": "OK",
+  "reason": "",
+  "date_utc": "2026-12-10T15:01:50Z",
+  "startup_to_serving_s": 0.31,
+  "probe_interval_s": "0.1",
+  "startup_timeout_s": "120",
+  "git_commit": "702502b",
+  "git_dirty": "true",
+  "dataset_sha256": "caccf0b540f6050a4cd9fc1023ed2b61bc2b75bd768e243829540533183c1651",
+  "image": "ticketera/eventos-rust:1.0.0",
+  "image_id": "sha256:48bfd7d7093e3ef45ad6542f0a0220c0fd18630ef1925ecf38037123c0ecf978",
+  "image_size_bytes": 47035776,
+  "limits": {
+    "nano_cpus": 1000000000,
+    "memory_bytes": 536870912,
+    "memory_swap_bytes": 536870912
+  },
+  "params": {
+    "warmup_s": 30,
+    "duration_s": 60,
+    "concurrency": 100,
+    "connections": 10,
+    "timeout_s": 5,
+    "ramp_s": 60,
+    "idle_s": 15
+  },
+  "loadgen": {
+    "image": "ticketera/loadgen:1.0.0",
+    "cpus": 8,
+    "location": "contenedor en la misma maquina y red ticketera-net"
+  },
+  "collector": "collect.sh",
+  "host_cpus": "8",
+  "host_mem_mb": "3799",
+  "host_cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "host_kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "docker_version": "29.9.1",
+  "compose_version": "5.6.0"
+}

@@ -1,0 +1,10 @@
+{
+  "imagen": "ticketera/eventos-dotnet:1.0.0",
+  "id": "sha256:2facad59b87ca3dcfb897af36d75d6469d3d98057e7cddbaf2d70a079c238d35",
+  "sin_comprimir_bytes": 111931392,
+  "sin_comprimir_mib": 106.7,
+  "comprimido_bytes": 49451273,
+  "disco_bytes": 161385316,
+  "almacen": "containerd",
+  "definicion": "capas sin comprimir de la etiqueta exacta (API de Docker; con overlay2 = docker image inspect .Size)"
+}

@@ -1,0 +1,10 @@
+# Binarios compilados
+/bin/
+/servidor
+*.test
+
+# Reportes de cobertura
+*.out
+
+# Código generado
+/gen/

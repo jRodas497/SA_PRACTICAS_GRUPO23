@@ -1,0 +1,1326 @@
+{
+  "info": {
+    "name": "Ticketera - Práctica 1",
+    "description": "Pruebas de identidad, Catálogo y Reportes.\n\nNo trae secretos ni tokens. Antes de correrla, en la pestaña Variables poné como valor actual el client_secret con el REPORTES_CLIENT_SECRET de tu .env. Los tokens de usuario se sacan con Get New Access Token en cada carpeta (login de Keycloak, PKCE).\n\nNo exportes la colección con client_secret o reportes_token llenos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "1. Identidad (Keycloak)",
+      "description": "Discovery, llaves públicas, token de la cuenta de servicio y tokens de usuario con PKCE.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "OIDC discovery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/.well-known/openid-configuration",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('issuer', () => pm.expect(pm.response.json().issuer).to.eql(pm.variables.get('keycloak_url') + '/realms/ticketera'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JWKS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/certs",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('tiene llaves', () => pm.expect(pm.response.json().keys.length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token de servicio (Client Credentials)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// decodifica la parte del medio del JWT para revisar los claims",
+                  "function payload(jwt) {",
+                  "    const parte = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');",
+                  "    return JSON.parse(atob(parte + '='.repeat((4 - parte.length % 4) % 4)));",
+                  "}",
+                  "",
+                  "pm.test('Keycloak entrega el token (200)', () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "",
+                  "pm.test('token Bearer de 5 minutos', () => {",
+                  "    pm.expect(r.token_type).to.eql('Bearer');",
+                  "    pm.expect(r.expires_in).to.eql(300);",
+                  "});",
+                  "",
+                  "pm.test('Client Credentials no trae refresh token', () => {",
+                  "    pm.expect(r).to.not.have.property('refresh_token');",
+                  "});",
+                  "",
+                  "const c = payload(r.access_token);",
+                  "",
+                  "pm.test('iss es la URL pública del realm', () => {",
+                  "    pm.expect(c.iss).to.eql(pm.collectionVariables.get('keycloak_url') + '/realms/ticketera');",
+                  "});",
+                  "",
+                  "pm.test('aud incluye la audiencia de Catálogo', () => {",
+                  "    const aud = [].concat(c.aud);",
+                  "    pm.expect(aud).to.include(pm.collectionVariables.get('catalogo_audience'));",
+                  "});",
+                  "",
+                  "pm.test('azp es el cliente de reportes', () => {",
+                  "    pm.expect(c.azp).to.eql(pm.collectionVariables.get('reportes_client_id'));",
+                  "});",
+                  "",
+                  "pm.test('la cuenta de servicio tiene el rol comprador', () => {",
+                  "    pm.expect(c.realm_access.roles).to.include('comprador');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('reportes_token', r.access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{reportes_client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "{{client_secret}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+              "host": [
+                "{{keycloak_url}}"
+              ],
+              "path": [
+                "realms",
+                "ticketera",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "Pide el token de la cuenta de servicio igual que lo hace Reportes y revisa iss, aud, azp, rol y vida del token. Lo deja en reportes_token para la siguiente petición.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Token con secret incorrecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Keycloak rechaza al cliente (401)', () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test('el error es invalid_client', () => {",
+                  "    pm.expect(pm.response.json().error).to.eql('invalid_client');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials",
+                  "type": "text"
+                },
+                {
+                  "key": "client_id",
+                  "value": "{{reportes_client_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "no-es-el-secret",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+              "host": [
+                "{{keycloak_url}}"
+              ],
+              "path": [
+                "realms",
+                "ticketera",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            },
+            "description": "Muestra qué pasa si el secret de Reportes no coincide con el del realm. Es lo que Reportes traduce a 502 TOKEN_SERVICIO_RECHAZADO.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Usuario con PKCE",
+          "description": "Antes de correr esta carpeta: pestaña Authorization de la carpeta, Get New Access Token y entrar con cualquier usuario de prueba en el login de Keycloak.",
+          "auth": {
+            "type": "oauth2",
+            "oauth2": [
+              {
+                "key": "grant_type",
+                "value": "authorization_code_with_pkce",
+                "type": "string"
+              },
+              {
+                "key": "authUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/auth",
+                "type": "string"
+              },
+              {
+                "key": "accessTokenUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+                "type": "string"
+              },
+              {
+                "key": "clientId",
+                "value": "ticketera-web",
+                "type": "string"
+              },
+              {
+                "key": "scope",
+                "value": "openid",
+                "type": "string"
+              },
+              {
+                "key": "redirect_uri",
+                "value": "https://oauth.pstmn.io/v1/callback",
+                "type": "string"
+              },
+              {
+                "key": "challengeAlgorithm",
+                "value": "S256",
+                "type": "string"
+              },
+              {
+                "key": "client_authentication",
+                "value": "body",
+                "type": "string"
+              },
+              {
+                "key": "addTokenTo",
+                "value": "header",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "Userinfo con token de usuario",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/userinfo",
+                "description": "En la pestaña Authorization de la colección pulse 'Get New Access Token'. Keycloak muestra su propio login.",
+                "auth": {
+                  "type": "inherit"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Userinfo sin token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/userinfo",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogo",
+      "description": "Matriz de permisos: listar y obtener para cualquier rol, crear para organizador o administrador, cancelar solo para administrador. Cada subcarpeta usa el token del usuario indicado.",
+      "item": [
+        {
+          "name": "Sin token o token inválido",
+          "auth": {
+            "type": "noauth"
+          },
+          "item": [
+            {
+              "name": "Listar sin token (401)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('trae WWW-Authenticate con Bearer', () => {",
+                      "    pm.expect(pm.response.headers.get('WWW-Authenticate') || '').to.include('Bearer');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "Sin header Authorization el filtro de seguridad responde 401.",
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "Listar con token mal formado (401)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('401', () => pm.response.to.have.status(401));",
+                      "pm.test('trae WWW-Authenticate con invalid_token', () => {",
+                      "    pm.expect(pm.response.headers.get('WWW-Authenticate') || '').to.include('invalid_token');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "Un token que no es JWT firmado por Keycloak se rechaza con invalid_token.",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "no.es.un-token",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Como organizador1",
+          "description": "Pestaña Authorization de esta carpeta: Get New Access Token y entrar como organizador1. Después correr la carpeta.",
+          "auth": {
+            "type": "oauth2",
+            "oauth2": [
+              {
+                "key": "grant_type",
+                "value": "authorization_code_with_pkce",
+                "type": "string"
+              },
+              {
+                "key": "authUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/auth",
+                "type": "string"
+              },
+              {
+                "key": "accessTokenUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+                "type": "string"
+              },
+              {
+                "key": "clientId",
+                "value": "ticketera-web",
+                "type": "string"
+              },
+              {
+                "key": "scope",
+                "value": "openid",
+                "type": "string"
+              },
+              {
+                "key": "redirect_uri",
+                "value": "https://oauth.pstmn.io/v1/callback",
+                "type": "string"
+              },
+              {
+                "key": "challengeAlgorithm",
+                "value": "S256",
+                "type": "string"
+              },
+              {
+                "key": "client_authentication",
+                "value": "body",
+                "type": "string"
+              },
+              {
+                "key": "addTokenTo",
+                "value": "header",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "Listar eventos (200)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "pm.test('responde la lista de eventos', () => pm.expect(pm.response.json().eventos).to.be.an('array'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "ListarEventos lo puede usar cualquier rol.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            },
+            {
+              "name": "Crear evento (201)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('201', () => pm.response.to.have.status(201));",
+                      "const e = pm.response.json();",
+                      "pm.test('queda ACTIVO y con id', () => {",
+                      "    pm.expect(e.estado).to.eql('ACTIVO');",
+                      "    pm.expect(e.id).to.not.be.empty;",
+                      "});",
+                      "pm.test('trae Location', () => pm.expect(pm.response.headers.get('Location')).to.include('/eventos/'));",
+                      "pm.collectionVariables.set('evento_id', e.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "CrearEvento lo puede usar organizador. Guarda el id en evento_id.",
+                "auth": {
+                  "type": "inherit"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Concierto de prueba\",\n  \"descripcion\": \"Creado desde Postman\",\n  \"fecha\": \"2026-12-20T02:00:00Z\",\n  \"ubicacion\": \"Guatemala\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Obtener evento creado (200)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "pm.test('es el mismo evento', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('evento_id')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos/{{evento_id}}",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos",
+                    "{{evento_id}}"
+                  ]
+                },
+                "description": "ObtenerEvento con el id que se acaba de crear.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            },
+            {
+              "name": "Crear con datos inválidos (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('400', () => pm.response.to.have.status(400));",
+                      "pm.test('código INVALID_ARGUMENT', () => pm.expect(pm.response.json().codigo).to.eql('INVALID_ARGUMENT'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "Fecha sin zona horaria: la API la rechaza.",
+                "auth": {
+                  "type": "inherit"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Sin zona\",\n  \"fecha\": \"2026-12-20T02:00:00\",\n  \"ubicacion\": \"Guatemala\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Cancelar como organizador (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('403', () => pm.response.to.have.status(403));",
+                      "pm.test('trae WWW-Authenticate con insufficient_scope', () => {",
+                      "    pm.expect(pm.response.headers.get('WWW-Authenticate') || '').to.include('insufficient_scope');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos/{{evento_id}}/cancelar",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos",
+                    "{{evento_id}}",
+                    "cancelar"
+                  ]
+                },
+                "description": "CancelarEvento es solo para administrador.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Como comprador1",
+          "description": "Pestaña Authorization de esta carpeta: Get New Access Token y entrar como comprador1. Después correr la carpeta.",
+          "auth": {
+            "type": "oauth2",
+            "oauth2": [
+              {
+                "key": "grant_type",
+                "value": "authorization_code_with_pkce",
+                "type": "string"
+              },
+              {
+                "key": "authUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/auth",
+                "type": "string"
+              },
+              {
+                "key": "accessTokenUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+                "type": "string"
+              },
+              {
+                "key": "clientId",
+                "value": "ticketera-web",
+                "type": "string"
+              },
+              {
+                "key": "scope",
+                "value": "openid",
+                "type": "string"
+              },
+              {
+                "key": "redirect_uri",
+                "value": "https://oauth.pstmn.io/v1/callback",
+                "type": "string"
+              },
+              {
+                "key": "challengeAlgorithm",
+                "value": "S256",
+                "type": "string"
+              },
+              {
+                "key": "client_authentication",
+                "value": "body",
+                "type": "string"
+              },
+              {
+                "key": "addTokenTo",
+                "value": "header",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "Listar eventos (200)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "pm.test('responde la lista de eventos', () => pm.expect(pm.response.json().eventos).to.be.an('array'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "ListarEventos lo puede usar cualquier rol.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            },
+            {
+              "name": "Crear como comprador (403)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('403', () => pm.response.to.have.status(403));",
+                      "pm.test('trae WWW-Authenticate con insufficient_scope', () => {",
+                      "    pm.expect(pm.response.headers.get('WWW-Authenticate') || '').to.include('insufficient_scope');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "Comprador solo puede leer.",
+                "auth": {
+                  "type": "inherit"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Concierto de prueba\",\n  \"descripcion\": \"Creado desde Postman\",\n  \"fecha\": \"2026-12-20T02:00:00Z\",\n  \"ubicacion\": \"Guatemala\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Como admin1",
+          "description": "Pestaña Authorization de esta carpeta: Get New Access Token y entrar como admin1. Después correr la carpeta.",
+          "auth": {
+            "type": "oauth2",
+            "oauth2": [
+              {
+                "key": "grant_type",
+                "value": "authorization_code_with_pkce",
+                "type": "string"
+              },
+              {
+                "key": "authUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/auth",
+                "type": "string"
+              },
+              {
+                "key": "accessTokenUrl",
+                "value": "{{keycloak_url}}/realms/ticketera/protocol/openid-connect/token",
+                "type": "string"
+              },
+              {
+                "key": "clientId",
+                "value": "ticketera-web",
+                "type": "string"
+              },
+              {
+                "key": "scope",
+                "value": "openid",
+                "type": "string"
+              },
+              {
+                "key": "redirect_uri",
+                "value": "https://oauth.pstmn.io/v1/callback",
+                "type": "string"
+              },
+              {
+                "key": "challengeAlgorithm",
+                "value": "S256",
+                "type": "string"
+              },
+              {
+                "key": "client_authentication",
+                "value": "body",
+                "type": "string"
+              },
+              {
+                "key": "addTokenTo",
+                "value": "header",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "Cancelar evento (200)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "pm.test('queda CANCELADO', () => pm.expect(pm.response.json().estado).to.eql('CANCELADO'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos/{{evento_id}}/cancelar",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos",
+                    "{{evento_id}}",
+                    "cancelar"
+                  ]
+                },
+                "description": "Cancelar no borra el evento, lo deja CANCELADO.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            },
+            {
+              "name": "Cancelar otra vez (200, idempotente)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('200', () => pm.response.to.have.status(200));",
+                      "pm.test('sigue CANCELADO', () => pm.expect(pm.response.json().estado).to.eql('CANCELADO'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos/{{evento_id}}/cancelar",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos",
+                    "{{evento_id}}",
+                    "cancelar"
+                  ]
+                },
+                "description": "Cancelar dos veces devuelve el mismo evento cancelado.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            },
+            {
+              "name": "Obtener evento inexistente (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos/00000000-0000-0000-0000-000000000000",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos",
+                    "00000000-0000-0000-0000-000000000000"
+                  ]
+                },
+                "description": "Id con formato válido que no está en la base.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            },
+            {
+              "name": "Plazo agotado (504)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('504', () => pm.response.to.have.status(504));",
+                      "pm.test('código DEADLINE_EXCEEDED', () => pm.expect(pm.response.json().codigo).to.eql('DEADLINE_EXCEEDED'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Timeout-Ms",
+                    "value": "1"
+                  }
+                ],
+                "url": {
+                  "raw": "{{catalogo_url}}/eventos",
+                  "host": [
+                    "{{catalogo_url}}"
+                  ],
+                  "path": [
+                    "eventos"
+                  ]
+                },
+                "description": "Con X-Timeout-Ms de 1 ms el servidor no alcanza a responder dentro del plazo y devuelve DEADLINE_EXCEEDED.",
+                "auth": {
+                  "type": "inherit"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Reportes",
+      "description": "Flujo Client Credentials de punta a punta: token de la cuenta de servicio, llamada directa a Catálogo con ese token y reporte por fecha con reutilización del token. Necesita haber corrido antes \"Token de servicio (Client Credentials)\" de la carpeta 1.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Catálogo con el token de servicio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Catálogo acepta el token de la cuenta de servicio (200)', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('responde la lista de eventos', () => {",
+                  "    pm.expect(pm.response.json().eventos).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reportes_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{catalogo_url}}/eventos",
+              "host": [
+                "{{catalogo_url}}"
+              ],
+              "path": [
+                "eventos"
+              ]
+            },
+            "description": "Llama a ListarEventos directo con el token de la petición anterior, igual que lo hace Reportes por dentro."
+          }
+        },
+        {
+          "name": "Health de Reportes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reportes está arriba', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().estado).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{reportes_url}}/health",
+              "host": [
+                "{{reportes_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "No consulta Keycloak ni Catálogo, solo dice si el proceso responde."
+          }
+        },
+        {
+          "name": "Reporte de eventos por fecha",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('el reporte se genera (200)', () => pm.response.to.have.status(200));",
+                  "",
+                  "const r = pm.response.json();",
+                  "",
+                  "pm.test('trae zona horaria y resumen', () => {",
+                  "    pm.expect(r.zonaHoraria).to.eql('America/Guatemala');",
+                  "    pm.expect(r.resumen).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('los días vienen ordenados y cuadran los totales', () => {",
+                  "    let suma = 0;",
+                  "    r.resumen.forEach((d, i) => {",
+                  "        pm.expect(d.totalEventos).to.eql(d.activos + d.cancelados);",
+                  "        if (i > 0) pm.expect(d.fecha > r.resumen[i - 1].fecha).to.be.true;",
+                  "        suma += d.totalEventos;",
+                  "    });",
+                  "    pm.expect(suma).to.eql(r.totalEventos);",
+                  "});",
+                  "",
+                  "const n = pm.response.headers.get('X-Solicitudes-Token');",
+                  "pm.test('indica cuántas veces pidió token', () => pm.expect(n).to.not.be.undefined);",
+                  "pm.collectionVariables.set('solicitudes_token', n);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{reportes_url}}/reportes/eventos-por-fecha",
+              "host": [
+                "{{reportes_url}}"
+              ],
+              "path": [
+                "reportes",
+                "eventos-por-fecha"
+              ]
+            },
+            "description": "Reportes pide (o reutiliza) su token, llama a ListarEventos y agrupa los eventos por día en hora de Guatemala."
+          }
+        },
+        {
+          "name": "Reporte otra vez (reutiliza el token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('el reporte se genera (200)', () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test('no pidió otro token a Keycloak', () => {",
+                  "    const antes = pm.collectionVariables.get('solicitudes_token');",
+                  "    pm.expect(pm.response.headers.get('X-Solicitudes-Token')).to.eql(antes);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{reportes_url}}/reportes/eventos-por-fecha",
+              "host": [
+                "{{reportes_url}}"
+              ],
+              "path": [
+                "reportes",
+                "eventos-por-fecha"
+              ]
+            },
+            "description": "Si se corre dentro de los 4 minutos y medio siguientes, X-Solicitudes-Token tiene que ser el mismo número: el token se está reutilizando."
+          }
+        },
+        {
+          "name": "Reporte en modo diagnóstico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esperados = {",
+                  "    TOKEN_SERVICIO_RECHAZADO: 'secret del cliente o service account',",
+                  "    IDENTIDAD_NO_DISPONIBLE: 'Keycloak apagado o inalcanzable',",
+                  "    CATALOGO_UNAUTHENTICATED: 'audiencia, issuer o llave del token',",
+                  "    CATALOGO_PERMISSION_DENIED: 'rol de la cuenta de servicio',",
+                  "    DEADLINE_EXCEEDED: 'plazo agotado',",
+                  "    CATALOGO_NO_DISPONIBLE: 'Catálogo o su base de datos'",
+                  "};",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test('sin falla: el reporte salió bien', () => pm.expect(pm.response.json().resumen).to.be.an('array'));",
+                  "} else {",
+                  "    const e = pm.response.json();",
+                  "    pm.test('el error viene con código y origen', () => {",
+                  "        pm.expect(e).to.have.property('codigo');",
+                  "        pm.expect(e).to.have.property('origen');",
+                  "    });",
+                  "    console.log('falla detectada:', e.codigo, '->', esperados[e.codigo] || 'revisar logs de reportes');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{reportes_url}}/reportes/eventos-por-fecha",
+              "host": [
+                "{{reportes_url}}"
+              ],
+              "path": [
+                "reportes",
+                "eventos-por-fecha"
+              ]
+            },
+            "description": "Para el troubleshooting: después de quitar el rol a la cuenta de servicio, cambiar la audiencia o apagar Catálogo, esta petición muestra en la consola de Postman qué revisar según el código de error."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "keycloak_url",
+      "value": "http://localhost:18080"
+    },
+    {
+      "key": "catalogo_url",
+      "value": "http://localhost:18081"
+    },
+    {
+      "key": "reportes_url",
+      "value": "http://localhost:18082"
+    },
+    {
+      "key": "catalogo_audience",
+      "value": "ticketera-catalogo"
+    },
+    {
+      "key": "reportes_client_id",
+      "value": "ticketera-reportes"
+    },
+    {
+      "key": "client_secret",
+      "value": ""
+    },
+    {
+      "key": "reportes_token",
+      "value": ""
+    },
+    {
+      "key": "solicitudes_token",
+      "value": ""
+    },
+    {
+      "key": "evento_id",
+      "value": ""
+    }
+  ]
+}

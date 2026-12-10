@@ -1,0 +1,54 @@
+# Un servicio por perfil: se levanta UNO a la vez (ver scripts/benchmark.sh).
+#   docker compose --profile dotnet up -d dotnet
+# Los cuatro comparten: red ticketera-net, alias DNS "eventos", puerto 50051, dataset de solo lectura
+# y limites 1 vCPU / 512 MB. Los limites se verifican con "docker inspect" (scripts/benchmark.sh --check).
+name: ticketera-p2          # distinto de la Practica 1 ("ticketera") para no tocar sus contenedores
+
+x-limites: &limites
+  cpus: 1.0
+  mem_limit: 512m
+  memswap_limit: 512m        # sin swap: el tope real de memoria es 512 MB
+  restart: "no"
+  networks:
+    default:
+      aliases: [eventos]
+  ports:
+    - "50051:50051"          # solo hay un servicio activo a la vez
+  volumes:
+    - ./data/eventos.json:/data/eventos.json:ro
+  environment:
+    GRPC_PORT: "50051"
+    EVENTOS_PATH: /data/eventos.json
+
+services:
+  go:
+    <<: *limites
+    profiles: [go]
+    image: ticketera/eventos-go:1.0.0
+    container_name: ticketera-go
+    build: { context: ., dockerfile: services/go/Dockerfile }
+
+  rust:
+    <<: *limites
+    profiles: [rust]
+    image: ticketera/eventos-rust:1.0.0
+    container_name: ticketera-rust
+    build: { context: ., dockerfile: services/rust/Dockerfile }
+
+  dotnet:
+    <<: *limites
+    profiles: [dotnet]
+    image: ticketera/eventos-dotnet:1.0.0
+    container_name: ticketera-dotnet
+    build: { context: ., dockerfile: services/dotnet/Dockerfile }
+
+  java:
+    <<: *limites
+    profiles: [java]
+    image: ticketera/eventos-java:1.0.0
+    container_name: ticketera-java
+    build: { context: ., dockerfile: services/java/Dockerfile }
+
+networks:
+  default:
+    name: ticketera-net
