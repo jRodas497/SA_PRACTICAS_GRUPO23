@@ -1,0 +1,3 @@
+# Versión fija del compilador
+[toolchain]
+channel = "1.96.0"

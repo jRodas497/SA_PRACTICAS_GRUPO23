@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="764" viewBox="0 0 960 764" role="img" aria-label="Memoria máxima del servicio bajo carga">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.t{font-size:16px;font-weight:600} .st{font-size:12px} .pt{font-size:13px;font-weight:600}
+.num{font-size:11px;font-variant-numeric:tabular-nums} .cat{font-size:12px} .nota{font-size:10.5px}
+.rej,.base,.lim{stroke-width:1} .bigote{stroke-width:1.5;fill:none} .anillo{stroke-width:4.5;fill:none}
+.linea{stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round} .guia{stroke-width:1}
+.hit{fill:transparent} .marca:hover .barra{opacity:.75} .marca:hover .punto{opacity:.75}
+text{fill:#191919} .sec{fill:#666666} .fondo{fill:#ffffff} .rej{stroke:#e7e7e7} .base{stroke:#c2c2c2} .lim{stroke:#666666} .bigote{stroke:#191919} .anillo{stroke:#ffffff} .guia{stroke:#666666} .s1{fill:#257de0} .o1{fill:#84b9f3} .o2{fill:#257de0} .o3{fill:#0f4a96} .c0{fill:#257de0} .c1{fill:#f47230} .c2{fill:#00b894} .c3{fill:#f2a600} .l0{stroke:#257de0} .l1{stroke:#f47230} .l2{stroke:#00b894} .l3{stroke:#f2a600}
+@media (prefers-color-scheme: dark){text{fill:#efefef} .sec{fill:#9c9c9c} .fondo{fill:#191919} .rej{stroke:#303030} .base{stroke:#474747} .lim{stroke:#9c9c9c} .bigote{stroke:#efefef} .anillo{stroke:#191919} .guia{stroke:#9c9c9c} .s1{fill:#338ced} .o1{fill:#1757ac} .o2{fill:#338ced} .o3{fill:#9dc8f7} .c0{fill:#338ced} .c1{fill:#e76624} .c2{fill:#00a888} .c3{fill:#d28e05} .l0{stroke:#338ced} .l1{stroke:#e76624} .l2{stroke:#00a888} .l3{stroke:#d28e05}}
+</style>
+<title>Memoria máxima del servicio bajo carga</title>
+<rect class="fondo" width="960" height="764"/>
+<text class="t" x="24" y="32">Memoria máxima del servicio bajo carga</text>
+<text class="st sec" x="24" y="52">Máximo de las muestras (uso − caché inactiva, como docker stats) en la ventana de medición; límite 512 MiB. Cada panel tiene su propia escala: no</text>
+<text class="st sec" x="24" y="68">comparar entre paneles.</text>
+<g transform="translate(0,92)">
+<text class="pt" x="24" y="14">obtener · carga constante (ghz)</text>
+<text class="num sec" x="24" y="34">MiB</text>
+<text class="num sec" x="66" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="456" y1="172.0" y2="172.0"/>
+<text class="num sec" x="66" y="176.0" text-anchor="end">50</text>
+<line class="rej" x1="72" x2="456" y1="132.0" y2="132.0"/>
+<text class="num sec" x="66" y="136.0" text-anchor="end">100</text>
+<line class="rej" x1="72" x2="456" y1="92.0" y2="92.0"/>
+<text class="num sec" x="66" y="96.0" text-anchor="end">150</text>
+<line class="rej" x1="72" x2="456" y1="52.0" y2="52.0"/>
+<text class="num sec" x="66" y="56.0" text-anchor="end">200</text>
+<g class="marca"><title>Go · memoria máxima: 9.6 MiB (mediana de 3; mín 9.5, máx 12.1)&#10;Por corrida: 12.1; 9.6; 9.5</title>
+<rect class="hit" x="106.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M108.0,212.0V208.3Q108.0,204.3 112.0,204.3H128.0Q132.0,204.3 132.0,208.3V212.0Z"/>
+<path class="anillo" d="M120.0,204.4V202.4M116.0,204.4H124.0M116.0,202.4H124.0"/>
+<path class="bigote" d="M120.0,204.4V202.4M116.0,204.4H124.0M116.0,202.4H124.0"/>
+</g>
+<text class="num" x="120.0" y="196.4" text-anchor="middle">9.6</text>
+<text class="cat" x="120.0" y="230" text-anchor="middle">Go</text>
+<text class="nota sec" x="120.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · memoria máxima: 5.3 MiB (mediana de 3; mín 4.9, máx 6.3)&#10;Por corrida: 5.3; 4.9; 6.3</title>
+<rect class="hit" x="202.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M204.0,212.0V211.8Q204.0,207.8 208.0,207.8H224.0Q228.0,207.8 228.0,211.8V212.0Z"/>
+<path class="anillo" d="M216.0,208.1V207.0M212.0,208.1H220.0M212.0,207.0H220.0"/>
+<path class="bigote" d="M216.0,208.1V207.0M212.0,208.1H220.0M212.0,207.0H220.0"/>
+</g>
+<text class="num" x="216.0" y="201.0" text-anchor="middle">5.3</text>
+<text class="cat" x="216.0" y="230" text-anchor="middle">Rust</text>
+<text class="nota sec" x="216.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · memoria máxima: 46.6 MiB (mediana de 3; mín 46.5, máx 50.1)&#10;Por corrida: 46.6; 50.1; 46.5</title>
+<rect class="hit" x="298.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M300.0,212.0V178.7Q300.0,174.7 304.0,174.7H320.0Q324.0,174.7 324.0,178.7V212.0Z"/>
+<path class="anillo" d="M312.0,174.8V171.9M308.0,174.8H316.0M308.0,171.9H316.0"/>
+<path class="bigote" d="M312.0,174.8V171.9M308.0,174.8H316.0M308.0,171.9H316.0"/>
+</g>
+<text class="num" x="312.0" y="165.9" text-anchor="middle">46.6</text>
+<text class="cat" x="312.0" y="230" text-anchor="middle">.NET</text>
+<text class="nota sec" x="312.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · memoria máxima: 161.7 MiB (mediana de 3; mín 153.3, máx 174.1)&#10;Por corrida: 161.7; 174.1; 153.3</title>
+<rect class="hit" x="394.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M396.0,212.0V86.7Q396.0,82.7 400.0,82.7H416.0Q420.0,82.7 420.0,86.7V212.0Z"/>
+<path class="anillo" d="M408.0,89.3V72.8M404.0,89.3H412.0M404.0,72.8H412.0"/>
+<path class="bigote" d="M408.0,89.3V72.8M404.0,89.3H412.0M404.0,72.8H412.0"/>
+</g>
+<text class="num" x="408.0" y="66.8" text-anchor="middle">161.7</text>
+<text class="cat" x="408.0" y="230" text-anchor="middle">Java</text>
+<text class="nota sec" x="408.0" y="244" text-anchor="middle">n = 3</text>
+<line class="base" x1="72" x2="456" y1="212" y2="212"/>
+<text class="pt" x="496" y="14">obtener · venta flash (k6)</text>
+<text class="num sec" x="496" y="34">MiB</text>
+<text class="num sec" x="538" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="544" x2="928" y1="172.0" y2="172.0"/>
+<text class="num sec" x="538" y="176.0" text-anchor="end">50</text>
+<line class="rej" x1="544" x2="928" y1="132.0" y2="132.0"/>
+<text class="num sec" x="538" y="136.0" text-anchor="end">100</text>
+<line class="rej" x1="544" x2="928" y1="92.0" y2="92.0"/>
+<text class="num sec" x="538" y="96.0" text-anchor="end">150</text>
+<line class="rej" x1="544" x2="928" y1="52.0" y2="52.0"/>
+<text class="num sec" x="538" y="56.0" text-anchor="end">200</text>
+<g class="marca"><title>Go · memoria máxima: 87.1 MiB (mediana de 3; mín 85.4, máx 88.9)&#10;Por corrida: 85.4; 88.9; 87.1</title>
+<rect class="hit" x="578.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M580.0,212.0V146.3Q580.0,142.3 584.0,142.3H600.0Q604.0,142.3 604.0,146.3V212.0Z"/>
+<path class="anillo" d="M592.0,143.7V140.9M588.0,143.7H596.0M588.0,140.9H596.0"/>
+<path class="bigote" d="M592.0,143.7V140.9M588.0,143.7H596.0M588.0,140.9H596.0"/>
+</g>
+<text class="num" x="592.0" y="134.9" text-anchor="middle">87.1</text>
+<text class="cat" x="592.0" y="230" text-anchor="middle">Go</text>
+<text class="nota sec" x="592.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · memoria máxima: 31.2 MiB (mediana de 3; mín 30.2, máx 31.2)&#10;Por corrida: 30.2; 31.2; 31.2</title>
+<rect class="hit" x="674.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M676.0,212.0V191.0Q676.0,187.0 680.0,187.0H696.0Q700.0,187.0 700.0,191.0V212.0Z"/>
+<path class="anillo" d="M688.0,187.8V187.0M684.0,187.8H692.0M684.0,187.0H692.0"/>
+<path class="bigote" d="M688.0,187.8V187.0M684.0,187.8H692.0M684.0,187.0H692.0"/>
+</g>
+<text class="num" x="688.0" y="181.0" text-anchor="middle">31.2</text>
+<text class="cat" x="688.0" y="230" text-anchor="middle">Rust</text>
+<text class="nota sec" x="688.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · memoria máxima: 82.2 MiB (mediana de 3; mín 77.7, máx 87.0)&#10;Por corrida: 77.7; 87.0; 82.2</title>
+<rect class="hit" x="770.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M772.0,212.0V150.2Q772.0,146.2 776.0,146.2H792.0Q796.0,146.2 796.0,150.2V212.0Z"/>
+<path class="anillo" d="M784.0,149.8V142.4M780.0,149.8H788.0M780.0,142.4H788.0"/>
+<path class="bigote" d="M784.0,149.8V142.4M780.0,149.8H788.0M780.0,142.4H788.0"/>
+</g>
+<text class="num" x="784.0" y="136.4" text-anchor="middle">82.2</text>
+<text class="cat" x="784.0" y="230" text-anchor="middle">.NET</text>
+<text class="nota sec" x="784.0" y="244" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · memoria máxima: 154.8 MiB (mediana de 3; mín 152.7, máx 160.7)&#10;Por corrida: 154.8; 160.7; 152.7</title>
+<rect class="hit" x="866.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M868.0,212.0V92.2Q868.0,88.2 872.0,88.2H888.0Q892.0,88.2 892.0,92.2V212.0Z"/>
+<path class="anillo" d="M880.0,89.8V83.5M876.0,89.8H884.0M876.0,83.5H884.0"/>
+<path class="bigote" d="M880.0,89.8V83.5M876.0,89.8H884.0M876.0,83.5H884.0"/>
+</g>
+<text class="num" x="880.0" y="77.5" text-anchor="middle">154.8</text>
+<text class="cat" x="880.0" y="230" text-anchor="middle">Java</text>
+<text class="nota sec" x="880.0" y="244" text-anchor="middle">n = 3</text>
+<line class="base" x1="544" x2="928" y1="212" y2="212"/>
+<text class="pt" x="24" y="302">listar · carga constante (ghz)</text>
+<text class="num sec" x="24" y="322">MiB</text>
+<text class="num sec" x="66" y="504.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="456" y1="446.7" y2="446.7"/>
+<text class="num sec" x="66" y="450.7" text-anchor="end">50</text>
+<line class="rej" x1="72" x2="456" y1="393.3" y2="393.3"/>
+<text class="num sec" x="66" y="397.3" text-anchor="end">100</text>
+<line class="rej" x1="72" x2="456" y1="340.0" y2="340.0"/>
+<text class="num sec" x="66" y="344.0" text-anchor="end">150</text>
+<g class="marca"><title>Go · memoria máxima: 10.4 MiB (mediana de 3; mín 10.3, máx 11.0)&#10;Por corrida: 11.0; 10.3; 10.4</title>
+<rect class="hit" x="106.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M108.0,500.0V492.9Q108.0,488.9 112.0,488.9H128.0Q132.0,488.9 132.0,492.9V500.0Z"/>
+<path class="anillo" d="M120.0,489.0V488.3M116.0,489.0H124.0M116.0,488.3H124.0"/>
+<path class="bigote" d="M120.0,489.0V488.3M116.0,489.0H124.0M116.0,488.3H124.0"/>
+</g>
+<text class="num" x="120.0" y="482.3" text-anchor="middle">10.4</text>
+<text class="cat" x="120.0" y="518" text-anchor="middle">Go</text>
+<text class="nota sec" x="120.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · memoria máxima: 5.5 MiB (mediana de 3; mín 5.2, máx 5.5)&#10;Por corrida: 5.5; 5.5; 5.2</title>
+<rect class="hit" x="202.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M204.0,500.0V498.1Q204.0,494.1 208.0,494.1H224.0Q228.0,494.1 228.0,498.1V500.0Z"/>
+<path class="anillo" d="M216.0,494.5V494.1M212.0,494.5H220.0M212.0,494.1H220.0"/>
+<path class="bigote" d="M216.0,494.5V494.1M212.0,494.5H220.0M212.0,494.1H220.0"/>
+</g>
+<text class="num" x="216.0" y="488.1" text-anchor="middle">5.5</text>
+<text class="cat" x="216.0" y="518" text-anchor="middle">Rust</text>
+<text class="nota sec" x="216.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · memoria máxima: 47.8 MiB (mediana de 3; mín 45.6, máx 48.2)&#10;Por corrida: 48.2; 47.8; 45.6</title>
+<rect class="hit" x="298.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M300.0,500.0V453.0Q300.0,449.0 304.0,449.0H320.0Q324.0,449.0 324.0,453.0V500.0Z"/>
+<path class="anillo" d="M312.0,451.4V448.6M308.0,451.4H316.0M308.0,448.6H316.0"/>
+<path class="bigote" d="M312.0,451.4V448.6M308.0,451.4H316.0M308.0,448.6H316.0"/>
+</g>
+<text class="num" x="312.0" y="442.6" text-anchor="middle">47.8</text>
+<text class="cat" x="312.0" y="518" text-anchor="middle">.NET</text>
+<text class="nota sec" x="312.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · memoria máxima: 149.0 MiB (mediana de 3; mín 142.8, máx 149.4)&#10;Por corrida: 149.4; 142.8; 149.0</title>
+<rect class="hit" x="394.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M396.0,500.0V345.1Q396.0,341.1 400.0,341.1H416.0Q420.0,341.1 420.0,345.1V500.0Z"/>
+<path class="anillo" d="M408.0,347.6V340.7M404.0,347.6H412.0M404.0,340.7H412.0"/>
+<path class="bigote" d="M408.0,347.6V340.7M404.0,347.6H412.0M404.0,340.7H412.0"/>
+</g>
+<text class="num" x="408.0" y="334.7" text-anchor="middle">149.0</text>
+<text class="cat" x="408.0" y="518" text-anchor="middle">Java</text>
+<text class="nota sec" x="408.0" y="532" text-anchor="middle">n = 3</text>
+<line class="base" x1="72" x2="456" y1="500" y2="500"/>
+<text class="pt" x="496" y="302">listar · venta flash (k6)</text>
+<text class="num sec" x="496" y="322">MiB</text>
+<text class="num sec" x="538" y="504.0" text-anchor="end">0</text>
+<line class="rej" x1="544" x2="928" y1="460.0" y2="460.0"/>
+<text class="num sec" x="538" y="464.0" text-anchor="end">100</text>
+<line class="rej" x1="544" x2="928" y1="420.0" y2="420.0"/>
+<text class="num sec" x="538" y="424.0" text-anchor="end">200</text>
+<line class="rej" x1="544" x2="928" y1="380.0" y2="380.0"/>
+<text class="num sec" x="538" y="384.0" text-anchor="end">300</text>
+<line class="rej" x1="544" x2="928" y1="340.0" y2="340.0"/>
+<text class="num sec" x="538" y="344.0" text-anchor="end">400</text>
+<g class="marca"><title>Go · memoria máxima: 72.9 MiB (mediana de 3; mín 72.2, máx 76.7)&#10;Por corrida: 72.9; 72.2; 76.7</title>
+<rect class="hit" x="578.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M580.0,500.0V474.8Q580.0,470.8 584.0,470.8H600.0Q604.0,470.8 604.0,474.8V500.0Z"/>
+<path class="anillo" d="M592.0,471.1V469.3M588.0,471.1H596.0M588.0,469.3H596.0"/>
+<path class="bigote" d="M592.0,471.1V469.3M588.0,471.1H596.0M588.0,469.3H596.0"/>
+</g>
+<text class="num" x="592.0" y="463.3" text-anchor="middle">72.9</text>
+<text class="cat" x="592.0" y="518" text-anchor="middle">Go</text>
+<text class="nota sec" x="592.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Rust · memoria máxima: 31.8 MiB (mediana de 3; mín 30.6, máx 31.9)&#10;Por corrida: 31.9; 30.6; 31.8</title>
+<rect class="hit" x="674.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M676.0,500.0V491.3Q676.0,487.3 680.0,487.3H696.0Q700.0,487.3 700.0,491.3V500.0Z"/>
+<path class="anillo" d="M688.0,487.7V487.2M684.0,487.7H692.0M684.0,487.2H692.0"/>
+<path class="bigote" d="M688.0,487.7V487.2M684.0,487.7H692.0M684.0,487.2H692.0"/>
+</g>
+<text class="num" x="688.0" y="481.2" text-anchor="middle">31.8</text>
+<text class="cat" x="688.0" y="518" text-anchor="middle">Rust</text>
+<text class="nota sec" x="688.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>.NET · memoria máxima: 80.2 MiB (mediana de 3; mín 80.0, máx 83.3)&#10;Por corrida: 80.0; 80.2; 83.3</title>
+<rect class="hit" x="770.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M772.0,500.0V471.9Q772.0,467.9 776.0,467.9H792.0Q796.0,467.9 796.0,471.9V500.0Z"/>
+<path class="anillo" d="M784.0,468.0V466.7M780.0,468.0H788.0M780.0,466.7H788.0"/>
+<path class="bigote" d="M784.0,468.0V466.7M780.0,468.0H788.0M780.0,466.7H788.0"/>
+</g>
+<text class="num" x="784.0" y="460.7" text-anchor="middle">80.2</text>
+<text class="cat" x="784.0" y="518" text-anchor="middle">.NET</text>
+<text class="nota sec" x="784.0" y="532" text-anchor="middle">n = 3</text>
+<g class="marca"><title>Java · memoria máxima: 306.3 MiB (mediana de 3; mín 292.0, máx 311.5)&#10;Por corrida: 292.0; 311.5; 306.3</title>
+<rect class="hit" x="866.0" y="332" width="28" height="168.0"/>
+<path class="barra s1" d="M868.0,500.0V381.5Q868.0,377.5 872.0,377.5H888.0Q892.0,377.5 892.0,381.5V500.0Z"/>
+<path class="anillo" d="M880.0,383.2V375.4M876.0,383.2H884.0M876.0,375.4H884.0"/>
+<path class="bigote" d="M880.0,383.2V375.4M876.0,383.2H884.0M876.0,375.4H884.0"/>
+</g>
+<text class="num" x="880.0" y="369.4" text-anchor="middle">306.3</text>
+<text class="cat" x="880.0" y="518" text-anchor="middle">Java</text>
+<text class="nota sec" x="880.0" y="532" text-anchor="middle">n = 3</text>
+<line class="base" x1="544" x2="928" y1="500" y2="500"/>
+</g>
+<text class="nota sec" x="24" y="656">Servicio: 1 vCPU y 512 MiB sin swap, arranque en frío en cada corrida. Carga constante: ghz, 100 solicitudes concurrentes en 10 conexiones, 60 s de medición tras</text>
+<text class="nota sec" x="24" y="670">30 s de calentamiento. Venta flash: k6, rampa de 0 a 500 VUs en 60 s tras 30 s de calentamiento. Generador de carga: 8 CPU, en la misma máquina.</text>
+<text class="nota sec" x="24" y="684">Barra: mediana de las corridas válidas (n bajo cada lenguaje); línea: mínimo–máximo. ▲ gen. saturado (k/n): el generador usó ≥ 90 % de su límite de CPU en k de n</text>
+<text class="nota sec" x="24" y="698">corridas; esas cifras miden en parte al generador.</text>
+<text class="nota sec" x="24" y="712">Máquina: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, 8 CPU, 3799 MB, kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.9.1. Fuente: results/processed</text>
+<text class="nota sec" x="24" y="726">(scripts/procesar.py) a partir de results/raw.</text>
+</svg>

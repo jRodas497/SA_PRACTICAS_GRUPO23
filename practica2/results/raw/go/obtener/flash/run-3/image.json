@@ -1,0 +1,10 @@
+{
+  "imagen": "ticketera/eventos-go:1.0.0",
+  "id": "sha256:b7262107ef32c6273ceddc28aa1c7b775bd18ba61f2043e3d4b2a8b216644e55",
+  "sin_comprimir_bytes": 16633856,
+  "sin_comprimir_mib": 15.9,
+  "comprimido_bytes": 5101529,
+  "disco_bytes": 21738080,
+  "almacen": "containerd",
+  "definicion": "capas sin comprimir de la etiqueta exacta (API de Docker; con overlay2 = docker image inspect .Size)"
+}

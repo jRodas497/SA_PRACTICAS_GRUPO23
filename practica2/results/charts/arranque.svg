@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="488" height="476" viewBox="0 0 488 476" role="img" aria-label="Tiempo de arranque hasta SERVING">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.t{font-size:16px;font-weight:600} .st{font-size:12px} .pt{font-size:13px;font-weight:600}
+.num{font-size:11px;font-variant-numeric:tabular-nums} .cat{font-size:12px} .nota{font-size:10.5px}
+.rej,.base,.lim{stroke-width:1} .bigote{stroke-width:1.5;fill:none} .anillo{stroke-width:4.5;fill:none}
+.linea{stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round} .guia{stroke-width:1}
+.hit{fill:transparent} .marca:hover .barra{opacity:.75} .marca:hover .punto{opacity:.75}
+text{fill:#191919} .sec{fill:#666666} .fondo{fill:#ffffff} .rej{stroke:#e7e7e7} .base{stroke:#c2c2c2} .lim{stroke:#666666} .bigote{stroke:#191919} .anillo{stroke:#ffffff} .guia{stroke:#666666} .s1{fill:#257de0} .o1{fill:#84b9f3} .o2{fill:#257de0} .o3{fill:#0f4a96} .c0{fill:#257de0} .c1{fill:#f47230} .c2{fill:#00b894} .c3{fill:#f2a600} .l0{stroke:#257de0} .l1{stroke:#f47230} .l2{stroke:#00b894} .l3{stroke:#f2a600}
+@media (prefers-color-scheme: dark){text{fill:#efefef} .sec{fill:#9c9c9c} .fondo{fill:#191919} .rej{stroke:#303030} .base{stroke:#474747} .lim{stroke:#9c9c9c} .bigote{stroke:#efefef} .anillo{stroke:#191919} .guia{stroke:#9c9c9c} .s1{fill:#338ced} .o1{fill:#1757ac} .o2{fill:#338ced} .o3{fill:#9dc8f7} .c0{fill:#338ced} .c1{fill:#e76624} .c2{fill:#00a888} .c3{fill:#d28e05} .l0{stroke:#338ced} .l1{stroke:#e76624} .l2{stroke:#00a888} .l3{stroke:#d28e05}}
+</style>
+<title>Tiempo de arranque hasta SERVING</title>
+<rect class="fondo" width="488" height="476"/>
+<text class="t" x="24" y="32">Tiempo de arranque hasta SERVING</text>
+<text class="st sec" x="24" y="52">Desde docker start hasta la primera sonda SERVING (sondeo cada 0.1 s,</text>
+<text class="st sec" x="24" y="68">imagen ya descargada); todas las corridas válidas.</text>
+<g transform="translate(0,92)">
+<text class="pt" x="24" y="14">Arranque</text>
+<text class="num sec" x="24" y="34">s</text>
+<text class="num sec" x="66" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="456" y1="158.7" y2="158.7"/>
+<text class="num sec" x="66" y="162.7" text-anchor="end">2</text>
+<line class="rej" x1="72" x2="456" y1="105.3" y2="105.3"/>
+<text class="num sec" x="66" y="109.3" text-anchor="end">4</text>
+<line class="rej" x1="72" x2="456" y1="52.0" y2="52.0"/>
+<text class="num sec" x="66" y="56.0" text-anchor="end">6</text>
+<g class="marca"><title>Go · arranque: 0.40 s (mediana de 12; mín 0.36, máx 0.52)&#10;Por corrida: 0.39; 0.48; 0.36; 0.40; 0.36; 0.39; 0.43; 0.52; 0.40; 0.45; 0.36; 0.48</title>
+<rect class="hit" x="106.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M108.0,212.0V205.3Q108.0,201.3 112.0,201.3H128.0Q132.0,201.3 132.0,205.3V212.0Z"/>
+<path class="anillo" d="M120.0,202.4V198.1M116.0,202.4H124.0M116.0,198.1H124.0"/>
+<path class="bigote" d="M120.0,202.4V198.1M116.0,202.4H124.0M116.0,198.1H124.0"/>
+</g>
+<text class="num" x="120.0" y="192.1" text-anchor="middle">0.40</text>
+<text class="cat" x="120.0" y="230" text-anchor="middle">Go</text>
+<text class="nota sec" x="120.0" y="244" text-anchor="middle">n = 12</text>
+<g class="marca"><title>Rust · arranque: 0.36 s (mediana de 12; mín 0.31, máx 0.44)&#10;Por corrida: 0.40; 0.38; 0.44; 0.35; 0.32; 0.31; 0.31; 0.39; 0.36; 0.36; 0.36; 0.36</title>
+<rect class="hit" x="202.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M204.0,212.0V206.4Q204.0,202.4 208.0,202.4H224.0Q228.0,202.4 228.0,206.4V212.0Z"/>
+<path class="anillo" d="M216.0,203.7V200.3M212.0,203.7H220.0M212.0,200.3H220.0"/>
+<path class="bigote" d="M216.0,203.7V200.3M212.0,203.7H220.0M212.0,200.3H220.0"/>
+</g>
+<text class="num" x="216.0" y="194.3" text-anchor="middle">0.36</text>
+<text class="cat" x="216.0" y="230" text-anchor="middle">Rust</text>
+<text class="nota sec" x="216.0" y="244" text-anchor="middle">n = 12</text>
+<g class="marca"><title>.NET · arranque: 1.62 s (mediana de 12; mín 1.58, máx 1.72)&#10;Por corrida: 1.58; 1.67; 1.66; 1.61; 1.61; 1.59; 1.66; 1.64; 1.72; 1.62; 1.60; 1.63</title>
+<rect class="hit" x="298.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M300.0,212.0V172.7Q300.0,168.7 304.0,168.7H320.0Q324.0,168.7 324.0,172.7V212.0Z"/>
+<path class="anillo" d="M312.0,169.9V166.1M308.0,169.9H316.0M308.0,166.1H316.0"/>
+<path class="bigote" d="M312.0,169.9V166.1M308.0,169.9H316.0M308.0,166.1H316.0"/>
+</g>
+<text class="num" x="312.0" y="160.1" text-anchor="middle">1.62</text>
+<text class="cat" x="312.0" y="230" text-anchor="middle">.NET</text>
+<text class="nota sec" x="312.0" y="244" text-anchor="middle">n = 12</text>
+<g class="marca"><title>Java · arranque: 4.08 s (mediana de 12; mín 4.00, máx 4.14)&#10;Por corrida: 4.11; 4.14; 4.05; 4.04; 4.02; 4.10; 4.09; 4.13; 4.06; 4.08; 4.00; 4.07</title>
+<rect class="hit" x="394.0" y="44" width="28" height="168.0"/>
+<path class="barra s1" d="M396.0,212.0V107.3Q396.0,103.3 400.0,103.3H416.0Q420.0,103.3 420.0,107.3V212.0Z"/>
+<path class="anillo" d="M408.0,105.3V101.6M404.0,105.3H412.0M404.0,101.6H412.0"/>
+<path class="bigote" d="M408.0,105.3V101.6M404.0,105.3H412.0M404.0,101.6H412.0"/>
+</g>
+<text class="num" x="408.0" y="95.6" text-anchor="middle">4.08</text>
+<text class="cat" x="408.0" y="230" text-anchor="middle">Java</text>
+<text class="nota sec" x="408.0" y="244" text-anchor="middle">n = 12</text>
+<line class="base" x1="72" x2="456" y1="212" y2="212"/>
+</g>
+<text class="nota sec" x="24" y="368">Barra: mediana de las corridas válidas (n bajo cada lenguaje); línea:</text>
+<text class="nota sec" x="24" y="382">mínimo–máximo.</text>
+<text class="nota sec" x="24" y="396">Servicio: 1 vCPU y 512 MiB sin swap, arranque en frío en cada corrida.</text>
+<text class="nota sec" x="24" y="410">Máquina: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, 8 CPU, 3799 MB,</text>
+<text class="nota sec" x="24" y="424">kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.9.1. Fuente:</text>
+<text class="nota sec" x="24" y="438">results/processed (scripts/procesar.py) a partir de results/raw.</text>
+</svg>
