@@ -1,0 +1,525 @@
+{
+  "herramienta": "k6",
+  "escenario": "venta-flash",
+  "fase": "calentamiento",
+  "rpc": "obtener",
+  "metodo": "ticketera.v1.EventoService/ObtenerEvento",
+  "target": "eventos:50051",
+  "parametros": {
+    "max_vus": 500,
+    "ramp_s": 30,
+    "meseta_s": 0,
+    "timeout_s": 5,
+    "pausa_ms": 0,
+    "validar_cada": 1000,
+    "payload": "/payloads/obtener.json",
+    "mensajes_distintos": 1000,
+    "conexion": "una por VU, reutilizada"
+  },
+  "duracion_real_s": 30.099258314,
+  "vus": {
+    "objetivo": 500,
+    "max_activos_vistos": 499,
+    "alcanzo_objetivo": false,
+    "con_meseta": false
+  },
+  "intentos": 132971,
+  "solicitudes": 132971,
+  "ok": 132971,
+  "errores": 0,
+  "tasa_errores": 0,
+  "rps": 4417.7500526035055,
+  "rps_ok": 4417.7500526035055,
+  "iteraciones": 132971,
+  "iteraciones_por_s": 4417.7500526035055,
+  "codigos": {
+    "OK": 132971
+  },
+  "excepciones": 0,
+  "fallos_conexion": 0,
+  "respuestas_validadas": 630,
+  "latencia_ms": {
+    "p50": 55.875355,
+    "p95": 97.4573265,
+    "p99": 140.1096722,
+    "min": 1.610919,
+    "avg": 56.07947044726246,
+    "max": 216.951604,
+    "n": 132971
+  },
+  "latencia_ms_por_tramo_vus": {
+    "1-100": {
+      "p50": 13.859806,
+      "p95": 78.58360399999997,
+      "p99": 85.9679378,
+      "min": 1.610919,
+      "avg": 32.7991512697191,
+      "max": 94.795831,
+      "n": 9217
+    },
+    "101-200": {
+      "p50": 22.635736,
+      "p95": 85.9472084,
+      "p99": 98.76736575999996,
+      "min": 1.98487,
+      "avg": 43.03124571190556,
+      "max": 160.125021,
+      "n": 20889
+    },
+    "201-300": {
+      "p50": 30.6265115,
+      "p95": 71.15878525,
+      "p99": 87.07290275,
+      "min": 3.177277,
+      "avg": 38.13676989657811,
+      "max": 141.966844,
+      "n": 39276
+    },
+    "301-400": {
+      "p50": 64.733681,
+      "p95": 98.2988431,
+      "p99": 143.87546708,
+      "min": 5.930233,
+      "avg": 65.11818119965903,
+      "max": 212.681388,
+      "n": 32255
+    },
+    "401-500": {
+      "p50": 86.1720665,
+      "p95": 120.1332975,
+      "p99": 160.64540294,
+      "min": 6.326176,
+      "avg": 84.81225144766007,
+      "max": 216.951604,
+      "n": 31334
+    }
+  },
+  "metrics": {
+    "grpc_respuestas{codigo:ABORTED}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:DATA_LOSS}": {
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "grpc_respuestas{codigo:FAILED_PRECONDITION}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "checks": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 132971,
+        "fails": 0
+      }
+    },
+    "grpc_respuestas{codigo:OUT_OF_RANGE}": {
+      "values": {
+        "rate": 0,
+        "count": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 37112841,
+        "rate": 1233015.1332246545
+      }
+    },
+    "grpc_respuestas{codigo:OK}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 132971,
+        "rate": 4417.7500526035055
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "vus_max": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 500,
+        "min": 500,
+        "max": 500
+      }
+    },
+    "grpc_req_duration{tramo_vus:1-100}": {
+      "contains": "time",
+      "values": {
+        "count": 9217,
+        "min": 1.610919,
+        "avg": 32.7991512697191,
+        "p(50)": 13.859806,
+        "p(95)": 78.58360399999997,
+        "p(99)": 85.9679378,
+        "max": 94.795831
+      },
+      "thresholds": {
+        "max>=0": {
+          "ok": true
+        }
+      },
+      "type": "trend"
+    },
+    "grpc_req_duration{tramo_vus:301-400}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(99)": 143.87546708,
+        "max": 212.681388,
+        "count": 32255,
+        "min": 5.930233,
+        "avg": 65.11818119965903,
+        "p(50)": 64.733681,
+        "p(95)": 98.2988431
+      },
+      "thresholds": {
+        "max>=0": {
+          "ok": true
+        }
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(50)": 56.212049,
+        "p(95)": 97.90767,
+        "p(99)": 141.64110649999992,
+        "max": 217.127561,
+        "count": 132971,
+        "min": 1.905816,
+        "avg": 56.45440714218846
+      }
+    },
+    "grpc_req_duration{tramo_vus:101-200}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 85.9472084,
+        "p(99)": 98.76736575999996,
+        "max": 160.125021,
+        "count": 20889,
+        "min": 1.98487,
+        "avg": 43.03124571190556,
+        "p(50)": 22.635736
+      },
+      "thresholds": {
+        "max>=0": {
+          "ok": true
+        }
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 9773283,
+        "rate": 324701.78826480167
+      }
+    },
+    "grpc_respuestas{codigo:UNIMPLEMENTED}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "count": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:UNKNOWN}": {
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "grpc_respuestas{codigo:DEADLINE_EXCEEDED}": {
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      }
+    },
+    "grpc_respuestas{codigo:UNAUTHENTICATED}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:INTERNAL}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:PERMISSION_DENIED}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:RESPUESTA_INVALIDA}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_req_duration{tramo_vus:201-300}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 141.966844,
+        "count": 39276,
+        "min": 3.177277,
+        "avg": 38.13676989657811,
+        "p(50)": 30.6265115,
+        "p(95)": 71.15878525,
+        "p(99)": 87.07290275
+      },
+      "thresholds": {
+        "max>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:UNAVAILABLE}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "vus": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 497,
+        "min": 14,
+        "max": 497
+      }
+    },
+    "grpc_respuestas{codigo:NOT_FOUND}": {
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "count": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter"
+    },
+    "iterations": {
+      "values": {
+        "rate": 4417.7500526035055,
+        "count": 132971
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "grpc_validadas": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 630,
+        "rate": 20.930748307076044
+      }
+    },
+    "vus_activos_vistos": {
+      "type": "gauge",
+      "contains": "default",
+      "values": {
+        "value": 499,
+        "min": 1,
+        "max": 499
+      }
+    },
+    "grpc_respuestas{codigo:CANCELLED}": {
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter",
+      "contains": "default"
+    },
+    "grpc_respuestas": {
+      "contains": "default",
+      "values": {
+        "count": 132971,
+        "rate": 4417.7500526035055
+      },
+      "type": "counter"
+    },
+    "grpc_req_duration{tramo_vus:401-500}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "count": 31334,
+        "min": 6.326176,
+        "avg": 84.81225144766007,
+        "p(50)": 86.1720665,
+        "p(95)": 120.1332975,
+        "p(99)": 160.64540294,
+        "max": 216.951604
+      },
+      "thresholds": {
+        "max>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:INVALID_ARGUMENT}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_req_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(95)": 97.4573265,
+        "p(99)": 140.1096722,
+        "max": 216.951604,
+        "count": 132971,
+        "min": 1.610919,
+        "avg": 56.07947044726246,
+        "p(50)": 55.875355
+      }
+    },
+    "grpc_respuestas{codigo:RESOURCE_EXHAUSTED}": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "count": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      }
+    },
+    "grpc_respuestas{codigo:ALREADY_EXISTS}": {
+      "contains": "default",
+      "values": {
+        "count": 0,
+        "rate": 0
+      },
+      "thresholds": {
+        "count>=0": {
+          "ok": true
+        }
+      },
+      "type": "counter"
+    }
+  }
+}

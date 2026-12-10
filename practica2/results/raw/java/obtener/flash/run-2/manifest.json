@@ -1,0 +1,46 @@
+{
+  "run_id": "java-obtener-flash-r2-20261210T155756Z",
+  "lang": "java",
+  "rpc": "obtener",
+  "scenario": "flash",
+  "rep": 2,
+  "mode": "official",
+  "status": "OK",
+  "reason": "",
+  "date_utc": "2026-12-10T15:59:52Z",
+  "startup_to_serving_s": 4.0,
+  "probe_interval_s": "0.1",
+  "startup_timeout_s": "120",
+  "git_commit": "702502b",
+  "git_dirty": "true",
+  "dataset_sha256": "caccf0b540f6050a4cd9fc1023ed2b61bc2b75bd768e243829540533183c1651",
+  "image": "ticketera/eventos-java:1.0.0",
+  "image_id": "sha256:73995065d867836475d5cf0bf42c9507d787f1214dec332d27b1a99c4c4d9f91",
+  "image_size_bytes": 312917876,
+  "limits": {
+    "nano_cpus": 1000000000,
+    "memory_bytes": 536870912,
+    "memory_swap_bytes": 536870912
+  },
+  "params": {
+    "warmup_s": 30,
+    "duration_s": 60,
+    "concurrency": 100,
+    "connections": 10,
+    "timeout_s": 5,
+    "ramp_s": 60,
+    "idle_s": 15
+  },
+  "loadgen": {
+    "image": "ticketera/loadgen:1.0.0",
+    "cpus": 8,
+    "location": "contenedor en la misma maquina y red ticketera-net"
+  },
+  "collector": "collect.sh",
+  "host_cpus": "8",
+  "host_mem_mb": "3799",
+  "host_cpu_model": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "host_kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "docker_version": "29.9.1",
+  "compose_version": "5.6.0"
+}

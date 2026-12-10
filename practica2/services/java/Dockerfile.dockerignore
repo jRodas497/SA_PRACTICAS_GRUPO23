@@ -1,0 +1,6 @@
+# Contexto minimo para services/java/Dockerfile (contexto = raiz del repo).
+**
+!proto/
+!data/
+!services/java/pom.xml
+!services/java/src/

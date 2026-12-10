@@ -1,0 +1,13 @@
+{
+  "fuente": "results/raw",
+  "modo": "official",
+  "commit": "702502b",
+  "maquina": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, 8 CPU, 3799 MB, kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.9.1",
+  "servicio": "1 vCPU y 512 MiB sin swap, arranque en frío en cada corrida",
+  "constante": "ghz, 100 solicitudes concurrentes en 10 conexiones, 60 s de medición tras 30 s de calentamiento",
+  "flash": "k6, rampa de 0 a 500 VUs en 60 s tras 30 s de calentamiento",
+  "reposo_s": "15",
+  "generador": "8 CPU, en la misma máquina",
+  "corridas": 48,
+  "validas": 48
+}

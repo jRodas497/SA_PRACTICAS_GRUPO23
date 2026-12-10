@@ -1,0 +1,10 @@
+{
+  "imagen": "ticketera/eventos-java:1.0.0",
+  "id": "sha256:73995065d867836475d5cf0bf42c9507d787f1214dec332d27b1a99c4c4d9f91",
+  "sin_comprimir_bytes": 225054720,
+  "sin_comprimir_mib": 214.6,
+  "comprimido_bytes": 87863156,
+  "disco_bytes": 312920593,
+  "almacen": "containerd",
+  "definicion": "capas sin comprimir de la etiqueta exacta (API de Docker; con overlay2 = docker image inspect .Size)"
+}

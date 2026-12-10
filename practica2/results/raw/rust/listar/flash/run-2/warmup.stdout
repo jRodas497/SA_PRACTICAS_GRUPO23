@@ -1,0 +1,4 @@
+[k6] calentamiento listar -> eventos:50051 | 30.11 s | VUs 499/500
+[k6] solicitudes 211652 (7028.34/s) | iteraciones/s 7028.34 | errores 0 de 211652 (0.00 %) | códigos {"OK":211652}
+[k6] latencia ms p50 32.15 | p95 86.36 | p99 114.06 | max 225.60
+[k6] p95 por tramo de VUs: 1-100: 10.74 | 101-200: 36.68 | 201-300: 61.34 | 301-400: 85.99 | 401-500: 111.26 | contenido validado en 709 respuestas

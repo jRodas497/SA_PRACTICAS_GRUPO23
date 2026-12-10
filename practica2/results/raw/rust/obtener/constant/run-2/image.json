@@ -1,0 +1,10 @@
+{
+  "imagen": "ticketera/eventos-rust:1.0.0",
+  "id": "sha256:48bfd7d7093e3ef45ad6542f0a0220c0fd18630ef1925ecf38037123c0ecf978",
+  "sin_comprimir_bytes": 35192832,
+  "sin_comprimir_mib": 33.6,
+  "comprimido_bytes": 11842944,
+  "disco_bytes": 47038471,
+  "almacen": "containerd",
+  "definicion": "capas sin comprimir de la etiqueta exacta (API de Docker; con overlay2 = docker image inspect .Size)"
+}

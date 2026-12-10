@@ -1,0 +1,5 @@
+# Corridas piloto: no son resultados oficiales
+results/pilot/
+**/bin/
+**/obj/
+*.pid

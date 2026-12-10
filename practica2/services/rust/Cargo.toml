@@ -1,0 +1,25 @@
+# Datos del paquete
+[package]
+name = "eventos"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+# Binario del servidor
+[[bin]]
+name = "servidor"
+path = "src/main.rs"
+
+# Dependencias del servicio
+[dependencies]
+prost = "=0.14.6"
+serde_json = "=1.0.157"
+tokio = { version = "=1.54.1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tonic = "=0.14.9"
+tonic-health = "=0.14.9"
+tonic-prost = "=0.14.9"
+
+# Dependencias de compilación
+[build-dependencies]
+tonic-prost-build = "=0.14.9"
