@@ -12,7 +12,8 @@ Solo se necesita en el anfitrion: Docker (con Compose v2), Python 3, GNU Make, b
 | healthprobe | sonda propia (`benchmarks/ghz/probe`), `google.golang.org/grpc v1.68.1` |
 | .NET SDK / runtime | `8.0.404` / `aspnet:8.0.11-jammy-chiseled` |
 | Paquetes .NET | Grpc.AspNetCore 2.67.0, Grpc.HealthCheck 2.67.0 (pruebas: xUnit 2.9.2, Mvc.Testing 8.0.11) |
-| k6, collector | pendientes (Juan José Rodas Mansilla) |
+| k6 | 2.4.0 (`grafana/k6:2.4.0`, fijada por digest) |
+| Recolector y procesamiento | Python 3, solo biblioteca estandar |
 
 Ningun componente usa `latest`. El hardware (CPU, RAM, kernel, Docker) se guarda en el `manifest.json` de cada corrida.
 
@@ -38,7 +39,7 @@ Flujo de cada corrida (`scripts/benchmark.sh`): estado limpio -> `compose create
 
 | Escenario | Herramienta | Parametros |
 |---|---|---|
-| constant | ghz | 100 solicitudes **concurrentes** (`-c 100`, `-r 0` sin limite de RPS), 60 s, 10 conexiones, timeout 5 s, 30 s de calentamiento aparte (`warmup.json`, no se mide) |
+| constant | ghz | 100 solicitudes **concurrentes** (`-c 100`, `-r 0` sin limite de RPS), 60 s, 10 conexiones, timeout 5 s, 30 s de calentamiento aparte (`warmup.json.gz`, no se mide) |
 | flash | k6 (Juan José Rodas Mansilla) | rampa 0 -> 500 VUs en 60 s sin meseta (propuesta, ver ADR 0003) |
 
 Payload: `benchmarks/ghz/payloads/obtener.json` (1000 IDs en round-robin) y `listar.json` (`{}`). Cada repeticion reinicia el servicio (arranque en frio) y repite el calentamiento. Reposo: `IDLE_S` (15 s oficial) tras `SERVING`.
@@ -49,7 +50,7 @@ Payload: `benchmarks/ghz/payloads/obtener.json` (1000 IDs en round-robin) y `lis
 results/raw/<lenguaje>/<rpc>/<escenario>/run-<n>/
   manifest.json   run_id, lenguaje, rpc, escenario, rep, estado, fecha, commit, hash dataset, limites efectivos,
                   parametros, version de herramientas, hardware, tiempo a SERVING, tamano de imagen
-  ghz.json        salida cruda de ghz (medicion)      warmup.json   calentamiento (no usar)
+  ghz.json.gz     salida cruda de ghz (medicion)      warmup.json.gz   calentamiento (no usar)
   stats.csv       docker stats del servicio y del generador (CPU % con 100 = 1 vCPU, memoria)
   phases.csv      marcas epoch: serving, idle_*, load_begin/load_end ...
   service.log  ghz.stderr  ghz-params.env  status
@@ -80,6 +81,6 @@ results/raw/<lenguaje>/<rpc>/<escenario>/run-<n>/
 ## 9. Pendientes visibles
 
 - Duda AppHost/ServiceDefaults de Aspire: `docs/adr/0002-aspire-apphost.md`. Otras dudas: `docs/adr/0003-dudas-abiertas.md`.
-- Falta validar el flujo con k6, el recolector de Juan José Rodas Mansilla y los servicios Go/Rust/Java (no existen aun en el repositorio).
-- Corrida oficial completa: en equipo, en una misma maquina, un servicio a la vez (no ejecutada).
+- Corrida oficial completa: ejecutada el 10/12/2026 (48 corridas validas, ver `docs/resultados.md`).
+- Votos del equipo para cerrar la recomendacion: `docs/adr/0004-lenguaje-inventario.md`.
 - Ensayos de troubleshooting (cambio de limites, latencia inyectada, health roto) no ejecutados; deben hacerse sin escribir en `results/raw` (usar `--mode pilot`).

@@ -9,7 +9,7 @@ Salidas:
                por corrida; NO es un percentil global sobre todas las solicitudes)
 Los resultados crudos nunca se modifican. Los de k6 se leen si existen k6-summary.json (formato de Juan José Rodas Mansilla).
 """
-import argparse, csv, json, re, statistics, sys
+import argparse, csv, gzip, json, re, statistics, sys
 from pathlib import Path
 
 
@@ -49,7 +49,9 @@ def load_stats(p):
 
 
 def ghz_metrics(p):
-    d = json.loads(p.read_text())
+    abrir = gzip.open if p.suffix == ".gz" else open
+    with abrir(p, "rt", encoding="utf-8") as f:
+        d = json.load(f)
     lat = {x["percentage"]: x["latency"] / 1e6 for x in d.get("latencyDistribution") or []}
     codes = d.get("statusCodeDistribution") or {}
     total = d.get("count", 0); ok = codes.get("OK", 0)
@@ -96,9 +98,10 @@ def main():
             row["loadgen_saturated"] = bool(lc is not None and lc >= 0.9 * lg_limit)
         if m["status"] == "OK":
             try:
-                if (d / "ghz.json").exists(): row.update(ghz_metrics(d / "ghz.json"))
+                ghz = next((x for x in (d / "ghz.json", d / "ghz.json.gz") if x.exists()), None)
+                if ghz: row.update(ghz_metrics(ghz))
                 elif (d / "k6-summary.json").exists(): row.update(k6_metrics(d / "k6-summary.json"))
-            except (ValueError, KeyError) as e:
+            except (OSError, EOFError, ValueError, KeyError) as e:
                 row["reason"] = f"error leyendo crudos: {e}"
         runs.append(row)
 

@@ -11,6 +11,7 @@
 #                          (montajes: /proto, /payloads, /results); si no, "docker run --rm".
 #   GHZ_IMAGE=ticketera/loadgen:1.0.0
 # Salida: <dir_salida>/ghz.json (crudo, ghz -O json), warmup.json, ghz-params.env, ghz.stderr
+#         (scripts/benchmark.sh comprime despues ghz.json y warmup.json a .json.gz)
 # Notas de semantica (ghz 0.120): -c = workers concurrentes, -z = duracion, -r 0 = sin limite de RPS,
 # --connections = conexiones gRPC compartidas, -t = timeout por llamada (duracion con unidad, p. ej. 5s).
 set -euo pipefail

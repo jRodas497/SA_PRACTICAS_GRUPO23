@@ -9,10 +9,10 @@ Lee <raiz>/<lenguaje>/<rpc>/<escenario>/run-*/ sin modificar nada y escribe en -
   tablas.md     las mismas cifras en tablas Markdown, con las condiciones de prueba
   condiciones.json  maquina, limites y parametros de carga tomados de los manifiestos (para las graficas)
   tramos.csv    venta flash: latencia por tramo de VUs de cada corrida valida (de k6-summary.json)
-Una corrida es valida si su estado es OK y su crudo de carga (ghz.json o k6-summary.json) se puede leer.
+Una corrida es valida si su estado es OK y su crudo de carga (ghz.json[.gz] o k6-summary.json) se puede leer.
 Nada se imputa: lo que falta queda vacio y se lista en la columna faltantes.
 """
-import argparse, csv, json, re, statistics
+import argparse, csv, gzip, json, re, statistics
 from pathlib import Path
 
 LENGUAJES = ["go", "rust", "dotnet", "java"]
@@ -39,7 +39,16 @@ COLUMNAS = ["run_id", "lenguaje", "rpc", "escenario", "rep", "intento", "modo", 
 
 
 def leer(p):
+    """Lee un JSON; si no existe p pero si p.gz (crudos de ghz comprimidos), lee el comprimido."""
+    gz = p.with_name(p.name + ".gz")
+    if not p.exists() and gz.exists():
+        with gzip.open(gz, "rt", encoding="utf-8") as f:
+            return json.load(f)
     return json.loads(p.read_text())
+
+
+def hay_ghz(d):
+    return (d / "ghz.json").exists() or (d / "ghz.json.gz").exists()
 
 
 def env(p):
@@ -85,8 +94,8 @@ def corrida(d, raiz):
     if m["status"] != "OK":
         return {**f, "motivo": f"estado {m['status']}: {m.get('reason') or 'sin motivo'}"}, m
     try:
-        c = carga_ghz(d) if (d / "ghz.json").exists() else carga_k6(d)
-    except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError) as e:
+        c = carga_ghz(d) if hay_ghz(d) else carga_k6(d)
+    except (OSError, EOFError, ValueError, KeyError, TypeError, ZeroDivisionError) as e:
         return {**f, "motivo": f"crudo de carga ilegible o ausente: {e}"}, m
     k6_sat, vus_obj = c.pop("_k6_saturado", None), c.pop("_vus_objetivo", None)
     f.update(c, valida="si", motivo="", codigos=json.dumps(c["codigos"], sort_keys=True))

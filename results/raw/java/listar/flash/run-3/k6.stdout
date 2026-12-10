@@ -1,0 +1,4 @@
+[k6] medicion listar -> eventos:50051 | 60.08 s | VUs 499/500  AVISO: no alcanzó MAX_VUS (sin meseta el último VU puede no llamar)
+[k6] solicitudes 242020 (4028.48/s) | iteraciones/s 4028.48 | errores 0 de 242020 (0.00 %) | códigos {"OK":242020}
+[k6] latencia ms p50 61.27 | p95 130.29 | p99 164.72 | max 306.42
+[k6] p95 por tramo de VUs: 1-100: 48.00 | 101-200: 68.91 | 201-300: 93.81 | 301-400: 125.26 | 401-500: 161.46 | contenido validado en 740 respuestas

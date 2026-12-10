@@ -176,6 +176,9 @@ run_one() {   # $1=lang $2=rpc $3=scenario $4=rep
 
   phase run_end
   stop_collector
+  # Crudos de ghz comprimidos (sin perdida): sin comprimir rondan 90 MB cada uno. Se hace despues de
+  # detener el recolector para no afectar ninguna ventana medida.
+  for f in "$RUN_DIR/ghz.json" "$RUN_DIR/warmup.json"; do [[ -f "$f" ]] && gzip -n -9 "$f"; done
   docker logs "$ctr" > "$RUN_DIR/service.log" 2>&1
   "${COMPOSE[@]}" "${ALL_PROFILES[@]}" down >/dev/null 2>&1
   docker rm -f "$LOADGEN" >/dev/null 2>&1

@@ -1,0 +1,4 @@
+[k6] medicion listar -> eventos:50051 | 60.09 s | VUs 500/500
+[k6] solicitudes 391464 (6514.59/s) | iteraciones/s 6514.59 | errores 0 de 391464 (0.00 %) | códigos {"OK":391464}
+[k6] latencia ms p50 34.95 | p95 85.77 | p99 107.44 | max 211.23
+[k6] p95 por tramo de VUs: 1-100: 15.30 | 101-200: 34.27 | 201-300: 62.45 | 301-400: 78.98 | 401-500: 106.57 | contenido validado en 890 respuestas

@@ -8,6 +8,10 @@
 | `charts/` | Una gráfica SVG por métrica | `scripts/graficas.py` |
 | `pilot/` | Lo mismo para las corridas de humo. Git lo ignora y no va al reporte | los mismos scripts |
 
+## Crudos de ghz comprimidos
+
+`ghz.json` y `warmup.json` se guardan como `.json.gz` (gzip, sin pérdida): sin comprimir rondan 90 MB cada uno y GitHub rechaza archivos de más de 100 MB. Los scripts leen ambas formas. Para ver uno: `zcat ghz.json.gz | less`.
+
 ## Regenerar
 
 Solo hace falta Python 3; los scripts usan únicamente la biblioteca estándar. Leen los crudos sin modificarlos y son deterministas: los mismos crudos producen los mismos archivos.
@@ -25,7 +29,7 @@ python3 scripts/graficas.py --entrada results/pilot/processed --salida results/p
 
 ## Corridas válidas y faltantes
 
-- **Válida:** estado `OK` y crudo de carga legible (`ghz.json` o `k6-summary.json`).
+- **Válida:** estado `OK` y crudo de carga legible (`ghz.json.gz` o `k6-summary.json`).
 - **No válida:** las demás. Quedan en `corridas.csv` con `valida=no` y su `motivo` (estado `FAILED` o `SKIPPED`, manifiesto ilegible, JSON truncado), y también se listan en `tablas.md`.
 - **Reintento:** si una repetición tiene dos intentos válidos (`run-<n>` y `run-<n>-retry-<k>`), se usa el último. El otro queda como "reemplazada".
 - **Faltantes:** si falta `resources.json` o `image.json`, la corrida sigue valiendo para latencia y throughput. Sus recursos quedan vacíos y la columna `faltantes` lo dice. Nada se imputa.
@@ -34,11 +38,11 @@ python3 scripts/graficas.py --entrada results/pilot/processed --salida results/p
 
 | Columna | Definición | Fuente |
 |---|---|---|
-| `p50_ms`, `p95_ms`, `p99_ms` | Percentiles de latencia de todas las solicitudes de la ventana de medición | `ghz.json` (`latencyDistribution`), `k6-summary.json` (`latencia_ms`) |
+| `p50_ms`, `p95_ms`, `p99_ms` | Percentiles de latencia de todas las solicitudes de la ventana de medición | `ghz.json.gz` (`latencyDistribution`), `k6-summary.json` (`latencia_ms`) |
 | `rps_total` | Solicitudes terminadas / duración real de la medición | ghz: `count / total`; k6: `solicitudes / duracion_real_s` |
 | `rps_ok` | Solicitudes con estado OK / duración real (throughput exitoso) | ídem |
 | `tasa_errores_pct` | (denominador − OK) / denominador × 100. Denominador: solicitudes terminadas (ghz) o intentos, que incluyen los fallos de conexión (k6) | ídem |
-| `errores_fin_ventana` | Solicitudes que ghz corta al vencer `-z` (`use of closed network connection`, `Canceled`). Entran en la tasa de errores, pero se cuentan aparte y se avisan, porque no son fallas del servicio | `ghz.json` (`errorDistribution`, `endReason=timeout`) |
+| `errores_fin_ventana` | Solicitudes que ghz corta al vencer `-z` (`use of closed network connection`, `Canceled`). Entran en la tasa de errores, pero se cuentan aparte y se avisan, porque no son fallas del servicio | `ghz.json.gz` (`errorDistribution`, `endReason=timeout`) |
 | `carga_cpu_pct`, `carga_mem_mib` | Media de las muestras del servicio en la ventana de medición. CPU: 100 = 1 vCPU. Memoria: uso − caché inactiva, como `docker stats` | `resources.json` (T17) |
 | `carga_mem_max_mib` | Máximo de esas muestras | ídem |
 | `reposo_cpu_pct`, `reposo_mem_mib` | Media en la ventana de reposo, tras `SERVING` y antes del calentamiento | ídem |

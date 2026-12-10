@@ -30,4 +30,4 @@ Contrato y reglas de equivalencia: [docs/contrato.md](docs/contrato.md). Metodol
 
 - Servicio .NET con pruebas, imagen y piloto ghz: implementado (ver metodologia, seccion 9).
 - Go, Rust, Java, k6 y recolector: a cargo de Jorge Manuel Atz Muñoz y Juan José Rodas Mansilla.
-- Corrida oficial y reporte: pendientes.
+- Corrida oficial (48 corridas) y [reporte](docs/resultados.md): listos; falta el voto del equipo para la recomendacion.

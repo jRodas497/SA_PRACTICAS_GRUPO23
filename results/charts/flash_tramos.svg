@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="478" viewBox="0 0 960 478" role="img" aria-label="Venta flash: latencia p95 según los VUs activos">
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.t{font-size:16px;font-weight:600} .st{font-size:12px} .pt{font-size:13px;font-weight:600}
+.num{font-size:11px;font-variant-numeric:tabular-nums} .cat{font-size:12px} .nota{font-size:10.5px}
+.rej,.base,.lim{stroke-width:1} .bigote{stroke-width:1.5;fill:none} .anillo{stroke-width:4.5;fill:none}
+.linea{stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round} .guia{stroke-width:1}
+.hit{fill:transparent} .marca:hover .barra{opacity:.75} .marca:hover .punto{opacity:.75}
+text{fill:#191919} .sec{fill:#666666} .fondo{fill:#ffffff} .rej{stroke:#e7e7e7} .base{stroke:#c2c2c2} .lim{stroke:#666666} .bigote{stroke:#191919} .anillo{stroke:#ffffff} .guia{stroke:#666666} .s1{fill:#257de0} .o1{fill:#84b9f3} .o2{fill:#257de0} .o3{fill:#0f4a96} .c0{fill:#257de0} .c1{fill:#f47230} .c2{fill:#00b894} .c3{fill:#f2a600} .l0{stroke:#257de0} .l1{stroke:#f47230} .l2{stroke:#00b894} .l3{stroke:#f2a600}
+@media (prefers-color-scheme: dark){text{fill:#efefef} .sec{fill:#9c9c9c} .fondo{fill:#191919} .rej{stroke:#303030} .base{stroke:#474747} .lim{stroke:#9c9c9c} .bigote{stroke:#efefef} .anillo{stroke:#191919} .guia{stroke:#9c9c9c} .s1{fill:#338ced} .o1{fill:#1757ac} .o2{fill:#338ced} .o3{fill:#9dc8f7} .c0{fill:#338ced} .c1{fill:#e76624} .c2{fill:#00a888} .c3{fill:#d28e05} .l0{stroke:#338ced} .l1{stroke:#e76624} .l2{stroke:#00a888} .l3{stroke:#d28e05}}
+</style>
+<title>Venta flash: latencia p95 según los VUs activos</title>
+<rect class="fondo" width="960" height="478"/>
+<text class="t" x="24" y="32">Venta flash: latencia p95 según los VUs activos</text>
+<text class="st sec" x="24" y="52">p95 de las solicitudes hechas mientras había esa cantidad de VUs activos en la rampa; punto: mediana entre corridas. Mismo RPC y escenario en cada</text>
+<text class="st sec" x="24" y="68">panel; los dos paneles tienen escalas propias.</text>
+<line class="linea l0" x1="24" x2="36" y1="80" y2="80"/>
+<text class="st sec" x="40" y="84">Go</text>
+<line class="linea l1" x1="64" x2="76" y1="80" y2="80"/>
+<text class="st sec" x="80" y="84">Rust</text>
+<line class="linea l2" x1="118" x2="130" y1="80" y2="80"/>
+<text class="st sec" x="134" y="84">.NET</text>
+<line class="linea l3" x1="172" x2="184" y1="80" y2="80"/>
+<text class="st sec" x="188" y="84">Java</text>
+<g transform="translate(0,108)">
+<text class="pt" x="24" y="14">obtener · venta flash (k6)</text>
+<text class="num sec" x="24" y="34">p95, ms</text>
+<text class="num sec" x="66" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="72" x2="408" y1="158.7" y2="158.7"/>
+<text class="num sec" x="66" y="162.7" text-anchor="end">50</text>
+<line class="rej" x1="72" x2="408" y1="105.3" y2="105.3"/>
+<text class="num sec" x="66" y="109.3" text-anchor="end">100</text>
+<line class="rej" x1="72" x2="408" y1="52.0" y2="52.0"/>
+<text class="num sec" x="66" y="56.0" text-anchor="end">150</text>
+<text class="num sec" x="105.6" y="228" text-anchor="middle">1-100</text>
+<text class="num sec" x="172.8" y="228" text-anchor="middle">101-200</text>
+<text class="num sec" x="240.0" y="228" text-anchor="middle">201-300</text>
+<text class="num sec" x="307.2" y="228" text-anchor="middle">301-400</text>
+<text class="num sec" x="374.4" y="228" text-anchor="middle">401-500</text>
+<text class="nota sec" x="240.0" y="244" text-anchor="middle">VUs activos</text>
+<polyline class="linea l0" points="105.6,196.5 172.8,174.0 240.0,157.0 307.2,141.1 374.4,122.7"/>
+<g class="marca"><title>Go · 1-100 VUs: 14.5 ms (mediana de 3; por corrida: 15.7; 13.4; 14.5)</title>
+<circle class="hit" cx="105.6" cy="196.5" r="12"/><circle class="fondo" cx="105.6" cy="196.5" r="6"/><circle class="punto c0" cx="105.6" cy="196.5" r="4"/></g>
+<g class="marca"><title>Go · 101-200 VUs: 35.6 ms (mediana de 3; por corrida: 36.1; 35.6; 35.5)</title>
+<circle class="hit" cx="172.8" cy="174.0" r="12"/><circle class="fondo" cx="172.8" cy="174.0" r="6"/><circle class="punto c0" cx="172.8" cy="174.0" r="4"/></g>
+<g class="marca"><title>Go · 201-300 VUs: 51.6 ms (mediana de 3; por corrida: 57.6; 51.6; 51.5)</title>
+<circle class="hit" cx="240.0" cy="157.0" r="12"/><circle class="fondo" cx="240.0" cy="157.0" r="6"/><circle class="punto c0" cx="240.0" cy="157.0" r="4"/></g>
+<g class="marca"><title>Go · 301-400 VUs: 66.5 ms (mediana de 3; por corrida: 87.7; 66.5; 66.3)</title>
+<circle class="hit" cx="307.2" cy="141.1" r="12"/><circle class="fondo" cx="307.2" cy="141.1" r="6"/><circle class="punto c0" cx="307.2" cy="141.1" r="4"/></g>
+<g class="marca"><title>Go · 401-500 VUs: 83.7 ms (mediana de 3; por corrida: 90.2; 83.7; 77.5)</title>
+<circle class="hit" cx="374.4" cy="122.7" r="12"/><circle class="fondo" cx="374.4" cy="122.7" r="6"/><circle class="punto c0" cx="374.4" cy="122.7" r="4"/></g>
+<polyline class="linea l1" points="105.6,200.8 172.8,186.4 240.0,167.7 307.2,140.8 374.4,114.5"/>
+<g class="marca"><title>Rust · 1-100 VUs: 10.5 ms (mediana de 3; por corrida: 10.4; 10.5; 10.9)</title>
+<circle class="hit" cx="105.6" cy="200.8" r="12"/><circle class="fondo" cx="105.6" cy="200.8" r="6"/><circle class="punto c1" cx="105.6" cy="200.8" r="4"/></g>
+<g class="marca"><title>Rust · 101-200 VUs: 24.0 ms (mediana de 3; por corrida: 24.1; 23.8; 24.0)</title>
+<circle class="hit" cx="172.8" cy="186.4" r="12"/><circle class="fondo" cx="172.8" cy="186.4" r="6"/><circle class="punto c1" cx="172.8" cy="186.4" r="4"/></g>
+<g class="marca"><title>Rust · 201-300 VUs: 41.5 ms (mediana de 3; por corrida: 39.0; 41.5; 41.7)</title>
+<circle class="hit" cx="240.0" cy="167.7" r="12"/><circle class="fondo" cx="240.0" cy="167.7" r="6"/><circle class="punto c1" cx="240.0" cy="167.7" r="4"/></g>
+<g class="marca"><title>Rust · 301-400 VUs: 66.8 ms (mediana de 3; por corrida: 68.4; 66.8; 62.3)</title>
+<circle class="hit" cx="307.2" cy="140.8" r="12"/><circle class="fondo" cx="307.2" cy="140.8" r="6"/><circle class="punto c1" cx="307.2" cy="140.8" r="4"/></g>
+<g class="marca"><title>Rust · 401-500 VUs: 91.4 ms (mediana de 3; por corrida: 97.5; 91.4; 82.5)</title>
+<circle class="hit" cx="374.4" cy="114.5" r="12"/><circle class="fondo" cx="374.4" cy="114.5" r="6"/><circle class="punto c1" cx="374.4" cy="114.5" r="4"/></g>
+<polyline class="linea l2" points="105.6,197.4 172.8,175.3 240.0,154.5 307.2,144.0 374.4,125.3"/>
+<g class="marca"><title>.NET · 1-100 VUs: 13.7 ms (mediana de 3; por corrida: 13.7; 14.1; 13.7)</title>
+<circle class="hit" cx="105.6" cy="197.4" r="12"/><circle class="fondo" cx="105.6" cy="197.4" r="6"/><circle class="punto c2" cx="105.6" cy="197.4" r="4"/></g>
+<g class="marca"><title>.NET · 101-200 VUs: 34.4 ms (mediana de 3; por corrida: 34.4; 32.5; 34.6)</title>
+<circle class="hit" cx="172.8" cy="175.3" r="12"/><circle class="fondo" cx="172.8" cy="175.3" r="6"/><circle class="punto c2" cx="172.8" cy="175.3" r="4"/></g>
+<g class="marca"><title>.NET · 201-300 VUs: 53.9 ms (mediana de 3; por corrida: 56.2; 53.9; 53.8)</title>
+<circle class="hit" cx="240.0" cy="154.5" r="12"/><circle class="fondo" cx="240.0" cy="154.5" r="6"/><circle class="punto c2" cx="240.0" cy="154.5" r="4"/></g>
+<g class="marca"><title>.NET · 301-400 VUs: 63.8 ms (mediana de 3; por corrida: 63.5; 68.7; 63.8)</title>
+<circle class="hit" cx="307.2" cy="144.0" r="12"/><circle class="fondo" cx="307.2" cy="144.0" r="6"/><circle class="punto c2" cx="307.2" cy="144.0" r="4"/></g>
+<g class="marca"><title>.NET · 401-500 VUs: 81.2 ms (mediana de 3; por corrida: 86.2; 81.2; 78.5)</title>
+<circle class="hit" cx="374.4" cy="125.3" r="12"/><circle class="fondo" cx="374.4" cy="125.3" r="6"/><circle class="punto c2" cx="374.4" cy="125.3" r="4"/></g>
+<polyline class="linea l3" points="105.6,175.8 172.8,157.2 240.0,134.0 307.2,112.1 374.4,88.1"/>
+<g class="marca"><title>Java · 1-100 VUs: 33.9 ms (mediana de 3; por corrida: 34.0; 33.9; 33.6)</title>
+<circle class="hit" cx="105.6" cy="175.8" r="12"/><circle class="fondo" cx="105.6" cy="175.8" r="6"/><circle class="punto c3" cx="105.6" cy="175.8" r="4"/></g>
+<g class="marca"><title>Java · 101-200 VUs: 51.4 ms (mediana de 3; por corrida: 50.4; 51.5; 51.4)</title>
+<circle class="hit" cx="172.8" cy="157.2" r="12"/><circle class="fondo" cx="172.8" cy="157.2" r="6"/><circle class="punto c3" cx="172.8" cy="157.2" r="4"/></g>
+<g class="marca"><title>Java · 201-300 VUs: 73.2 ms (mediana de 3; por corrida: 76.6; 71.4; 73.2)</title>
+<circle class="hit" cx="240.0" cy="134.0" r="12"/><circle class="fondo" cx="240.0" cy="134.0" r="6"/><circle class="punto c3" cx="240.0" cy="134.0" r="4"/></g>
+<g class="marca"><title>Java · 301-400 VUs: 93.7 ms (mediana de 3; por corrida: 94.6; 91.8; 93.7)</title>
+<circle class="hit" cx="307.2" cy="112.1" r="12"/><circle class="fondo" cx="307.2" cy="112.1" r="6"/><circle class="punto c3" cx="307.2" cy="112.1" r="4"/></g>
+<g class="marca"><title>Java · 401-500 VUs: 116.1 ms (mediana de 3; por corrida: 110.1; 116.1; 116.2)</title>
+<circle class="hit" cx="374.4" cy="88.1" r="12"/><circle class="fondo" cx="374.4" cy="88.1" r="6"/><circle class="punto c3" cx="374.4" cy="88.1" r="4"/></g>
+<text class="cat" x="389.4" y="92.1">Java</text>
+<text class="cat" x="389.4" y="118.5">Rust</text>
+<line class="guia" x1="381.4" y1="122.7" x2="387.4" y2="127.5"/>
+<text class="cat" x="389.4" y="131.5">Go</text>
+<line class="guia" x1="381.4" y1="125.3" x2="387.4" y2="140.5"/>
+<text class="cat" x="389.4" y="144.5">.NET</text>
+<line class="base" x1="72" x2="408" y1="212" y2="212"/>
+<text class="pt" x="496" y="14">listar · venta flash (k6)</text>
+<text class="num sec" x="496" y="34">p95, ms</text>
+<text class="num sec" x="538" y="216.0" text-anchor="end">0</text>
+<line class="rej" x1="544" x2="880" y1="172.0" y2="172.0"/>
+<text class="num sec" x="538" y="176.0" text-anchor="end">50</text>
+<line class="rej" x1="544" x2="880" y1="132.0" y2="132.0"/>
+<text class="num sec" x="538" y="136.0" text-anchor="end">100</text>
+<line class="rej" x1="544" x2="880" y1="92.0" y2="92.0"/>
+<text class="num sec" x="538" y="96.0" text-anchor="end">150</text>
+<line class="rej" x1="544" x2="880" y1="52.0" y2="52.0"/>
+<text class="num sec" x="538" y="56.0" text-anchor="end">200</text>
+<text class="num sec" x="577.6" y="228" text-anchor="middle">1-100</text>
+<text class="num sec" x="644.8" y="228" text-anchor="middle">101-200</text>
+<text class="num sec" x="712.0" y="228" text-anchor="middle">201-300</text>
+<text class="num sec" x="779.2" y="228" text-anchor="middle">301-400</text>
+<text class="num sec" x="846.4" y="228" text-anchor="middle">401-500</text>
+<text class="nota sec" x="712.0" y="244" text-anchor="middle">VUs activos</text>
+<polyline class="linea l0" points="577.6,189.3 644.8,165.3 712.0,154.3 779.2,142.2 846.4,124.9"/>
+<g class="marca"><title>Go · 1-100 VUs: 28.3 ms (mediana de 3; por corrida: 26.8; 28.3; 30.9)</title>
+<circle class="hit" cx="577.6" cy="189.3" r="12"/><circle class="fondo" cx="577.6" cy="189.3" r="6"/><circle class="punto c0" cx="577.6" cy="189.3" r="4"/></g>
+<g class="marca"><title>Go · 101-200 VUs: 58.3 ms (mediana de 3; por corrida: 57.4; 58.3; 59.6)</title>
+<circle class="hit" cx="644.8" cy="165.3" r="12"/><circle class="fondo" cx="644.8" cy="165.3" r="6"/><circle class="punto c0" cx="644.8" cy="165.3" r="4"/></g>
+<g class="marca"><title>Go · 201-300 VUs: 72.2 ms (mediana de 3; por corrida: 72.2; 71.3; 81.1)</title>
+<circle class="hit" cx="712.0" cy="154.3" r="12"/><circle class="fondo" cx="712.0" cy="154.3" r="6"/><circle class="punto c0" cx="712.0" cy="154.3" r="4"/></g>
+<g class="marca"><title>Go · 301-400 VUs: 87.3 ms (mediana de 3; por corrida: 87.3; 85.4; 124.2)</title>
+<circle class="hit" cx="779.2" cy="142.2" r="12"/><circle class="fondo" cx="779.2" cy="142.2" r="6"/><circle class="punto c0" cx="779.2" cy="142.2" r="4"/></g>
+<g class="marca"><title>Go · 401-500 VUs: 108.9 ms (mediana de 3; por corrida: 100.2; 108.9; 156.5)</title>
+<circle class="hit" cx="846.4" cy="124.9" r="12"/><circle class="fondo" cx="846.4" cy="124.9" r="6"/><circle class="punto c0" cx="846.4" cy="124.9" r="4"/></g>
+<polyline class="linea l1" points="577.6,199.7 644.8,184.4 712.0,161.8 779.2,113.0 846.4,68.2"/>
+<g class="marca"><title>Rust · 1-100 VUs: 15.4 ms (mediana de 3; por corrida: 15.3; 15.7; 15.4)</title>
+<circle class="hit" cx="577.6" cy="199.7" r="12"/><circle class="fondo" cx="577.6" cy="199.7" r="6"/><circle class="punto c1" cx="577.6" cy="199.7" r="4"/></g>
+<g class="marca"><title>Rust · 101-200 VUs: 34.5 ms (mediana de 3; por corrida: 34.3; 36.4; 34.5)</title>
+<circle class="hit" cx="644.8" cy="184.4" r="12"/><circle class="fondo" cx="644.8" cy="184.4" r="6"/><circle class="punto c1" cx="644.8" cy="184.4" r="4"/></g>
+<g class="marca"><title>Rust · 201-300 VUs: 62.8 ms (mediana de 3; por corrida: 62.4; 63.4; 62.8)</title>
+<circle class="hit" cx="712.0" cy="161.8" r="12"/><circle class="fondo" cx="712.0" cy="161.8" r="6"/><circle class="punto c1" cx="712.0" cy="161.8" r="4"/></g>
+<g class="marca"><title>Rust · 301-400 VUs: 123.8 ms (mediana de 3; por corrida: 79.0; 125.9; 123.8)</title>
+<circle class="hit" cx="779.2" cy="113.0" r="12"/><circle class="fondo" cx="779.2" cy="113.0" r="6"/><circle class="punto c1" cx="779.2" cy="113.0" r="4"/></g>
+<g class="marca"><title>Rust · 401-500 VUs: 179.8 ms (mediana de 3; por corrida: 106.6; 179.8; 182.8)</title>
+<circle class="hit" cx="846.4" cy="68.2" r="12"/><circle class="fondo" cx="846.4" cy="68.2" r="6"/><circle class="punto c1" cx="846.4" cy="68.2" r="4"/></g>
+<polyline class="linea l2" points="577.6,192.7 644.8,172.8 712.0,157.1 779.2,146.1 846.4,130.9"/>
+<g class="marca"><title>.NET · 1-100 VUs: 24.1 ms (mediana de 3; por corrida: 20.5; 24.1; 25.5)</title>
+<circle class="hit" cx="577.6" cy="192.7" r="12"/><circle class="fondo" cx="577.6" cy="192.7" r="6"/><circle class="punto c2" cx="577.6" cy="192.7" r="4"/></g>
+<g class="marca"><title>.NET · 101-200 VUs: 49.0 ms (mediana de 3; por corrida: 54.0; 49.0; 48.8)</title>
+<circle class="hit" cx="644.8" cy="172.8" r="12"/><circle class="fondo" cx="644.8" cy="172.8" r="6"/><circle class="punto c2" cx="644.8" cy="172.8" r="4"/></g>
+<g class="marca"><title>.NET · 201-300 VUs: 68.6 ms (mediana de 3; por corrida: 68.6; 68.1; 69.1)</title>
+<circle class="hit" cx="712.0" cy="157.1" r="12"/><circle class="fondo" cx="712.0" cy="157.1" r="6"/><circle class="punto c2" cx="712.0" cy="157.1" r="4"/></g>
+<g class="marca"><title>.NET · 301-400 VUs: 82.4 ms (mediana de 3; por corrida: 82.4; 86.7; 81.6)</title>
+<circle class="hit" cx="779.2" cy="146.1" r="12"/><circle class="fondo" cx="779.2" cy="146.1" r="6"/><circle class="punto c2" cx="779.2" cy="146.1" r="4"/></g>
+<g class="marca"><title>.NET · 401-500 VUs: 101.4 ms (mediana de 3; por corrida: 99.3; 101.4; 101.4)</title>
+<circle class="hit" cx="846.4" cy="130.9" r="12"/><circle class="fondo" cx="846.4" cy="130.9" r="6"/><circle class="punto c2" cx="846.4" cy="130.9" r="4"/></g>
+<polyline class="linea l3" points="577.6,172.6 644.8,155.6 712.0,137.0 779.2,109.0 846.4,79.7"/>
+<g class="marca"><title>Java · 1-100 VUs: 49.2 ms (mediana de 3; por corrida: 49.2; 49.8; 48.0)</title>
+<circle class="hit" cx="577.6" cy="172.6" r="12"/><circle class="fondo" cx="577.6" cy="172.6" r="6"/><circle class="punto c3" cx="577.6" cy="172.6" r="4"/></g>
+<g class="marca"><title>Java · 101-200 VUs: 70.5 ms (mediana de 3; por corrida: 71.4; 70.5; 68.9)</title>
+<circle class="hit" cx="644.8" cy="155.6" r="12"/><circle class="fondo" cx="644.8" cy="155.6" r="6"/><circle class="punto c3" cx="644.8" cy="155.6" r="4"/></g>
+<g class="marca"><title>Java · 201-300 VUs: 93.8 ms (mediana de 3; por corrida: 94.8; 92.1; 93.8)</title>
+<circle class="hit" cx="712.0" cy="137.0" r="12"/><circle class="fondo" cx="712.0" cy="137.0" r="6"/><circle class="punto c3" cx="712.0" cy="137.0" r="4"/></g>
+<g class="marca"><title>Java · 301-400 VUs: 128.8 ms (mediana de 3; por corrida: 128.8; 131.3; 125.3)</title>
+<circle class="hit" cx="779.2" cy="109.0" r="12"/><circle class="fondo" cx="779.2" cy="109.0" r="6"/><circle class="punto c3" cx="779.2" cy="109.0" r="4"/></g>
+<g class="marca"><title>Java · 401-500 VUs: 165.4 ms (mediana de 3; por corrida: 173.4; 165.4; 161.5)</title>
+<circle class="hit" cx="846.4" cy="79.7" r="12"/><circle class="fondo" cx="846.4" cy="79.7" r="6"/><circle class="punto c3" cx="846.4" cy="79.7" r="4"/></g>
+<text class="cat" x="861.4" y="72.2">Rust</text>
+<line class="guia" x1="853.4" y1="79.7" x2="859.4" y2="81.2"/>
+<text class="cat" x="861.4" y="85.2">Java</text>
+<text class="cat" x="861.4" y="128.9">Go</text>
+<line class="guia" x1="853.4" y1="130.9" x2="859.4" y2="137.9"/>
+<text class="cat" x="861.4" y="141.9">.NET</text>
+<line class="base" x1="544" x2="880" y1="212" y2="212"/>
+</g>
+<text class="nota sec" x="24" y="384">Servicio: 1 vCPU y 512 MiB sin swap, arranque en frío en cada corrida. Carga constante: ghz, 100 solicitudes concurrentes en 10 conexiones, 60 s de medición tras</text>
+<text class="nota sec" x="24" y="398">30 s de calentamiento. Venta flash: k6, rampa de 0 a 500 VUs en 60 s tras 30 s de calentamiento. Generador de carga: 8 CPU, en la misma máquina.</text>
+<text class="nota sec" x="24" y="412">▲ gen. saturado (k/n): el generador usó ≥ 90 % de su límite de CPU en k de n corridas.</text>
+<text class="nota sec" x="24" y="426">Máquina: 11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz, 8 CPU, 3799 MB, kernel 6.18.58.1-microsoft-standard-WSL2, Docker 29.9.1. Fuente: results/processed</text>
+<text class="nota sec" x="24" y="440">(scripts/procesar.py) a partir de results/raw.</text>
+</svg>
