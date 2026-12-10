@@ -24,7 +24,7 @@ make pilot LANGS=dotnet      # humo, resultados en results/pilot (no oficiales)
 make benchmark               # bateria oficial (requiere los 4 servicios y k6)
 ```
 
-Contrato y reglas de equivalencia: [docs/contrato.md](docs/contrato.md). Metodologia, parametros, limites y como interpretar errores: [docs/metodologia.md](docs/metodologia.md). Dudas abiertas (Aspire AppHost, RPC a medir, rampa): [docs/adr/](docs/adr/).
+Contrato y reglas de equivalencia: [docs/contrato.md](docs/contrato.md). Metodologia, parametros, limites y como interpretar errores: [docs/metodologia.md](docs/metodologia.md). Dudas abiertas (RPC a medir, rampa): [docs/adr/](docs/adr/).
 
 ## Estado
 

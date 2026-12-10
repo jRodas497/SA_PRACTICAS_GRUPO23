@@ -303,7 +303,7 @@ Qué tan firme es:
 - **Corridas cortas y pocas.** 60 s de medición y 3 repeticiones por grupo: no muestran fugas de memoria, crecimiento del heap ni el comportamiento tras horas de uso.
 - **Configuración por defecto de cada runtime** (`GOMAXPROCS` 2, Tokio con 1 hilo, GC de cada plataforma), salvo lo listado en 2.3. Ajustarlos podría cambiar el orden.
 - **Sin TLS ni autenticación** en el camino medido: con TLS y JWT, cada solicitud cuesta más CPU.
-- **Fuera de alcance:** imagen nativa de GraalVM para Java (opcional) y AppHost de Aspire ([ADR 0002](adr/0002-aspire-apphost.md)).
+- **Fuera de alcance:** imagen nativa de GraalVM para Java (opcional) y AppHost de Aspire, que el auxiliar confirmó como no necesario ([ADR 0002](adr/0002-aspire-apphost.md)).
 
 **Pruebas futuras para decidir Inventario con más certeza:**
 

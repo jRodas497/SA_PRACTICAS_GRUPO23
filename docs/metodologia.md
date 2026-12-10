@@ -80,7 +80,7 @@ results/raw/<lenguaje>/<rpc>/<escenario>/run-<n>/
 
 ## 9. Pendientes visibles
 
-- Duda AppHost/ServiceDefaults de Aspire: `docs/adr/0002-aspire-apphost.md`. Otras dudas: `docs/adr/0003-dudas-abiertas.md`.
+- AppHost/ServiceDefaults de Aspire: no son necesarios, confirmado por el auxiliar (`docs/adr/0002-aspire-apphost.md`). Dudas abiertas: `docs/adr/0003-dudas-abiertas.md`.
 - Corrida oficial completa: ejecutada el 10/12/2026 (48 corridas validas, ver `docs/resultados.md`).
 - Recomendacion para Inventario cerrada (Go): `docs/adr/0004-lenguaje-inventario.md`.
 - Ensayos de troubleshooting (cambio de limites, latencia inyectada, health roto) no ejecutados; deben hacerse sin escribir en `results/raw` (usar `--mode pilot`).
