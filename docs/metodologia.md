@@ -32,7 +32,7 @@ Flujo de cada corrida (`scripts/benchmark.sh`): estado limpio -> `compose create
 
 ## 3. Limites de recursos
 
-`docker-compose.yml` fija `cpus: 1.0`, `mem_limit: 512m`, `memswap_limit: 512m` por servicio. El runner **aborta** la corrida si `docker inspect` no muestra `NanoCpus=1000000000` y `Memory=536870912`; ambos valores quedan en el manifiesto. El generador corre en la misma maquina con su propio limite (`LOADGEN_CPUS`, 4 por defecto; con 2 se observo saturacion en el piloto, ver 7).
+`docker-compose.yml` fija `cpus: 1.0`, `mem_limit: 512m`, `memswap_limit: 512m` por servicio. El runner **aborta** la corrida si `docker inspect` no muestra `NanoCpus=1000000000` y `Memory=536870912`; ambos valores quedan en el manifiesto. El generador corre en la misma maquina con su propio limite (`LOADGEN_CPUS`, 8 por defecto y en la corrida oficial; con 2 y con 4 se observo saturacion en los pilotos, ver 7).
 
 ## 4. Parametros de carga
 
@@ -67,13 +67,13 @@ results/raw/<lenguaje>/<rpc>/<escenario>/run-<n>/
 
 - `runs.csv` separa `total` de `ok`; la tasa de errores se calcula por estado RPC (`status_codes`).
 - En el piloto de .NET (10 s, **no oficial**) ghz reporto 0.1-0.4 % de `Unavailable ... use of closed network connection` y 1 `Canceled`: coincide con llamadas en vuelo al cerrar el generador al terminar la ventana (~ del orden de la concurrencia). Hay que verificarlo con los datos oficiales; si el numero de errores crece con la duracion, es error real del servicio.
-- `loadgen_saturated=True` (CPU del generador >= 90 % de su limite): la corrida mide al generador, no al servicio. Con `LOADGEN_CPUS=2` el piloto marco saturacion (generador ~190 % y .NET ~85 % de CPU); con 4 el servicio llega a ~97-100 % de su vCPU.
+- `loadgen_saturated=True` (CPU del generador >= 90 % de su limite): la corrida mide al generador, no al servicio. En los pilotos (no oficiales): con `LOADGEN_CPUS=2` el generador se saturo con .NET (generador ~190 % y servicio ~85 % de CPU). Con 4 alcanza para .NET y Java, pero no para Go ni Rust: 21 de 48 corridas saturadas, y el orden entre ambos sale invertido (Go 23 418 y Rust 22 417 RPS). Con 8 no se saturo ninguna de las repetidas (Rust 39 425 y Go 31 084 RPS), y con 10 casi no cambia. Por eso la corrida oficial usa 8. La maquina necesita al menos 8 CPU (Docker rechaza un limite mayor que los disponibles) y conviene que tenga 9 o mas, para que el servicio no comparta nucleo con el generador.
 - `FAILED` con "timeout esperando SERVING": ver `service.log` y `last_probe.txt`.
 
 ## 8. .NET: JIT, GC y runtime (aporte para el analisis)
 
 - JIT: el codigo IL se compila en tiempo de ejecucion; el arranque en frio es mas lento (piloto: ~1.8-2.2 s hasta `SERVING`) y las primeras solicitudes son mas lentas hasta que el JIT escalonado (tiered compilation + PGO dinamico) recompila las rutas calientes. Por eso el calentamiento de 30 s es relevante.
-- GC: Workstation GC no concurrente por defecto en contenedor; con 1 vCPU el heap es chico (piloto: ~21 MiB en reposo, ~36 MiB bajo carga). `DOTNET_gcServer=0` se fija explicito. Las pausas de GC aparecen en las colas de latencia (p99).
+- GC: Workstation GC (`DOTNET_gcServer=0`) con recoleccion concurrente en segundo plano, que es el valor por defecto; con 1 vCPU el heap es chico (piloto: ~21 MiB en reposo, ~36 MiB bajo carga). Las pausas de GC aparecen en las colas de latencia (p99).
 - Runtime: imagen "chiseled" (sin shell ni gestor de paquetes, usuario no root 1654); ~161 MB incluyendo el runtime ASP.NET. Kestrel con HTTP/2 y Grpc.AspNetCore asignan por solicitud mensajes protobuf; no se usan caches de respuesta.
 - Estas observaciones del piloto son orientativas; las cifras del reporte salen solo de `results/raw`.
 

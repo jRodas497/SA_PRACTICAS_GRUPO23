@@ -34,7 +34,7 @@ Los detalles operativos están en [metodologia.md](metodologia.md). Las definici
 
 - Una sola máquina con Docker Compose. **Pendiente:** CPU, núcleos, RAM, kernel y versión de Docker, copiados de `results/processed/condiciones.json`, y confirmar que los demás contenedores estaban detenidos.
 - **Límites del servicio:** `cpus: 1.0`, `mem_limit: 512m` y `memswap_limit: 512m`, sin swap. El orquestador aborta la corrida si `docker inspect` no muestra esos valores, y los guarda en `manifest.json`.
-- **Un servicio a la vez.** El generador corre en otro contenedor de la misma máquina y red, con su propio límite de CPU (`LOADGEN_CPUS`; valor oficial **pendiente**, ver 2.6).
+- **Un servicio a la vez.** El generador corre en otro contenedor de la misma máquina y red, con su propio límite de CPU (`LOADGEN_CPUS=8`, ver 2.6).
 
 ### 2.3 Versiones
 
@@ -101,7 +101,7 @@ Cada valor reportado es la **mediana de las 3 corridas válidas, con mínimo y m
 
 **Validez:**
 
-- **Generador saturado.** Una corrida se marca si el generador supera el 90 % de su límite de CPU, porque entonces mide al generador. En el piloto (no oficial, 10 s de medición) pasó con 4 CPU en 21 de 48 corridas, todas de Go y Rust. Con 8 CPU no pasó en ninguna de 8 corridas de Go y Rust, y Rust en carga constante subió de ~22 400 a ~39 400 RPS. Se reproduce con `LOADGEN_CPUS=4 make pilot` y `LOADGEN_CPUS=8 make pilot`. **Pendiente:** valor usado en la corrida oficial.
+- **Generador saturado.** Una corrida se marca si el generador supera el 90 % de su límite de CPU, porque entonces mide al generador. En el piloto (no oficial, 10 s de medición) pasó con 4 CPU en 21 de 48 corridas, todas de Go y Rust. Con 8 CPU no pasó en ninguna de 8 corridas de Go y Rust, y Rust en carga constante subió de ~22 400 a ~39 400 RPS. Se reproduce con `LOADGEN_CPUS=4 make pilot` y `LOADGEN_CPUS=8 make pilot`. La corrida oficial usa `LOADGEN_CPUS=8`.
 - **Servicio al límite.** Se marca la corrida si la CPU media del servicio llega a ≥ 90 % de 1 vCPU, o si su memoria máxima llega a ≥ 90 % de 512 MiB.
 - **Errores de fin de ventana de ghz.** Al vencer `-z`, ghz corta las llamadas en vuelo (como mucho, la concurrencia). Se cuentan aparte y no se restan.
 
@@ -109,7 +109,7 @@ Cada valor reportado es la **mediana de las 3 corridas válidas, con mínimo y m
 
 ```bash
 make build
-LOADGEN_CPUS=<valor oficial> make benchmark   # results/raw + results/processed (summarize.py)
+LOADGEN_CPUS=8 make benchmark                 # results/raw + results/processed (summarize.py)
 python3 scripts/procesar.py                   # results/processed: corridas, agregado, tramos, tablas.md
 python3 scripts/graficas.py                   # results/charts: 9 SVG
 ```

@@ -39,7 +39,7 @@ RPC=obtener TARGET=localhost:50051 PROTO_DIR=proto PAYLOAD=benchmarks/ghz/payloa
 | `TIMEOUT_S` | `5` | Deadline de cada llamada y de la conexión (igual que ghz `-t 5s`) |
 | `PAUSA_MS` | `0` | Pausa entre llamadas de un VU (0 = modelo cerrado sin pausa, como ghz) |
 | `VALIDAR_CADA` | `1000` | Además de la primera llamada de cada VU, valida el contenido de 1 de cada N |
-| `LOADGEN_CPUS` | `4` | Límite de CPU del contenedor de k6, el mismo que usa ghz |
+| `LOADGEN_CPUS` | `8` | Límite de CPU del contenedor de k6, el mismo que usa ghz |
 | `PAYLOADS_DIR` | `benchmarks/ghz/payloads` | Los mismos payloads que ghz (`obtener.json`, `listar.json`) |
 | `CRUDO` | `filtrado` | `filtrado`, `completo` (todas las métricas por solicitud) o `no` |
 | `K6_IMAGE` | `grafana/k6:2.4.0@sha256:d41b…` | Imagen de k6 |
@@ -96,7 +96,7 @@ contenedores activos. **No son resultados oficiales.**
   servicio dio 7 127 rps y p99 de 119 ms; con muestreo, 8 090 rps y 90 ms: el generador estaba
   frenando la medición. El código gRPC se revisa en todas las llamadas.
 - **Generador limitado y medido.** k6 corre en el contenedor `ticketera-k6` con
-  `--cpus LOADGEN_CPUS` (4, como ghz) y se muestrea con `docker stats`; `saturado` es verdadero si
+  `--cpus LOADGEN_CPUS` (8 por defecto, como ghz) y se muestrea con `docker stats`; `saturado` es verdadero si
   la media del quinto de muestras más alto llega al 90 % del límite. Rampa completa de obtener
   (500 VUs, 60 s, Java en frío más 30 s de calentamiento): con 4 CPU k6 llegó a 321 % (80 % del
   límite) y Java a 99 %, 16 677 rps; sin límite (12 CPU) k6 usó 428 % y Java seguía en 99 %, con
