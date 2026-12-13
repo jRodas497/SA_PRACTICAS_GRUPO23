@@ -1,0 +1,9 @@
+{
+  "ordenId": "32b724c4-6d8c-34c2-9956-92d58b8418ff",
+  "eventoId": "EVT-ESTADIO-0001",
+  "asiento": "NORTE-F05-12",
+  "monto": 35000,
+  "moneda": "GTQ",
+  "idempotencyKey": "idem-fixture-0001",
+  "fecha": "2026-12-13T18:00:00.000Z"
+}
