@@ -1,0 +1,214 @@
+# Configuración común de la Práctica 3
+
+Nombres, puertos, imágenes y variables que usan los manifiestos, los servicios y los scripts del flujo de eventos de órdenes sobre Kafka (Strimzi), Apicurio Registry y Redis.
+
+## Índice
+
+1. [Introducción](#1-introducción)
+2. [Clúster y contexto](#2-clúster-y-contexto)
+3. [Recursos y nombres](#3-recursos-y-nombres)
+4. [Variables de entorno](#4-variables-de-entorno)
+5. [Acceso desde la máquina](#5-acceso-desde-la-máquina)
+6. [Versiones](#6-versiones)
+7. [Schema Registry: API y formato de los mensajes](#7-schema-registry-api-y-formato-de-los-mensajes)
+8. [Crear y verificar el clúster](#8-crear-y-verificar-el-clúster)
+9. [Conclusiones](#9-conclusiones)
+
+## 1. Introducción
+
+El sistema publica un evento `OrdenCreada` en Kafka cuando llega una llamada gRPC `CrearOrden`, y un consumidor de pagos lo procesa una sola vez usando Redis. Todo corre en un clúster local de kind, dentro de un único namespace, y Kafka se instala solo con el operador Strimzi.
+
+Este documento es la referencia de nombres. Los manifiestos, los servicios y los scripts usan exactamente lo que aparece aquí, para que ninguno tenga que adivinar una dirección, un puerto o el nombre de una variable.
+
+## 2. Clúster y contexto
+
+| Elemento | Valor |
+|---|---|
+| Clúster de kind | `ticketera-p3` |
+| Contexto de kubectl | `kind-ticketera-p3` |
+| Contenedor del nodo | `ticketera-p3-control-plane` |
+| Namespace de la práctica | `ticketera-p3` |
+| Configuración del clúster | `infra/kind.yaml` |
+
+Reglas de uso:
+
+- Todo comando de `kubectl` lleva `--context kind-ticketera-p3` y `-n ticketera-p3`, para no depender del contexto actual.
+- Los scripts reciben `KUBE_CONTEXT` y `NAMESPACE` (por defecto `ticketera-p3`) como variables. Si `KUBE_CONTEXT` no está definida, `scripts/publish-duplicates.sh` usa el contexto actual y solo acepta contextos `kind-*`. Por eso conviene exportarla antes de correrlo:
+
+```bash
+export KUBE_CONTEXT=kind-ticketera-p3
+```
+
+- kind agrega el contexto nuevo al kubeconfig activo y lo deja como contexto actual. Para no tocar los contextos de otros clústeres se usa un kubeconfig aparte, solo en la terminal donde se trabaja con esta práctica:
+
+```bash
+export KUBECONFIG="$HOME/.kube/ticketera-p3.yaml"
+```
+
+## 3. Recursos y nombres
+
+Todo vive en el namespace `ticketera-p3`.
+
+| Recurso | Tipo | Nombre | Puerto | Dirección dentro del clúster |
+|---|---|---|---|---|
+| Clúster de Kafka | `Kafka` | `ticketera` | 9092 | `ticketera-kafka-bootstrap:9092` |
+| Nodos de Kafka | `KafkaNodePool` | `mixto` (controller y broker, 1 réplica) | | |
+| Tópico de órdenes | `KafkaTopic` | `ordenes.creadas` (3 particiones) | | |
+| Tópico de pagos | `KafkaTopic` | `pagos.procesados` (3 particiones) | | |
+| Tópico de errores | `KafkaTopic` | `ordenes.dlq` (1 partición) | | |
+| Schema Registry | Service | `apicurio-registry` | 8080 | `apicurio-registry:8080` |
+| Redis | Service | `redis` | 6379 | `redis:6379` |
+| Productor de órdenes | Service y Deployment | `productor-ordenes` | 50051 (gRPC) | `productor-ordenes:50051` |
+| Consumidor de pagos | Deployment | `consumidor-pagos` | 8081 (salud, HTTP) | |
+
+Los tópicos tienen factor de replicación 1 porque hay un solo broker. Un solo broker no da alta disponibilidad ni garantiza no perder datos si el nodo se pierde.
+
+Volúmenes:
+
+| Volumen | Nombre del PVC | Montaje | Uso |
+|---|---|---|---|
+| Datos de Redis | `redis-data` | `/data` | Persistencia de Redis |
+| Registro de cobros | `pagos-ledger` | `/data` | Archivo `ledger.db` del consumidor |
+
+El consumidor corre con una sola réplica y con estrategia `Recreate`. El registro de cobros es un archivo en un volumen de un solo escritor, así que nunca debe haber dos pods del consumidor a la vez.
+
+Imágenes de las aplicaciones. Todas llevan una etiqueta explícita distinta de `latest` y se cargan al clúster con kind (sección 8), por eso los Deployments usan `imagePullPolicy: IfNotPresent`.
+
+| Imagen | Contenido |
+|---|---|
+| `ticketera/productor-ordenes:dev` | Productor de órdenes (gRPC `CrearOrden`). La misma imagen sirve para la herramienta de duplicados, que usa otra clase principal |
+| `ticketera/consumidor-pagos:dev` | Consumidor de pagos |
+
+El script `scripts/publish-duplicates.sh` crea un Job con nombre `publicar-duplicados-<fecha-hora>` que usa la imagen del productor. Por defecto, la herramienta publica el mismo evento 100 veces.
+
+Etiquetas de los recursos de las aplicaciones:
+
+- `app.kubernetes.io/name`: el nombre del recurso (por ejemplo `consumidor-pagos`).
+- `app.kubernetes.io/part-of`: `ticketera-p3`.
+
+Con eso un pod se selecciona así: `-l app.kubernetes.io/name=consumidor-pagos`.
+
+## 4. Variables de entorno
+
+Variables que reciben las aplicaciones:
+
+| Variable | Valor | La usan |
+|---|---|---|
+| `KAFKA_BOOTSTRAP_SERVERS` | `ticketera-kafka-bootstrap:9092` | Productor, consumidor, herramienta de duplicados |
+| `SCHEMA_REGISTRY_URL` | `http://apicurio-registry:8080/apis/ccompat/v7` | Productor, consumidor, herramienta de duplicados |
+| `REDIS_ADDR` | `redis:6379` | Consumidor |
+| `PAYMENT_LEDGER_PATH` | `/data/ledger.db` | Consumidor |
+| `KAFKA_GROUP_ID` | `pagos` | Consumidor |
+| `TOPICO_ORDENES_CREADAS` | `ordenes.creadas` | Productor, consumidor, herramienta de duplicados |
+| `TOPICO_PAGOS_PROCESADOS` | `pagos.procesados` | Consumidor |
+| `TOPICO_ORDENES_DLQ` | `ordenes.dlq` | Consumidor |
+| `GRPC_PORT` | `50051` | Productor |
+| `ORDEN_ESQUEMA_VERSION` | `1` por defecto; `2` escribe `OrdenCreada` v2 | Productor, herramienta de duplicados |
+| `ESPERA_CONFIRMACION` | `10s` por defecto; espera máxima de la confirmación de Kafka | Productor, herramienta de duplicados |
+| `HEALTH_PORT` | `8081` | Consumidor |
+
+Variables de los scripts, con los valores por defecto de `scripts/publish-duplicates.sh`:
+
+| Variable | Valor por defecto |
+|---|---|
+| `KUBE_CONTEXT` | El contexto actual de kubectl; solo se aceptan contextos `kind-*` |
+| `NAMESPACE` | `ticketera-p3` |
+| `IMAGEN_PRODUCTOR` | `ticketera/productor-ordenes:dev` |
+| `LIMITE_SEGUNDOS` | `300` (tiempo máximo del Job) |
+
+El script también acepta `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `TOPICO_ORDENES_CREADAS` y `ORDEN_ESQUEMA_VERSION`, con los valores de la primera tabla, y los pasa al Job. No pasa `ESPERA_CONFIRMACION`, así que dentro del Job vale `10s`.
+
+Ninguna variable lleva secretos. Redis no usa contraseña y solo se alcanza desde dentro del clúster o por `port-forward`.
+
+## 5. Acceso desde la máquina
+
+Los servicios no se publican en puertos del equipo. Para probarlos desde la terminal se usa `port-forward`, con puertos locales poco comunes:
+
+| Servicio | Puerto local | Comando |
+|---|---|---|
+| Productor (gRPC) | 25051 | `kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/productor-ordenes 25051:50051` |
+| Schema Registry | 28080 | `kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/apicurio-registry 28080:8080` |
+| Redis | 26379 | `kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/redis 26379:6379` |
+
+Cada comando se queda corriendo en su terminal. Estos servicios existen cuando termina la instalación completa.
+
+## 6. Versiones
+
+Ninguna imagen usa `latest`. Las versiones marcadas como candidatas se confirman al desplegar cada componente y esta tabla se actualiza con lo que realmente quedó corriendo.
+
+| Componente | Versión | Estado | Dónde se fija |
+|---|---|---|---|
+| kind | v0.33.0 | Fijada | Herramienta local |
+| Imagen del nodo | `kindest/node:v1.36.4` con digest | Fijada | `infra/kind.yaml` |
+| kubectl | Dentro de una versión menor de la del clúster (1.36) | Fijada | Herramienta local |
+| Strimzi | 1.3.1 | Fijada | Manifiestos de instalación del operador |
+| Kafka | 4.3.2 | Candidata | Recurso `Kafka` |
+| Apicurio Registry | 3.3.6 | Candidata | Deployment del registry |
+| Redis | `redis:8.12.2-alpine` | Candidata | Deployment de Redis |
+
+Strimzi 1.3.1 está probado con Kubernetes 1.32 a 1.37 y soporta las versiones de Kafka 4.2.x y 4.3.x. Por eso el nodo de Kubernetes es el 1.36.4, que queda dentro del rango probado y no en su borde, en lugar del 1.37.0, la imagen por defecto y la más nueva de kind v0.33.0.
+
+## 7. Schema Registry: API y formato de los mensajes
+
+Apicurio Registry expone dos APIs:
+
+| API | Ruta |
+|---|---|
+| API propia, versión 3 | `/apis/registry/v3` |
+| Compatible con Confluent, versión 7 | `/apis/ccompat/v7` |
+
+Las aplicaciones usan la API compatible con Confluent (`SCHEMA_REGISTRY_URL`), así que los mensajes llevan el formato de Confluent:
+
+| Bytes | Contenido |
+|---|---|
+| 0 | Byte mágico, siempre `0` |
+| 1 a 4 | ID del esquema, entero de 4 bytes en big-endian |
+| 5 en adelante | Evento en Avro binario |
+
+Reglas:
+
+- El nombre de cada subject es el del tópico con el sufijo `-value`: `ordenes.creadas-value`, `pagos.procesados-value` y `ordenes.dlq-value`.
+- Los esquemas se registran en el grupo `default`. La API compatible con Confluent no ve los artefactos que están en otro grupo.
+- La regla de compatibilidad `BACKWARD` se configura de forma global, así cubre los tres subjects.
+- Los archivos `.avsc` de la carpeta `schemas/` son la única fuente de los esquemas.
+
+## 8. Crear y verificar el clúster
+
+Desde la carpeta `practica3/`:
+
+```bash
+export KUBECONFIG="$HOME/.kube/ticketera-p3.yaml"
+kind create cluster --config infra/kind.yaml --wait 120s
+kubectl --context kind-ticketera-p3 get nodes -o wide
+kubectl --context kind-ticketera-p3 wait --for=condition=Ready node --all --timeout=120s
+kubectl --context kind-ticketera-p3 -n kube-system get pods
+kubectl --context kind-ticketera-p3 get storageclass
+```
+
+Resultado esperado: el nodo `ticketera-p3-control-plane` en `Ready`, los pods de `kube-system` en `Running` y una StorageClass marcada como `(default)`.
+
+Con el almacén de imágenes de containerd de Docker, `kind load docker-image` puede fallar con `ctr: content digest sha256:... not found`, porque la imagen es multiplataforma y Docker solo guarda los datos de la plataforma local. Guardar solo `linux/amd64` y cargar el archivo evita el error. En una máquina arm64 se usa `linux/arm64`.
+
+Para cargar una imagen y comprobar que quedó dentro del nodo:
+
+```bash
+IMAGEN=ticketera/consumidor-pagos:dev
+docker save --platform linux/amd64 "$IMAGEN" -o /tmp/imagen.tar
+kind load image-archive /tmp/imagen.tar --name ticketera-p3
+rm /tmp/imagen.tar
+docker exec ticketera-p3-control-plane crictl images
+```
+
+`crictl images` muestra la imagen como `docker.io/<nombre>` con su etiqueta. Ese es el nombre que usan los Deployments con `imagePullPolicy: IfNotPresent`; en los manifiestos puede escribirse sin el prefijo `docker.io/`.
+
+Para borrar el clúster y empezar de cero:
+
+```bash
+kind delete cluster --name ticketera-p3
+```
+
+Borrar el clúster elimina también los volúmenes: kind guarda los PVC dentro del contenedor del nodo.
+
+## 9. Conclusiones
+
+Con un clúster de kind de un solo nodo, un namespace único y nombres fijos para recursos, imágenes y variables, cada pieza del sistema puede escribirse y probarse por separado sin acordar direcciones a mano. La instalación completa vuelve a crear todo desde cero con los mismos nombres. Lo que todavía no se ha comprobado contra recursos reales (versiones candidatas, API del registry) se confirma al desplegar cada componente.
