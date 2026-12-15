@@ -1,7 +1,10 @@
 // Package salud expone el estado del consumidor por HTTP en HEALTH_PORT (8081):
 //
-//   - GET /salud/vivo   200 mientras el proceso responde (livenessProbe).
-//   - GET /salud/listo  200 cuando terminó de arrancar; 503 antes (readinessProbe y startupProbe).
+//   - GET /healthz      200 cuando terminó de arrancar; 503 antes. Es la ruta de las tres sondas del
+//     Deployment (startupProbe, readinessProbe y livenessProbe), según docs/config-p3.md. La livenessProbe
+//     no corre hasta que pasa la startupProbe, y una vez listo el consumidor no vuelve a 503.
+//   - GET /salud/vivo   200 mientras el proceso responde.
+//   - GET /salud/listo  igual que /healthz.
 //   - GET /estado       JSON con contadores, particiones asignadas, último error y failpoint.
 //   - GET /cobros...    consultas de solo lectura del registro de cobros (ver ConsultasCobros).
 package salud
@@ -36,13 +39,15 @@ func Nuevo(puerto int, estado func() any) *Servidor {
 	mux.HandleFunc("GET /salud/vivo", func(w http.ResponseWriter, _ *http.Request) {
 		responder(w, http.StatusOK, map[string]string{"estado": "vivo"})
 	})
-	mux.HandleFunc("GET /salud/listo", func(w http.ResponseWriter, _ *http.Request) {
+	listo := func(w http.ResponseWriter, _ *http.Request) {
 		if s.listo.Load() {
 			responder(w, http.StatusOK, map[string]string{"estado": "listo"})
 			return
 		}
 		responder(w, http.StatusServiceUnavailable, map[string]string{"estado": "iniciando"})
-	})
+	}
+	mux.HandleFunc("GET /healthz", listo)
+	mux.HandleFunc("GET /salud/listo", listo)
 	mux.HandleFunc("GET /estado", func(w http.ResponseWriter, _ *http.Request) {
 		responder(w, http.StatusOK, estado())
 	})
@@ -144,7 +149,7 @@ func responderConError(w http.ResponseWriter, v any, err error) {
 // Handler devuelve el enrutador, para las pruebas
 func (s *Servidor) Handler() http.Handler { return s.srv.Handler }
 
-// MarcarListo hace que /salud/listo responda 200
+// MarcarListo hace que /healthz y /salud/listo respondan 200
 func (s *Servidor) MarcarListo() { s.listo.Store(true) }
 
 // Iniciar abre el puerto y atiende en segundo plano

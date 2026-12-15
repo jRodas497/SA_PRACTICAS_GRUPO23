@@ -13,9 +13,9 @@ carpeta de `evidence/` que lo respalda. Estados: **Pendiente** (no se ha ejecuta
 | L1 | Formato y sintaxis de todo el código Go | `gofmt -l consumer/` | Cumple (2026-12-14) | Sin archivos pendientes de formato; todos los `.go` se analizan sin errores de sintaxis. No verifica tipos |
 | L2 | Sintaxis de los scripts nuevos | `bash -n scripts/test-duplicates.sh scripts/test-dlq.sh scripts/lib/pagos.sh` | Cumple (2026-12-14) | Sin errores. No los ejecuta |
 | L3 | `ordenId` del consumidor = `ordenId` del productor | Cálculo manual con `md5sum` de `"orden:idem-fixture-0001"` y `-0002`, con versión 3 y variante IETF | Cumple (cálculo manual, sin ejecutar código Go) | Coincide con los fixtures: `32b724c4-6d8c-34c2-9956-92d58b8418ff` y `9653e098-6060-32fc-ba6d-9e06276ecedc`. La prueba `TestOrdenIDParaCoincideConLosFixturesDelProductor` lo repite |
-| L4 | Compilación y análisis estático | `cd consumer && go vet ./...` | **Pendiente** | No se pudo completar en la máquina de desarrollo: la compilación de las dependencias se quedó sin memoria dos veces (3,7 GB de RAM compartidos con otros servicios). Hay que correrlo en una máquina con ~1,5 GB libres o en CI |
-| L5 | Pruebas unitarias | `cd consumer && go test ./...` | **Pendiente** | Escritas, no ejecutadas. Cubren configuración, eventos, codec con los fixtures de `schemas/`, cliente del Registry, registro de cobros, pasarela, salud, herramienta `cobros` y los escenarios del procesador (L6) |
-| L6 | Escenarios de caída y duplicados (unitarios) | `go test ./internal/procesador -run 'Caida\|Duplicados\|Fallas\|Redis\|Conflicto' -v` | **Pendiente** | Ver la lista de escenarios en la sección 3 |
+| L4 | Compilación y análisis estático | `cd consumer && go vet ./...` en `golang:1.27.5-trixie` (contenedor con 1800 MB, `GOFLAGS=-p=1`) | Cumple (2026-12-14, commit `95507cc`) | `=== VET_OK ===`: sin advertencias |
+| L5 | Pruebas unitarias | `cd consumer && go test -count=1 ./...` en el mismo contenedor | Cumple (2026-12-14, commit `95507cc`) | `ok` en los 10 paquetes con pruebas: `cmd/cobros`, `codec`, `config`, `eventos`, `idempotencia`, `ledger` (2,8 s), `pasarela`, `procesador` (0,25 s), `registro` y `salud`. `cmd/consumidor` e `internal/consumidor` no tienen pruebas unitarias (se prueban en el clúster) |
+| L6 | Escenarios de caída y duplicados (unitarios) | Incluidos en L5 (`internal/procesador`) | Cumple (2026-12-14, commit `95507cc`) | Pasan todos los escenarios de la sección 3 |
 | L7 | Imagen del consumidor | `docker build -f consumer/Dockerfile -t ticketera/consumidor-pagos:dev .` (desde `practica3/`) | **Pendiente** | No construida, por la misma limitación de memoria que L4 |
 
 ## 2. Pruebas en el clúster (kind, namespace `ticketera-p3`)
@@ -43,7 +43,7 @@ y el valor y TTL en Redis. `resumen.txt` tiene una línea `[OK]` o `[FALLA]` por
 Para anotar un resultado: copiar las líneas de `resumen.txt` en la fila, con fecha, commit (`contexto.txt`)
 y la ruta de la carpeta.
 
-## 3. Escenarios cubiertos por las pruebas unitarias (pendientes de ejecutar)
+## 3. Escenarios cubiertos por las pruebas unitarias
 
 `consumer/internal/procesador/procesador_test.go`, con el codec y el registro de cobros reales y Redis,
 Kafka y el Registry simulados:

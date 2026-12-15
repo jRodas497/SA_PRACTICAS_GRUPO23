@@ -37,7 +37,7 @@ Resumen de garantías:
 | `internal/pasarela` | Pasarela simulada (aprobado, rechazado, fallas programadas) |
 | `internal/procesador` | Decide qué hacer con cada mensaje: reservar, cobrar, publicar, DLQ, commit |
 | `internal/consumidor` | Bucle de Kafka con franz-go: poll, procesamiento secuencial por partición, commit manual |
-| `internal/salud` | `/salud/vivo`, `/salud/listo`, `/estado` y consultas `/cobros` |
+| `internal/salud` | `/healthz` (sondas), `/salud/vivo`, `/salud/listo`, `/estado` y consultas `/cobros` |
 
 ## Construir y probar
 
@@ -92,7 +92,7 @@ Propias del consumidor:
 
 Ninguna variable lleva secretos. Códigos de salida: 0 al detenerse con SIGTERM o SIGINT, 1 si algo falla,
 2 si la configuración no es válida. Mientras el Registry, Redis o el registro de cobros no están disponibles
-al arrancar, el consumidor reintenta y `/salud/listo` responde 503.
+al arrancar, el consumidor reintenta y `/healthz` responde 503.
 
 ## Pasarela simulada
 
@@ -125,8 +125,9 @@ deben usarse en el namespace de laboratorio.
 
 | Ruta | Respuesta |
 |---|---|
-| `GET /salud/vivo` | 200 mientras el proceso responde (livenessProbe) |
-| `GET /salud/listo` | 200 cuando terminó de arrancar, 503 antes (startupProbe y readinessProbe) |
+| `GET /healthz` | 200 cuando terminó de arrancar, 503 antes. Ruta de las tres sondas del Deployment |
+| `GET /salud/listo` | Igual que `/healthz` |
+| `GET /salud/vivo` | 200 mientras el proceso responde |
 | `GET /estado` | Contadores, particiones asignadas, último error y failpoint |
 | `GET /cobros/resumen` | Totales del registro de cobros |
 | `GET /cobros/orden?clave=K` u `?ordenId=O` | Cobro, fallas, failpoints y número de cobros de la orden |
@@ -146,87 +147,20 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/consumidor-pagos
 Con `--ledger /data/ledger.db` abre el archivo en modo lectura; sirve solo con el consumidor detenido.
 Salida JSON; códigos 0 (respondió), 1 (no pudo consultar), 2 (uso inválido).
 
-## Contrato de despliegue
+## Despliegue
 
-El manifiesto `infra/apps/` del consumidor lo escribe la infraestructura (I1). El consumidor necesita:
+El consumidor se despliega con [`infra/apps/consumidor-pagos.yaml`](../infra/apps/consumidor-pagos.yaml),
+que aplica [`infra/install.sh`](../infra/install.sh) junto con el resto de la práctica. Lo que el consumidor
+necesita de ese manifiesto y de la instalación:
 
-- Una sola réplica y estrategia `Recreate`: el registro de cobros admite un solo escritor. Si por error
-  arrancan dos pods, el segundo espera en el arranque (bloqueo del archivo) y no procesa.
-- El PVC `pagos-ledger` montado en `/data`, escribible por el uid/gid 65532 (`fsGroup: 65532`).
-  Se sugiere `ReadWriteOncePod` si la StorageClass lo admite.
-- Probes HTTP en el puerto 8081. El arranque espera al Registry y a Redis, así que la startupProbe necesita
-  margen.
-- Que la instalación registre `PagoProcesado` en `pagos.procesados-value` y `OrdenDLQ` en
-  `ordenes.dlq-value`: el consumidor solo busca sus ids, no registra esquemas.
+| Necesita | Cómo se cumple |
+|---|---|
+| Un solo escritor del registro de cobros | `replicas: 1` y estrategia `Recreate`: el pod anterior termina antes de crear el nuevo. Si por error arrancan dos, el segundo espera en el arranque (bloqueo del archivo) y no procesa |
+| Volumen persistente escribible en `/data` | PVC `pagos-ledger` (`ReadWriteOnce`, 1 Gi, [`infra/apps/pagos-ledger-pvc.yaml`](../infra/apps/pagos-ledger-pvc.yaml)); el pod corre como uid 10001 con `fsGroup: 10001` |
+| Configuración por entorno | ConfigMap `configuracion-aplicaciones` ([`infra/apps/configuracion.yaml`](../infra/apps/configuracion.yaml)) con las variables comunes; las propias del consumidor usan sus valores por defecto y `ESQUEMAS_DIR` viene de la imagen |
+| Sondas | `GET /healthz` en el puerto 8081 para `startupProbe` (hasta 3 minutos: el arranque espera al Registry y a Redis), `readinessProbe` y `livenessProbe` ([`docs/config-p3.md`](../docs/config-p3.md), sección 3) |
+| Esquemas de salida registrados | `install.sh` registra `OrdenCreada` v1, `PagoProcesado` y `OrdenDLQ` en `ordenes.creadas-value`, `pagos.procesados-value` y `ordenes.dlq-value`, y exige BACKWARD. El consumidor solo busca sus ids, no registra esquemas |
+| Imagen `ticketera/consumidor-pagos:dev` en el nodo | `install.sh` la construye con `consumer/Dockerfile` si no existe y la carga en kind |
 
-Manifiesto sugerido:
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: consumidor-pagos
-  labels:
-    app.kubernetes.io/name: consumidor-pagos
-    app.kubernetes.io/part-of: ticketera-p3
-spec:
-  replicas: 1
-  strategy:
-    type: Recreate
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: consumidor-pagos
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: consumidor-pagos
-        app.kubernetes.io/part-of: ticketera-p3
-    spec:
-      terminationGracePeriodSeconds: 30
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 65532
-        runAsGroup: 65532
-        fsGroup: 65532
-        seccompProfile: {type: RuntimeDefault}
-      containers:
-        - name: consumidor
-          image: ticketera/consumidor-pagos:dev
-          imagePullPolicy: IfNotPresent
-          env:
-            - {name: KAFKA_BOOTSTRAP_SERVERS, value: "ticketera-kafka-bootstrap:9092"}
-            - {name: SCHEMA_REGISTRY_URL, value: "http://apicurio-registry:8080/apis/ccompat/v7"}
-            - {name: REDIS_ADDR, value: "redis:6379"}
-            - {name: KAFKA_GROUP_ID, value: "pagos"}
-            - {name: TOPICO_ORDENES_CREADAS, value: "ordenes.creadas"}
-            - {name: TOPICO_PAGOS_PROCESADOS, value: "pagos.procesados"}
-            - {name: TOPICO_ORDENES_DLQ, value: "ordenes.dlq"}
-            - {name: PAYMENT_LEDGER_PATH, value: "/data/ledger.db"}
-            - {name: HEALTH_PORT, value: "8081"}
-          ports:
-            - {name: salud, containerPort: 8081}
-          startupProbe:
-            httpGet: {path: /salud/listo, port: salud}
-            periodSeconds: 2
-            failureThreshold: 90
-          readinessProbe:
-            httpGet: {path: /salud/listo, port: salud}
-            periodSeconds: 5
-          livenessProbe:
-            httpGet: {path: /salud/vivo, port: salud}
-            periodSeconds: 10
-            failureThreshold: 3
-          resources:
-            requests: {cpu: 50m, memory: 64Mi}
-            limits: {memory: 256Mi}
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities: {drop: [ALL]}
-          volumeMounts:
-            - {name: ledger, mountPath: /data}
-      volumes:
-        - name: ledger
-          persistentVolumeClaim:
-            claimName: pagos-ledger
-```
+El consumidor no necesita escribir fuera de `/data`. La imagen trae `USER 65532`, pero el manifiesto la
+corre como 10001; los binarios y los esquemas de `/app` son legibles por cualquier usuario.
