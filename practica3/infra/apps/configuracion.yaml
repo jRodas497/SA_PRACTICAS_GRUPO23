@@ -1,0 +1,24 @@
+# Variables comunes de las aplicaciones, sin datos secretos
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: configuracion-aplicaciones
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: configuracion-aplicaciones
+    app.kubernetes.io/part-of: ticketera-p3
+data:
+  # Direcciones de los servicios dentro del clúster
+  KAFKA_BOOTSTRAP_SERVERS: ticketera-kafka-bootstrap:9092
+  SCHEMA_REGISTRY_URL: http://apicurio-registry:8080/apis/ccompat/v7
+  REDIS_ADDR: redis:6379
+  # Consumo y tópicos
+  KAFKA_GROUP_ID: pagos
+  TOPICO_ORDENES_CREADAS: ordenes.creadas
+  TOPICO_PAGOS_PROCESADOS: pagos.procesados
+  TOPICO_ORDENES_DLQ: ordenes.dlq
+  # Puertos, registro de cobros y espera de la confirmación de Kafka
+  GRPC_PORT: "50051"
+  HEALTH_PORT: "8081"
+  PAYMENT_LEDGER_PATH: /data/ledger.db
+  ESPERA_CONFIRMACION: 10s
