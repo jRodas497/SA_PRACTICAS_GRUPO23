@@ -14,6 +14,7 @@ Contrato: [docs/contratos.md](../docs/contratos.md) y [schemas/README.md](../sch
 | `aplicacion` | Caso de uso `CrearOrden` y el puerto `PublicadorOrdenes`; no conoce Kafka ni gRPC |
 | `grpc` | `OrdenesGrpcService`: traduce proto ↔ caso de uso y cada error a su código gRPC |
 | `kafka` | `PublicadorKafka` (adaptador del puerto), mapeo a Avro y configuración del productor |
+| `duplicados` | Herramienta que publica N veces el mismo `OrdenCreada`, sin el servidor gRPC |
 
 ## Configuración
 
@@ -28,7 +29,9 @@ Todo se configura por variables de entorno. Sin las dos obligatorias el producto
 | `ESPERA_CONFIRMACION` | `10s` | Cuánto espera la confirmación de Kafka antes de responder `UNAVAILABLE` |
 | `GRPC_PORT` | `50051` | Puerto del servidor gRPC |
 
-Los nombres de Services y URLs definitivos los fija `docs/config-p3.md` (integrante 1).
+Los nombres de Services y URLs están en `docs/config-p3.md` (integrante 1): dentro del clúster,
+`KAFKA_BOOTSTRAP_SERVERS=ticketera-kafka-bootstrap:9092` y
+`SCHEMA_REGISTRY_URL=http://apicurio-registry:8080/apis/ccompat/v7`.
 
 ## Productor Kafka
 
@@ -66,7 +69,7 @@ Los logs llevan `ordenId`, tópico, partición, offset y versión; no llevan mon
 
 ```bash
 cd producer
-mvn test                         # 87 pruebas; RegistryRealTest se omite sin Registry
+mvn test                         # 114 pruebas; RegistryRealTest se omite sin Registry
 ```
 
 Contra un Registry real con `OrdenCreada` v1 y v2 registrados en `ordenes.creadas-value`:
@@ -92,7 +95,77 @@ El log de arranque muestra la configuración efectiva (`acks = -1`, `enable.idem
 línea `Instantiated an idempotent producer.`. La línea `ProducerId set to … with epoch …` aparece con
 el primer envío a un broker real.
 
+## Imagen
+
+Se construye desde `practica3/`, porque el `pom.xml` lee `../proto` y `../schemas`:
+
+```bash
+docker build -f producer/Dockerfile -t ticketera/productor-ordenes:dev .
+kind load docker-image ticketera/productor-ordenes:dev --name <clúster>
+```
+
+- Dos etapas: Maven 3.9.16 con Temurin 21 compila, y la imagen final lleva solo el JRE 21.0.13. Las
+  dos imágenes base están fijadas por digest.
+- El jar va extraído en capas: las dependencias (55 MB) en una y el código (90 kB) en otra. Un cambio
+  de código solo reconstruye la capa pequeña.
+- Corre como el usuario 10001 (no root) y expone el puerto 50051. No lleva configuración ni secretos:
+  todo entra por variables de entorno.
+- El build no corre las pruebas: se corren antes con `mvn test`. `Dockerfile.dockerignore` deja entrar
+  solo `pom.xml`, `src/main/`, `proto/` y los `.avsc`.
+
+## Herramienta de duplicados
+
+Publica el mismo `OrdenCreada` N veces (100 por defecto) directo en Kafka, sin el servidor gRPC. Sirve
+para la prueba de duplicados del consumidor. Va en la misma imagen y usa las mismas variables, la misma
+configuración idempotente y el mismo adaptador que el servidor:
+
+```
+publish-duplicates [--veces N] [--idempotency-key CLAVE] [--version 1|2]
+```
+
+- Llama N veces al caso de uso `CrearOrden` con la misma solicitud y el reloj congelado. Así `ordenId`,
+  `fecha` y los demás campos son idénticos en todos los envíos, y la clave Kafka es siempre el `ordenId`.
+- Cada envío espera la confirmación de Kafka (`acks=all`). Si un envío falla, se detiene ahí y no lo
+  cuenta como confirmado.
+- Si no se pasa `--idempotency-key`, genera una (`dup-<uuid>`). Con la misma clave sale el mismo `ordenId`.
+- La versión sale de `--version` o, si no se pasa, de `ORDEN_ESQUEMA_VERSION`. En v2 agrega
+  `metodoPago = "TARJETA"`.
+- La orden de prueba es `EVT-PRUEBA-DUPLICADOS`, asiento `DUP-F01-01`, 35000 GTQ.
+
+stdout lleva solo una línea JSON; el log va a stderr:
+
+```json
+{"ordenId":"…","idempotencyKey":"…","enviados":100,"confirmados":100,"particion":1,"offsetInicial":40,"offsetFinal":139}
+```
+
+Si falla, `particion` y los offsets quedan en `null` cuando no hubo confirmaciones, y se agrega
+`"error":"MOTIVO: detalle"`.
+
+| Código de salida | Significado |
+|---|---|
+| `0` | Kafka confirmó los N envíos |
+| `1` | Falló la publicación (sin confirmación, esquema no registrado, broker caído) |
+| `2` | Opciones o variables inválidas; no se publicó nada |
+
+En el tópico quedan N registros con la misma clave en la misma partición. La idempotencia del productor
+no los junta, porque cada envío es una llamada distinta y no un reintento de red. Que haya un solo cobro
+lo garantiza el consumidor.
+
+En el clúster se corre como Job con [scripts/publish-duplicates.sh](../scripts/publish-duplicates.sh).
+El script acepta las mismas opciones e imprime la misma línea JSON. Solo acepta contextos `kind-*`.
+El Job tiene `backoffLimit: 0`, porque un reintento mandaría otros N mensajes.
+
+Fuera del Job, por ejemplo para revisar la imagen, si el bootstrap de Strimzi y el Registry son
+alcanzables desde el contenedor:
+
+```bash
+docker run --rm --entrypoint java -e KAFKA_BOOTSTRAP_SERVERS=<bootstrap> \
+  -e SCHEMA_REGISTRY_URL=http://<registry>/apis/ccompat/v7 ticketera/productor-ordenes:dev \
+  -cp /app/productor-ordenes.jar ticketera.ordenes.duplicados.HerramientaDuplicados --veces 100
+```
+
 ## Pendiente de la plataforma
 
 - Publicación real en `ordenes.creadas` con Kafka de Strimzi: partición por clave, offset y `ProducerId`.
 - `RegistryRealTest` contra el Apicurio del clúster.
+- `scripts/publish-duplicates.sh` en el clúster: 100 confirmados con offsets consecutivos.
