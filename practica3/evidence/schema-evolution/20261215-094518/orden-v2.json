@@ -1,0 +1,9 @@
+{
+  "ordenId": "643d6e14-993f-360e-8a3e-cf50f9d8b5e8",
+  "estado": "ESTADO_ORDEN_PENDIENTE_PAGO",
+  "fecha": "2026-12-15T15:46:00.564Z",
+  "topico": "ordenes.creadas",
+  "particion": 1,
+  "offset": "201",
+  "versionEsquema": 2
+}

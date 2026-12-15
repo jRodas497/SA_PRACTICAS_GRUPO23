@@ -1,0 +1,10 @@
+[OK] Compatibilidad efectiva de ordenes.creadas-value: BACKWARD
+[OK] OrdenCreada v1 en ordenes.creadas-value con id 1 (ya estaba registrado)
+[OK] Evento v1: orden bed5947a-2dbb-3585-b232-b5658cb209da en ordenes.creadas-1, offset 200, escrito con el esquema id 1
+[OK] El consumidor procesó el evento v1: 1 PagoProcesado con la orden bed5947a-2dbb-3585-b232-b5658cb209da y nada en ordenes.dlq
+[OK] OrdenCreada v2 compatible con la última versión de ordenes.creadas-value y registrado con id 4
+[OK] Evento v2: orden 643d6e14-993f-360e-8a3e-cf50f9d8b5e8 en ordenes.creadas-1, offset 201, escrito con el esquema id 4
+[OK] El consumidor procesó el evento v2: 1 PagoProcesado con la orden 643d6e14-993f-360e-8a3e-cf50f9d8b5e8 y nada en ordenes.dlq
+[OK] Mismo pod del consumidor durante toda la prueba: consumidor-pagos-86dc894645-s46bp (uid 442772f4-db07-43b7-9ff7-3e9d4a345d39), reinicios 0 → 0
+[OK] El esquema incompatible fue rechazado: HTTP 409, [reader type: STRING not compatible with writer type: LONG at /fields/3/type]
+[OK] La última versión sigue siendo la 2 (id 4)
