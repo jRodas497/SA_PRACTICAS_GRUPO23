@@ -553,6 +553,8 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/redis -c redis -
 
 **Tiempo.** Unos 7 s después de reiniciar el consumidor.
 
+**Evidencia.** Las corridas guardadas en `evidence/duplicates/` todavía no incluyen `--borrar-redis`: en [evidencias.md](evidencias.md) la fila K5 sigue pendiente. Por ahora el caso lo cubre la prueba unitaria `TestClaveBorradaDeRedisNoCobraOtraVez` de [procesador_test.go](../consumer/internal/procesador/procesador_test.go). El caso inverso lo cubre `TestRegistroPerdidoConRedisCompletadoNoCobra`: el registro de cobros se pierde y Redis sigue en `COMPLETADO`.
+
 #### G. Consumidor reiniciado en pleno procesamiento
 
 Para probar qué pasa si el consumidor cae a mitad de una orden hay tres puntos de falla, que se arman con variables de entorno del Deployment:
@@ -599,6 +601,16 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 set env deployment/consumido
 ```
 
 El mismo recorrido, con las comprobaciones completas, lo hace `scripts/test-duplicates.sh` con `--punto antes-de-cobro`, `--punto despues-de-cobro` o `--punto antes-de-commit`. Sin `--punto` corre los tres seguidos.
+
+**Evidencia.** La corrida `evidence/duplicates/20261215-093838/` usó los tres puntos, con 100 publicaciones de la misma orden en cada uno. En `resumen.txt`, cada punto quedó así:
+
+- el offset no avanzó mientras el consumidor estaba detenido;
+- el pod nuevo vació el grupo `pagos`;
+- 1 cobro y 1 `PagoProcesado` con el mismo `pagoId`;
+- nada en `ordenes.dlq`;
+- la clave de Redis quedó en `COMPLETADO`, con un TTL de unos 86330 s.
+
+Cada carpeta de punto guarda la clave usada, el log del pod que cayó, el estado del grupo antes, durante y después del failpoint, y la salida de `cobros orden`. Las filas K2 a K4 de [evidencias.md](evidencias.md) resumen estos resultados.
 
 ### 2.7 Si algo no arranca
 
