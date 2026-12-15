@@ -23,9 +23,11 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      # GID propietario del volumen de datos
+      # Tiempo para el cierre ordenado antes de forzar la detención
+      terminationGracePeriodSeconds: 30
+      # Grupo propietario del volumen de datos
       securityContext:
-        fsGroup: 10001
+        fsGroup: 65532
       containers:
         - name: consumidor-pagos
           image: ticketera/consumidor-pagos:dev
@@ -36,10 +38,11 @@ spec:
           envFrom:
             - configMapRef:
                 name: configuracion-aplicaciones
-          # Usuario sin privilegios
+          # Usuario y grupo de la imagen, sin privilegios
           securityContext:
             runAsNonRoot: true
-            runAsUser: 10001
+            runAsUser: 65532
+            runAsGroup: 65532
             allowPrivilegeEscalation: false
             capabilities:
               drop:
@@ -48,22 +51,22 @@ spec:
           volumeMounts:
             - name: registro-cobros
               mountPath: /data
-          # Sondas sobre la ruta de salud
+          # Arranque y disponibilidad en /salud/listo, vida en /salud/vivo
           startupProbe:
             httpGet:
-              path: /healthz
+              path: /salud/listo
               port: salud
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /salud/listo
               port: salud
             periodSeconds: 10
             timeoutSeconds: 3
           livenessProbe:
             httpGet:
-              path: /healthz
+              path: /salud/vivo
               port: salud
             periodSeconds: 20
             timeoutSeconds: 3
