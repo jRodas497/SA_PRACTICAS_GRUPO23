@@ -434,6 +434,23 @@ Si el contenedor ya se reinició, `logs <pod> --previous` muestra el log anterio
 | `ImagePullBackOff` o `ErrImagePull` | La imagen no está en el nodo: cargarla como indica [config-p3.md](config-p3.md#8-crear-y-verificar-el-clúster) |
 | `pagos-ledger` en `Pending` sin consumidor | Es normal, se enlaza cuando existe el pod que lo usa |
 | El contexto `kind-ticketera-p3` no existe | Revisar `KUBECONFIG`, o ejecutar `kind export kubeconfig --name ticketera-p3` |
+| Un pod se queda en `ContainerCreating` | Mirar los eventos con `describe pod <pod>`, como se explica más abajo |
+
+**Pod en `ContainerCreating`.** El pod todavía no tiene contenedor, así que `logs` no sirve. La causa aparece en la sección `Events` del `describe`:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 describe pod <pod>
+```
+
+Si el evento es `FailedCreatePodSandBox` y el mensaje dice `user group ... is specified without user`, el problema está en el `securityContext` del manifiesto. Pasa cuando `runAsGroup` se pone en el `securityContext` del pod y `runAsUser` solo en el del contenedor: el grupo queda sin un usuario definido en su mismo nivel. En [consumidor-pagos.yaml](../infra/apps/consumidor-pagos.yaml) quedó así: `runAsUser` y `runAsGroup` van juntos en el `securityContext` del contenedor y el del pod solo tiene `fsGroup`. Si hay que tocarlo, usuario y grupo se dejan en el mismo nivel y se vuelve a aplicar el manifiesto.
+
+**`Ready` no prueba que el consumidor procese.** La sonda de `consumidor-pagos` solo dice que terminó de arrancar y no revisa Kafka ni Redis. Con el pod en `1/1` puede estar sin leer nada, por ejemplo si perdió la conexión con Kafka. Para saber si procesa hay que mirar el log y el `LAG` del grupo `pagos`, con los comandos de la sección 2.4:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 logs deploy/consumidor-pagos --tail=20
+```
+
+Si el log repite errores o el `LAG` no baja, no está procesando, aunque el pod siga `Ready`.
 
 Cuando la causa ya está resuelta, `infra/install.sh` se puede volver a correr.
 
