@@ -1,0 +1,4 @@
+PagoProcesado con clave 2fd9f764-2d6c-3a0b-9d81-b01094f44d4e: 1
+pagoId distintos:
+pago-5affe374-fb7e-4d87-bce7-d7be39327bcc
+Líneas 'evento duplicado' en el log del pod actual: 99

@@ -1,0 +1,64 @@
+# Se define un nodo KRaft que cumple a la vez los roles de controller y broker
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: mixto
+  namespace: ticketera-p3
+  labels:
+    strimzi.io/cluster: ticketera
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  # Se usa un volumen persistente que no se elimina al borrar el pod
+  storage:
+    type: persistent-claim
+    size: 5Gi
+    deleteClaim: false
+  # Se limita la memoria del broker
+  resources:
+    requests:
+      memory: 1Gi
+    limits:
+      memory: 1536Mi
+  # Se fija el heap y se deja el resto de la memoria para la caché de páginas
+  jvmOptions:
+    -Xms: 768m
+    -Xmx: 768m
+---
+# Se crea el clúster de Kafka administrado por Strimzi
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: ticketera
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  kafka:
+    version: 4.3.2
+    metadataVersion: 4.3-IV0
+    # Se expone un listener interno sin TLS en ticketera-kafka-bootstrap:9092
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    # Se ajustan las réplicas a un solo broker y se impide crear tópicos de forma automática
+    config:
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      auto.create.topics.enable: false
+  # Se despliega el operador que administra los recursos KafkaTopic
+  entityOperator:
+    topicOperator:
+      resources:
+        requests:
+          memory: 256Mi
+        limits:
+          memory: 512Mi

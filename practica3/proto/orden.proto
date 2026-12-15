@@ -1,0 +1,57 @@
+// Sintaxis de las definiciones
+syntax = "proto3";
+
+// Paquete del contrato de la práctica 3
+package ticketera.v1;
+
+// Se genera una clase Java por cada mensaje y servicio
+option java_multiple_files = true;
+
+// OrdenesService recibe las compras y publica el evento OrdenCreada en Kafka; no cobra ni espera el cobro
+service OrdenesService {
+  // CrearOrden valida la solicitud y responde solo cuando Kafka confirmó la escritura con acks=all.
+  // Errores: INVALID_ARGUMENT si un campo no cumple docs/contratos.md; UNAVAILABLE si Kafka no confirmó a tiempo,
+  // y entonces el cliente reintenta con la misma idempotency_key; FAILED_PRECONDITION si el esquema no está registrado
+  rpc CrearOrden(CrearOrdenRequest) returns (CrearOrdenResponse);
+}
+
+// EstadoOrden dice hasta dónde llegó la orden en este servicio; el resultado del cobro va en pagos.procesados
+enum EstadoOrden {
+  ESTADO_ORDEN_NO_ESPECIFICADO = 0;
+  // El evento OrdenCreada quedó escrito en ordenes.creadas y el pago está pendiente
+  ESTADO_ORDEN_PENDIENTE_PAGO = 1;
+}
+
+// CrearOrdenRequest trae los datos de la compra de un asiento numerado
+message CrearOrdenRequest {
+  // Id del evento del catálogo (concierto o partido); 1 a 64 caracteres A-Z, a-z, 0-9, guion o guion bajo
+  string evento_id = 1;
+  // Asiento numerado, por ejemplo NORTE-F05-12; 1 a 32 caracteres A-Z, 0-9 o guion
+  string asiento = 2;
+  // Monto en centavos de la moneda; mayor que 0
+  int64 monto = 3;
+  // Código ISO 4217 de tres letras mayúsculas, por ejemplo GTQ
+  string moneda = 4;
+  // Clave que genera el cliente, de preferencia un UUID; 8 a 128 caracteres A-Z, a-z, 0-9, guion o guion bajo.
+  // La misma clave produce el mismo orden_id, así que reintentar con ella no crea otra orden
+  string idempotency_key = 5;
+  // Método de pago, por ejemplo TARJETA; 1 a 32 caracteres A-Z o guion bajo.
+  // Solo viaja en el evento cuando el productor escribe con OrdenCreada v2; con v1 se ignora
+  optional string metodo_pago = 6;
+}
+
+// CrearOrdenResponse confirma la publicación; no dice si el pago se aprobó
+message CrearOrdenResponse {
+  // UUID de la orden, igual a la clave Kafka del evento
+  string orden_id = 1;
+  // Siempre ESTADO_ORDEN_PENDIENTE_PAGO cuando la llamada termina bien
+  EstadoOrden estado = 2;
+  // Fecha del evento, ISO 8601 en UTC con milisegundos
+  string fecha = 3;
+  // Tópico, partición y offset donde Kafka escribió el evento, para seguirlo en las pruebas
+  string topico = 4;
+  int32 particion = 5;
+  int64 offset = 6;
+  // Versión de OrdenCreada con la que se escribió: 1 o 2
+  int32 version_esquema = 7;
+}

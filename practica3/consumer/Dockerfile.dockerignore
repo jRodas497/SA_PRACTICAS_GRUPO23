@@ -1,0 +1,11 @@
+# Ignorados del build de consumer/Dockerfile (contexto practica3/): solo entra lo que necesita go build y
+# los tres esquemas que usa el consumidor. Así no se copian binarios locales, pruebas, .env ni el productor
+*
+!consumer/go.mod
+!consumer/go.sum
+!consumer/cmd/
+!consumer/internal/
+consumer/**/*_test.go
+!schemas/OrdenCreada-v1.avsc
+!schemas/PagoProcesado.avsc
+!schemas/OrdenDLQ.avsc

@@ -1,0 +1,14 @@
+# Clúster de kind con nombre fijo; el contexto resultante es kind-ticketera-p3
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ticketera-p3
+
+# Redes de pods y de servicios fuera de los rangos habituales, por si la máquina ya corre otro Kubernetes
+networking:
+  podSubnet: "10.210.0.0/16"
+  serviceSubnet: "10.211.0.0/16"
+
+# Un solo nodo control-plane con la imagen de Kubernetes fijada por versión y digest
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed

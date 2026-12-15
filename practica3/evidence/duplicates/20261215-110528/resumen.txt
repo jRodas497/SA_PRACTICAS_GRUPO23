@@ -1,0 +1,11 @@
+[OK] [despues-de-cobro] Failpoint armado: PAGOS_FAILPOINT=despues-de-cobro PAGOS_FAILPOINT_CLAVE=dup-despues-de-cobro-20261215-110528
+[OK] [despues-de-cobro] 100 OrdenCreada iguales confirmados por Kafka: orden 2fd9f764-2d6c-3a0b-9d81-b01094f44d4e en ordenes.creadas-0, offsets 6 a 105
+[OK] [despues-de-cobro] Consumidor detenido en el failpoint sin commit: offset confirmado de ordenes.creadas-0 = 6 (primer duplicado en 6)
+[OK] [despues-de-cobro] Borrada pagos:idempotency:dup-despues-de-cobro-20261215-110528 en Redis (DEL = 1): solo queda el registro de cobros
+[OK] [despues-de-cobro] Pod consumidor-pagos-796c89f54d-ctfbv eliminado sin espera (como un SIGKILL): cae antes del commit
+[OK] [despues-de-cobro] Pod nuevo consumidor-pagos-796c89f54d-zlwg9 listo; recibe otra vez los mensajes sin commit
+[OK] [despues-de-cobro] Grupo pagos sin pendientes: offset confirmado de ordenes.creadas-0 = 106
+[OK] [despues-de-cobro] Registro de cobros: exactamente 1 cobro para dup-despues-de-cobro-20261215-110528 (pagoId pago-5affe374-fb7e-4d87-bce7-d7be39327bcc, publicado)
+[OK] [despues-de-cobro] 1 PagoProcesado en pagos.procesados con clave 2fd9f764-2d6c-3a0b-9d81-b01094f44d4e y pagoId pago-5affe374-fb7e-4d87-bce7-d7be39327bcc
+[OK] [despues-de-cobro] Nada de la orden en ordenes.dlq
+[OK] [despues-de-cobro] Redis pagos:idempotency:dup-despues-de-cobro-20261215-110528 = COMPLETADO, TTL 86342 s

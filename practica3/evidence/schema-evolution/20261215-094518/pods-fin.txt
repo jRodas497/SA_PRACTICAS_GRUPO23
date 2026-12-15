@@ -1,0 +1,14 @@
+NAME                                         READY   STATUS      RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+apicurio-registry-5567fc76f8-8p77x           1/1     Running     0          51m     10.210.0.9    ticketera-p3-control-plane   <none>           <none>
+consumidor-pagos-86dc894645-s46bp            1/1     Running     0          3m47s   10.210.0.31   ticketera-p3-control-plane   <none>           <none>
+productor-ordenes-86d7b8457-lnm2g            1/1     Running     0          42s     10.210.0.33   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-091445-pwpsr    0/1     Completed   0          31m     10.210.0.16   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-092432-vj8q9    0/1     Completed   0          21m     10.210.0.19   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-093847-kq556    0/1     Completed   0          7m43s   10.210.0.21   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-094009-qknmt    0/1     Completed   0          6m21s   10.210.0.25   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-094137-5swr5    0/1     Completed   0          4m52s   10.210.0.29   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-094318-26qf8    0/1     Completed   0          3m12s   10.210.0.32   ticketera-p3-control-plane   <none>           <none>
+redis-7bbf59dc6d-f77mh                       1/1     Running     0          51m     10.210.0.11   ticketera-p3-control-plane   <none>           <none>
+strimzi-cluster-operator-7cfdf9b476-bb4x4    1/1     Running     0          52m     10.210.0.5    ticketera-p3-control-plane   <none>           <none>
+ticketera-entity-operator-6755d56b4b-pmjd2   1/1     Running     0          51m     10.210.0.8    ticketera-p3-control-plane   <none>           <none>
+ticketera-mixto-0                            1/1     Running     0          52m     10.210.0.7    ticketera-p3-control-plane   <none>           <none>

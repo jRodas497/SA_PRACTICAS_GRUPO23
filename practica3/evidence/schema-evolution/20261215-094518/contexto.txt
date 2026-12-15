@@ -1,0 +1,5 @@
+Fecha: 2026-12-15T15:45:19Z
+Contexto: kind-ticketera-p3
+Namespace: ticketera-p3
+Commit: 1541ed0
+Broker: ticketera-mixto-0

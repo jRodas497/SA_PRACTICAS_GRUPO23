@@ -1,0 +1,22 @@
+# Java / Maven
+target/
+*.class
+*.log
+
+# Go
+consumer/bin/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*.secret
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Go: binarios de prueba y perfiles de cobertura
+consumer/**/*.test
+consumer/**/*.out

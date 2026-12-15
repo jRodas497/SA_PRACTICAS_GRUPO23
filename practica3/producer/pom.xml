@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Padre con las versiones gestionadas de Spring Boot -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <!-- Coordenadas del productor de órdenes de la práctica 3 -->
+    <groupId>ticketera</groupId>
+    <artifactId>productor-ordenes</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <name>productor-ordenes</name>
+    <description>Productor de órdenes: CrearOrden por gRPC y evento OrdenCreada en Avro hacia Kafka</description>
+
+    <!-- Java 21 y la versión de Avro que el equipo fija para los esquemas -->
+    <properties>
+        <java.version>21</java.version>
+        <avro.version>1.12.1</avro.version>
+        <!-- Serializador Avro de Confluent; la línea 8.4 corresponde a kafka-clients 4.4, la que fija Spring Boot 4.2 -->
+        <confluent.version>8.4.1</confluent.version>
+        <!-- Carpeta de esquemas; se puede cambiar con -Desquemas.dir para probar copias -->
+        <esquemas.dir>${project.basedir}/../schemas</esquemas.dir>
+    </properties>
+
+    <!-- El serializador de Confluent no está en Maven Central -->
+    <repositories>
+        <repository>
+            <id>confluent</id>
+            <url>https://packages.confluent.io/maven/</url>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <!-- Servidor gRPC de Spring Boot: expone OrdenesService en el puerto configurado -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-server</artifactId>
+        </dependency>
+
+        <!-- Registros Avro genéricos construidos a partir de los esquemas de schemas/ -->
+        <dependency>
+            <groupId>org.apache.avro</groupId>
+            <artifactId>avro</artifactId>
+            <version>${avro.version}</version>
+        </dependency>
+
+        <!-- Cliente de Kafka; la versión la fija Spring Boot -->
+        <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+        </dependency>
+
+        <!-- KafkaAvroSerializer: escribe 0x00 + id del esquema + Avro binario y busca el id en la API compatible del
+             Registry -->
+        <dependency>
+            <groupId>io.confluent</groupId>
+            <artifactId>kafka-avro-serializer</artifactId>
+            <version>${confluent.version}</version>
+        </dependency>
+
+        <!-- JUnit 5 y AssertJ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Servidor y canal gRPC en memoria para probar el servicio sin abrir puertos -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-inprocess</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Genera las clases Java y el stub gRPC desde proto/; protoc y el plugin los fija el padre de Spring Boot -->
+            <plugin>
+                <groupId>io.github.ascopes</groupId>
+                <artifactId>protobuf-maven-plugin</artifactId>
+                <configuration>
+                    <sourceDirectories>
+                        <sourceDirectory>${project.basedir}/../proto</sourceDirectory>
+                    </sourceDirectories>
+                </configuration>
+            </plugin>
+            <!-- Empaqueta el productor como jar ejecutable -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Copia los .avsc de schemas/ al classpath: los esquemas viven una sola vez en el repositorio -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copiar-esquemas-avro</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/esquemas</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${esquemas.dir}</directory>
+                                    <includes>
+                                        <include>*.avsc</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Las pruebas del contrato leen fixtures e incompatibles desde schemas/ -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <ticketera.esquemas.dir>${esquemas.dir}</ticketera.esquemas.dir>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

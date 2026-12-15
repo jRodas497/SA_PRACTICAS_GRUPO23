@@ -1,0 +1,1 @@
+{"message":"io.apicurio.registry.rules.violation.RuleViolationException: Incompatible artifact: ordenes.creadas-value [AVRO], num of incompatible diffs: {1}, list of diff types: [reader type: STRING not compatible with writer type: LONG at /fields/3/type]","error_code":409}

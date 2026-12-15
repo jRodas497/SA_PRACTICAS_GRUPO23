@@ -1,0 +1,13 @@
+<!-- Log de la herramienta de duplicados: todo a stderr y solo advertencias, para que stdout tenga solo el JSON.
+     Spring Boot no lo usa (solo busca logback.xml y logback-spring.xml) -->
+<configuration>
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="WARN">
+        <appender-ref ref="STDERR"/>
+    </root>
+</configuration>

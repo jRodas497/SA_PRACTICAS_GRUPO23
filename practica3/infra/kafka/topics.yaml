@@ -1,0 +1,50 @@
+# Se declara el tópico de órdenes creadas
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: ordenes-creadas
+  namespace: ticketera-p3
+  labels:
+    strimzi.io/cluster: ticketera
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  topicName: ordenes.creadas
+  partitions: 3
+  replicas: 1
+  config:
+    min.insync.replicas: 1
+    retention.ms: 604800000
+---
+# Se declara el tópico de pagos procesados
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: pagos-procesados
+  namespace: ticketera-p3
+  labels:
+    strimzi.io/cluster: ticketera
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  topicName: pagos.procesados
+  partitions: 3
+  replicas: 1
+  config:
+    min.insync.replicas: 1
+    retention.ms: 604800000
+---
+# Se declara el tópico de errores de órdenes
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaTopic
+metadata:
+  name: ordenes-dlq
+  namespace: ticketera-p3
+  labels:
+    strimzi.io/cluster: ticketera
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  topicName: ordenes.dlq
+  partitions: 1
+  replicas: 1
+  config:
+    min.insync.replicas: 1
+    retention.ms: 604800000

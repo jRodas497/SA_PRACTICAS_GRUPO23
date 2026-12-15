@@ -1,0 +1,13 @@
+{
+  "ordenId": {"string": "32b724c4-6d8c-34c2-9956-92d58b8418ff"},
+  "idempotencyKey": {"string": "idem-fixture-0001"},
+  "topicoOrigen": "ordenes.creadas",
+  "particionOrigen": 1,
+  "offsetOrigen": 42,
+  "grupoConsumidor": "pagos",
+  "tipoError": "COBRO_FALLIDO",
+  "error": "cobro simulado falló 3 veces seguidas",
+  "intentos": 3,
+  "fecha": "2026-12-13T18:00:05.000Z",
+  "payloadOriginal": null
+}
