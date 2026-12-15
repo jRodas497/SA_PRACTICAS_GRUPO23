@@ -131,7 +131,7 @@ kubectl $NS exec ticketera-mixto-0 -c kafka -- /opt/kafka/bin/kafka-consumer-gro
 
 | Síntoma | Causa probable |
 |---|---|
-| `/salud/listo` en 503 y log "no se pudo buscar en el Registry…" | La instalación no registró `PagoProcesado` u `OrdenDLQ`, o el Registry no responde |
+| `/healthz` en 503 y log "no se pudo buscar en el Registry…" | La instalación no registró `PagoProcesado` u `OrdenDLQ`, o el Registry no responde |
 | Log "otro proceso tiene el registro de cobros" en bucle | Hay dos pods del consumidor (estrategia distinta de `Recreate` o más de una réplica) |
 | Lag que no baja y log "se reintenta el mismo sin confirmar su offset" | Error transitorio en ese mensaje: Redis, Registry o Kafka; o lease de un pod que cayó (se resuelve en ≤ 30 s) |
 | `FAILPOINT alcanzado` | Failpoint de laboratorio armado; desarmar con `kubectl set env deployment/consumidor-pagos PAGOS_FAILPOINT- PAGOS_FAILPOINT_CLAVE-` |

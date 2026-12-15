@@ -4,7 +4,12 @@ Kafka con Strimzi (KRaft) en kind, eventos Avro registrados en Apicurio Registry
 Redis. El productor de Órdenes (Spring Boot) recibe `CrearOrden` por gRPC y publica `OrdenCreada`;
 el consumidor de Pagos (Go) cobra una sola vez por orden y publica `PagoProcesado`.
 
-> En construcción. Cada integrante completa la sección de su parte en su PR.
+Para empezar:
+
+- Instalación completa en kind: [`infra/install.sh`](infra/install.sh).
+- Documento técnico (flujo de eventos, instalación, verificación y fallas): [docs/runbook.md](docs/runbook.md).
+- Nombres, puertos y variables: [docs/config-p3.md](docs/config-p3.md).
+- Estado de las pruebas y evidencias: [docs/evidencias.md](docs/evidencias.md).
 
 ## Estructura
 

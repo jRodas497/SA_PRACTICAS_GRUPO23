@@ -29,7 +29,7 @@ WORKDIR /app
 COPY --from=construccion /salida/consumidor /salida/cobros /app/
 COPY schemas/OrdenCreada-v1.avsc schemas/PagoProcesado.avsc schemas/OrdenDLQ.avsc /app/schemas/
 # Usuario numérico sin privilegios (nonroot de distroless): Kubernetes puede comprobar runAsNonRoot. El
-# volumen del registro de cobros (/data) se hace escribible con fsGroup 65532 en el Deployment
+# Deployment (infra/apps/consumidor-pagos.yaml) puede fijar otro uid y su fsGroup para que /data sea escribible
 USER 65532:65532
 ENV ESQUEMAS_DIR=/app/schemas PAYMENT_LEDGER_PATH=/data/ledger.db HEALTH_PORT=8081
 EXPOSE 8081

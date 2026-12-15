@@ -27,7 +27,7 @@ pod_consumidor() {
     jq -r '[.items[] | select(.metadata.deletionTimestamp == null)][0].metadata.name // empty'
 }
 
-# esperar_consumidor_listo SEGUNDOS: espera el rollout y que el pod nuevo responda /salud/listo
+# esperar_consumidor_listo SEGUNDOS: espera el rollout y que el pod nuevo responda /healthz (readinessProbe)
 esperar_consumidor_listo() {
   k rollout status "deployment/$CONSUMIDOR" --timeout="${1}s"
 }

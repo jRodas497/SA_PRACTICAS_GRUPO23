@@ -27,12 +27,17 @@ func TestListoDespuesDeArrancar(t *testing.T) {
 	if c, _ := pedir(t, s.Handler(), "/salud/vivo"); c != http.StatusOK {
 		t.Errorf("/salud/vivo = %d", c)
 	}
-	if c, _ := pedir(t, s.Handler(), "/salud/listo"); c != http.StatusServiceUnavailable {
-		t.Errorf("/salud/listo antes de arrancar = %d", c)
+	// /healthz es la ruta de las sondas de infra/apps/consumidor-pagos.yaml
+	for _, ruta := range []string{"/healthz", "/salud/listo"} {
+		if c, _ := pedir(t, s.Handler(), ruta); c != http.StatusServiceUnavailable {
+			t.Errorf("%s antes de arrancar = %d; debe ser 503", ruta, c)
+		}
 	}
 	s.MarcarListo()
-	if c, _ := pedir(t, s.Handler(), "/salud/listo"); c != http.StatusOK {
-		t.Errorf("/salud/listo = %d", c)
+	for _, ruta := range []string{"/healthz", "/salud/listo"} {
+		if c, e := pedir(t, s.Handler(), ruta); c != http.StatusOK || e["estado"] != "listo" {
+			t.Errorf("%s = %d %v", ruta, c, e)
+		}
 	}
 	if c, e := pedir(t, s.Handler(), "/estado"); c != http.StatusOK || e["grupo"] != "pagos" {
 		t.Errorf("/estado = %d %v", c, e)
