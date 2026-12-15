@@ -91,12 +91,12 @@ Cómo se demuestra: las pruebas `TestCaidaDespuesDeCobrarYAntesDePublicar` y `Te
 | D15 | Failpoints de laboratorio | `os.Exit` en el punto; detenerse y que el script mate el pod | Detenerse sin commit, anotar en el registro y escribir `FAILPOINT alcanzado`; el script mata el pod con `--force`. Una vez por clave y punto | Reproduce una caída real (SIGKILL) en un momento exacto, sin bucles de reinicio, y deja evidencia | Deshabilitado por defecto; solo para el namespace de laboratorio |
 | D16 | Consulta del registro | abrir el archivo desde otro proceso; HTTP | `/app/cobros` pregunta al consumidor por HTTP; `--ledger` solo con el consumidor detenido | bbolt bloquea el archivo para un único proceso | La consulta depende de que el consumidor esté vivo |
 
-## Pendiente de confirmar
+## Estado de los acuerdos con el equipo
 
 | Tema | Quién | Estado |
 |---|---|---|
-| A1 y A4 de `schemas/README.md` (formato Confluent y campos de `PagoProcesado` / `OrdenDLQ`): el consumidor los implementa tal cual | Integrante 3, con 1 y 2 | Implementado; falta verificarlo contra el Apicurio del clúster |
-| Registro de `PagoProcesado` y `OrdenDLQ` en la instalación (el consumidor no registra) | Integrante 1 | Pendiente |
-| Manifiesto `infra/apps/` del consumidor (sugerido en `consumer/README.md`) | Integrante 1 | Pendiente |
+| A1 y A4 de `schemas/README.md` (formato Confluent y campos de `PagoProcesado` / `OrdenDLQ`) | Integrante 3, con 1 y 2 | Implementado. Las pruebas del codec escriben exactamente los bytes de los fixtures (`go test`, 2026-12-14). Falta verlo contra el Apicurio del clúster |
+| Registro de `PagoProcesado` y `OrdenDLQ` en la instalación (el consumidor no registra) | Integrante 1 | Resuelto: `infra/install.sh` (paso e) los registra con BACKWARD |
+| Manifiesto del consumidor | Integrante 1 | Resuelto: `infra/apps/consumidor-pagos.yaml`. El consumidor expone `GET /healthz`, la ruta de sus sondas según `config-p3.md` |
+| Variables propias del consumidor (`LEASE_PROCESAMIENTO`, `COBRO_*`, `PAGOS_FAILPOINT*`, `ESQUEMAS_DIR`) | Integrante 3 | Resuelto sin cambiar `config-p3.md`: tienen valores por defecto y están documentadas en `consumer/README.md`; las pruebas de laboratorio las cambian con `kubectl set env` |
 | D4 bbolt en lugar de SQLite | Equipo | Provisional |
-| Variables propias del consumidor en `docs/config-p3.md` (hoy en `consumer/README.md`) | Integrante 1 | Pendiente |
