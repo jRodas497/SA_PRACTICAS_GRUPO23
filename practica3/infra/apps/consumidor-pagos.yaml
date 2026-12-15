@@ -1,0 +1,79 @@
+# Consumidor de pagos, con un solo pod escribiendo en el registro de cobros
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumidor-pagos
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: consumidor-pagos
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  replicas: 1
+  # El pod anterior se detiene antes de crear el nuevo
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: consumidor-pagos
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: consumidor-pagos
+        app.kubernetes.io/part-of: ticketera-p3
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # GID propietario del volumen de datos
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: consumidor-pagos
+          image: ticketera/consumidor-pagos:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: salud
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: configuracion-aplicaciones
+          # Usuario sin privilegios
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          # Registro de cobros persistente
+          volumeMounts:
+            - name: registro-cobros
+              mountPath: /data
+          # Sondas sobre la ruta de salud
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: salud
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: salud
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: salud
+            periodSeconds: 20
+            timeoutSeconds: 3
+          # Memoria inicial, sin medir
+          resources:
+            requests:
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+      volumes:
+        - name: registro-cobros
+          persistentVolumeClaim:
+            claimName: pagos-ledger

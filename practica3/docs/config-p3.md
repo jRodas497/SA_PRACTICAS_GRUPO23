@@ -60,8 +60,16 @@ Todo vive en el namespace `ticketera-p3`.
 | Redis | Service | `redis` | 6379 | `redis:6379` |
 | Productor de órdenes | Service y Deployment | `productor-ordenes` | 50051 (gRPC) | `productor-ordenes:50051` |
 | Consumidor de pagos | Deployment | `consumidor-pagos` | 8081 (salud, HTTP) | |
+| Configuración de las aplicaciones | ConfigMap | `configuracion-aplicaciones` | | |
 
 Los manifiestos de la infraestructura son `infra/namespace.yaml`, `infra/strimzi/strimzi-cluster-operator-1.3.1.yaml` (se aplica siempre con `-n ticketera-p3`), `infra/kafka/kafka.yaml`, `infra/kafka/topics.yaml`, `infra/apicurio/apicurio-registry.yaml`, `infra/redis/redis.yaml` e `infra/apps/pagos-ledger-pvc.yaml`.
+
+Los manifiestos de las aplicaciones son `infra/apps/configuracion.yaml`, `infra/apps/productor-ordenes.yaml` y `infra/apps/consumidor-pagos.yaml`. El script `infra/install.sh` aplica los de la infraestructura y los de las aplicaciones en orden (sección 8).
+
+Sondas de las aplicaciones:
+
+- Productor: sonda gRPC de salud (`grpc.health.v1.Health`) en el puerto 50051. La `startupProbe` da hasta 3 minutos para el arranque, y después actúan `readinessProbe` y `livenessProbe`.
+- Consumidor: `GET /healthz` en el puerto 8081.
 
 El Service de Kafka se llama `ticketera-kafka-bootstrap` y el pod del broker, `ticketera-mixto-0`. Apicurio guarda los esquemas en Kafka (almacenamiento `kafkasql`) y crea por su cuenta los tópicos `kafkasql-journal`, `kafkasql-snapshots` y `registry-events`, que se suman a los tres de la práctica.
 
@@ -96,7 +104,7 @@ Con eso un pod se selecciona así: `-l app.kubernetes.io/name=consumidor-pagos`.
 
 ## 4. Variables de entorno
 
-Variables que reciben las aplicaciones:
+Variables que reciben las aplicaciones. Salen del ConfigMap `configuracion-aplicaciones`, excepto `ORDEN_ESQUEMA_VERSION`, que está en el `env` del Deployment `productor-ordenes` para cambiarla con `kubectl set env` sin tocar el ConfigMap. Un cambio en el ConfigMap llega a un pod cuando este se vuelve a crear.
 
 | Variable | Valor | La usan |
 |---|---|---|
@@ -123,6 +131,18 @@ Variables de los scripts, con los valores por defecto de `scripts/publish-duplic
 | `LIMITE_SEGUNDOS` | `300` (tiempo máximo del Job) |
 
 El script también acepta `KAFKA_BOOTSTRAP_SERVERS`, `SCHEMA_REGISTRY_URL`, `TOPICO_ORDENES_CREADAS` y `ORDEN_ESQUEMA_VERSION`, con los valores de la primera tabla, y los pasa al Job. No pasa `ESPERA_CONFIRMACION`, así que dentro del Job vale `10s`.
+
+Variables de `infra/install.sh`:
+
+| Variable | Valor por defecto |
+|---|---|
+| `NOMBRE_CLUSTER` | `ticketera-p3` |
+| `KUBE_CONTEXT` | `kind-ticketera-p3`; debe ser `kind-<NOMBRE_CLUSTER>` |
+| `NAMESPACE` | `ticketera-p3`; es el único valor posible porque los manifiestos lo fijan |
+| `IMAGEN_PRODUCTOR` | `ticketera/productor-ordenes:dev` |
+| `IMAGEN_CONSUMIDOR` | `ticketera/consumidor-pagos:dev` |
+| `PLATAFORMA` | `linux/amd64`, para cargar una imagen como archivo |
+| `LIMITE_PASO_SEGUNDOS` | `900` (espera máxima de cada operación) |
 
 Ninguna variable lleva secretos. Redis no usa contraseña y solo se alcanza desde dentro del clúster o por `port-forward`.
 
@@ -184,7 +204,20 @@ Reglas:
 
 ## 8. Crear y verificar el clúster
 
-Desde la carpeta `practica3/`:
+La instalación completa se hace con un solo comando, desde la carpeta `practica3/`:
+
+```bash
+export KUBECONFIG="$HOME/.kube/ticketera-p3.yaml"
+infra/install.sh
+```
+
+El script crea el clúster si no existe, carga las imágenes que falten en el nodo, aplica los manifiestos, registra la versión 1 de los tres esquemas y se puede repetir. Al repetirlo, `ORDEN_ESQUEMA_VERSION` vuelve a `1`. El consumidor se omite mientras no existan su imagen ni `consumer/Dockerfile`.
+
+La primera vez se necesita internet: se descargan las imágenes de la infraestructura y el build del productor descarga sus imágenes base y sus dependencias.
+
+Una imagen de aplicación que ya está en el nodo no se vuelve a cargar. Después de reconstruirla con la misma etiqueta hay que cargarla a mano, como se indica más abajo, y reiniciar su Deployment con `kubectl rollout restart`.
+
+Para crear y revisar solo el clúster, desde la misma carpeta:
 
 ```bash
 export KUBECONFIG="$HOME/.kube/ticketera-p3.yaml"
