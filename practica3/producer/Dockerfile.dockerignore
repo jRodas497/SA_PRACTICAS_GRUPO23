@@ -1,0 +1,7 @@
+# Ignorados del build de producer/Dockerfile (contexto practica3/): solo entra lo que necesita Maven.
+# Así no se copian target/, el consumidor, .env ni otros archivos locales
+*
+!proto/
+!schemas/*.avsc
+!producer/pom.xml
+!producer/src/main/
