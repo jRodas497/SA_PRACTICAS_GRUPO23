@@ -1,0 +1,99 @@
+# Se reserva el volumen que conserva los datos de Redis
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: redis-data
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: redis-data
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Se despliega Redis con persistencia AOF y sincronización cada segundo
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  replicas: 1
+  # Se detiene el pod anterior antes de crear el nuevo
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: redis
+        app.kubernetes.io/part-of: ticketera-p3
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: redis
+          image: redis:8.12.2-alpine
+          imagePullPolicy: IfNotPresent
+          args:
+            - redis-server
+            - --appendonly
+            - "yes"
+            - --appendfsync
+            - everysec
+          ports:
+            - name: redis
+              containerPort: 6379
+          volumeMounts:
+            - name: datos
+              mountPath: /data
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - redis-cli ping | grep -q PONG
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: redis-data
+---
+# Se publica Redis dentro del clúster
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: redis
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  selector:
+    app.kubernetes.io/name: redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
