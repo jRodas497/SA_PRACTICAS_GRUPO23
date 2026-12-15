@@ -16,3 +16,7 @@ consumer/bin/
 .idea/
 .vscode/
 *.iml
+
+# Go: binarios de prueba y perfiles de cobertura
+consumer/**/*.test
+consumer/**/*.out
