@@ -69,7 +69,7 @@ Los manifiestos de las aplicaciones son `infra/apps/configuracion.yaml`, `infra/
 Sondas de las aplicaciones:
 
 - Productor: sonda gRPC de salud (`grpc.health.v1.Health`) en el puerto 50051. La `startupProbe` da hasta 3 minutos para el arranque, y después actúan `readinessProbe` y `livenessProbe`.
-- Consumidor: sondas HTTP en el puerto 8081. `GET /salud/vivo` para la `livenessProbe` y `GET /salud/listo` para la `startupProbe` y la `readinessProbe`.
+- Consumidor: sondas HTTP en el puerto 8081. La `startupProbe`, la `readinessProbe` y la `livenessProbe` consultan `GET /healthz`, que responde 200 cuando el consumidor terminó de arrancar y 503 antes.
 
 El Service de Kafka se llama `ticketera-kafka-bootstrap` y el pod del broker, `ticketera-mixto-0`. Apicurio guarda los esquemas en Kafka (almacenamiento `kafkasql`) y crea por su cuenta los tópicos `kafkasql-journal`, `kafkasql-snapshots` y `registry-events`, que se suman a los tres de la práctica.
 

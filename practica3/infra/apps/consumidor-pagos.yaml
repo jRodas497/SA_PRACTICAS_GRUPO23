@@ -51,22 +51,22 @@ spec:
           volumeMounts:
             - name: registro-cobros
               mountPath: /data
-          # Arranque y disponibilidad en /salud/listo, vida en /salud/vivo
+          # Las tres sondas consultan /healthz, que responde 200 cuando terminó de arrancar
           startupProbe:
             httpGet:
-              path: /salud/listo
+              path: /healthz
               port: salud
             periodSeconds: 5
             failureThreshold: 36
           readinessProbe:
             httpGet:
-              path: /salud/listo
+              path: /healthz
               port: salud
             periodSeconds: 10
             timeoutSeconds: 3
           livenessProbe:
             httpGet:
-              path: /salud/vivo
+              path: /healthz
               port: salud
             periodSeconds: 20
             timeoutSeconds: 3
