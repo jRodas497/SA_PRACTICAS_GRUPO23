@@ -302,7 +302,7 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c ka
 
 Sobre los productores: uno que escribe en un tópico inexistente espera hasta `max.block.ms` antes de fallar, y el valor por defecto en Kafka es 60 s. El [productor de órdenes](../producer/README.md#productor-kafka) lo fija en la mitad de `ESPERA_CONFIRMACION`, con un máximo de 5000 ms. Con el valor por defecto de 10 s queda en 5000 ms. Sale del código y de su documentación, no se midió. El productor de órdenes solo escribe en `ordenes.creadas`, así que borrar `ordenes-dlq` no lo afecta.
 
-**Con el consumidor corriendo.** Volver a crear el tópico no alcanza: el consumidor sigue en `1/1` y con `RESTARTS` en 0, pero no se recupera solo y hay que reiniciarlo. Hay dos casos, según el tópico que se borre. En los dos, el borrado elimina el tópico y sus mensajes.
+**Con el consumidor corriendo.** Volver a crear el tópico no alcanza: el consumidor sigue en `1/1` y con `RESTARTS` en 0, pero no se recupera solo y hay que reiniciarlo. Hay tres casos, según el tópico que se borre. En los tres, el borrado elimina el tópico y sus mensajes.
 
 *Caso `ordenes-creadas`.* El consumidor lee de este tópico.
 
@@ -354,7 +354,45 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout status deployment/co
 kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/consumidor-pagos -- /app/cobros resumen
 ```
 
-En los dos casos el `Ready` del consumidor no avisa del problema, porque la sonda no revisa Kafka. Hay que mirar el log y el consumer group.
+*Caso `ordenes-dlq`.* El consumidor escribe en este tópico las órdenes que no puede procesar. Lo que pasa depende de si ya publicó ahí desde que arrancó. Primero, el caso en que sí publicó (por ejemplo, después de probar la DLQ con una clave `falla-cobro-`):
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 delete kafkatopic ordenes-dlq
+kubectl --context kind-ticketera-p3 -n ticketera-p3 apply -f infra/kafka/topics.yaml
+kubectl --context kind-ticketera-p3 -n ticketera-p3 wait --for=condition=Ready kafkatopic/ordenes-dlq --timeout=60s
+```
+
+El consumidor sigue en `1/1`. La próxima orden cuyo cobro falle ya no puede enviarse a la DLQ. En el log aparece `no se pudo terminar el mensaje; se reintenta el mismo sin confirmar su offset`, con el número de `intento` subiendo y el error `publicar en ordenes.dlq: UNKNOWN_TOPIC_ID`. La espera entre intentos sube hasta un máximo de 5 s. En el resumen del registro, `reintentando` vale 1, y el tópico nuevo queda sin mensajes. Se dejó más de 20 s con 8 intentos y no se recuperó solo.
+
+Para confirmarlo se mira el log, el resumen y los offsets de `ordenes.dlq`, que mientras reintenta salen como `ordenes.dlq:0:0`:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 logs deploy/consumidor-pagos --tail=20
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/consumidor-pagos -- /app/cobros resumen
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic ordenes.dlq
+```
+
+El arreglo es el mismo reinicio:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout restart deployment/consumidor-pagos
+kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout status deployment/consumidor-pagos --timeout=180s
+```
+
+Unos 3 s después de arrancar el pod nuevo, el mensaje pendiente llega a la DLQ. `reintentando` vuelve a 0 y `cobros` no cambia, porque esa orden nunca se cobró: el cobro falló tres veces y la orden fue a la DLQ.
+
+Si el consumidor nunca había publicado en `ordenes-dlq` desde que arrancó, el mismo borrado no lo afecta: publica en el tópico nuevo sin reiniciar.
+
+**Regla general.** Cualquier tópico que el consumidor ya haya usado y que se borre y se recree obliga a volver a aplicar el manifiesto y reiniciar el consumidor. Lo que cambia es el síntoma:
+
+| Tópico | Síntoma |
+|---|---|
+| `ordenes-creadas` | El log repite `UNKNOWN_TOPIC_ID` al leer y el consumidor no procesa |
+| `pagos-procesados` | En el resumen, `sinPublicar` vale 1 |
+| `ordenes-dlq` | En el resumen, `reintentando` vale 1 |
+
+En los tres casos el `Ready` del consumidor no avisa del problema, porque la sonda no revisa Kafka. Hay que mirar el log y el consumer group.
 
 #### C. Pod de Apicurio eliminado
 
