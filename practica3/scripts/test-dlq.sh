@@ -27,7 +27,8 @@ NAMESPACE="${NAMESPACE:-ticketera-p3}"
 LIMITE_SEGUNDOS="${LIMITE_SEGUNDOS:-300}"
 marca="$(date +%Y%m%d-%H%M%S)"
 evid="${EVIDENCIA_DIR:-$raiz/evidence/dlq/$marca}"
-clave="falla-cobro-$marca"
+# "dlq-" después del prefijo: si siguiera un dígito (la fecha), la pasarela fallaría solo esa cantidad de veces
+clave="falla-cobro-dlq-$marca"
 
 veces=3
 case "${1:-}" in

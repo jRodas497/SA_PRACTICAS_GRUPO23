@@ -1,0 +1,30 @@
+[OK] [antes-de-cobro] Failpoint armado: PAGOS_FAILPOINT=antes-de-cobro PAGOS_FAILPOINT_CLAVE=dup-antes-de-cobro-20261215-093838
+[OK] [antes-de-cobro] 100 OrdenCreada iguales confirmados por Kafka: orden e67548c7-2ad3-35df-a9c0-d3a774cef653 en ordenes.creadas-1, offsets 100 a 199
+[OK] [antes-de-cobro] Consumidor detenido en el failpoint sin commit: offset confirmado de ordenes.creadas-1 = 100 (primer duplicado en 100)
+[OK] [antes-de-cobro] Pod consumidor-pagos-5687b9c87b-5dcbg eliminado sin espera (como un SIGKILL): cae antes del commit
+[OK] [antes-de-cobro] Pod nuevo consumidor-pagos-5687b9c87b-fkpnp listo; recibe otra vez los mensajes sin commit
+[OK] [antes-de-cobro] Grupo pagos sin pendientes: offset confirmado de ordenes.creadas-1 = 200
+[OK] [antes-de-cobro] Registro de cobros: exactamente 1 cobro para dup-antes-de-cobro-20261215-093838 (pagoId pago-82737ff8-6cd8-49bc-937c-6107cf6d197b, publicado)
+[OK] [antes-de-cobro] 1 PagoProcesado en pagos.procesados con clave e67548c7-2ad3-35df-a9c0-d3a774cef653 y pagoId pago-82737ff8-6cd8-49bc-937c-6107cf6d197b
+[OK] [antes-de-cobro] Nada de la orden en ordenes.dlq
+[OK] [antes-de-cobro] Redis pagos:idempotency:dup-antes-de-cobro-20261215-093838 = COMPLETADO, TTL 86339 s
+[OK] [despues-de-cobro] Failpoint armado: PAGOS_FAILPOINT=despues-de-cobro PAGOS_FAILPOINT_CLAVE=dup-despues-de-cobro-20261215-093838
+[OK] [despues-de-cobro] 100 OrdenCreada iguales confirmados por Kafka: orden 9808c1a6-1a47-3775-bca4-b955a2c11e86 en ordenes.creadas-2, offsets 0 a 99
+[OK] [despues-de-cobro] Consumidor detenido en el failpoint sin commit: offset confirmado de ordenes.creadas-2 = - (primer duplicado en 0)
+[OK] [despues-de-cobro] Pod consumidor-pagos-d5fc4469b-x85vx eliminado sin espera (como un SIGKILL): cae antes del commit
+[OK] [despues-de-cobro] Pod nuevo consumidor-pagos-d5fc4469b-hf8wf listo; recibe otra vez los mensajes sin commit
+[OK] [despues-de-cobro] Grupo pagos sin pendientes: offset confirmado de ordenes.creadas-2 = 100
+[OK] [despues-de-cobro] Registro de cobros: exactamente 1 cobro para dup-despues-de-cobro-20261215-093838 (pagoId pago-d5ba95fa-8f2d-4351-a659-d9d46ac5c200, publicado)
+[OK] [despues-de-cobro] 1 PagoProcesado en pagos.procesados con clave 9808c1a6-1a47-3775-bca4-b955a2c11e86 y pagoId pago-d5ba95fa-8f2d-4351-a659-d9d46ac5c200
+[OK] [despues-de-cobro] Nada de la orden en ordenes.dlq
+[OK] [despues-de-cobro] Redis pagos:idempotency:dup-despues-de-cobro-20261215-093838 = COMPLETADO, TTL 86332 s
+[OK] [antes-de-commit] Failpoint armado: PAGOS_FAILPOINT=antes-de-commit PAGOS_FAILPOINT_CLAVE=dup-antes-de-commit-20261215-093838
+[OK] [antes-de-commit] 100 OrdenCreada iguales confirmados por Kafka: orden be18ade8-a8a4-393d-8044-7767c95566f0 en ordenes.creadas-2, offsets 100 a 199
+[OK] [antes-de-commit] Consumidor detenido en el failpoint sin commit: offset confirmado de ordenes.creadas-2 = 100 (primer duplicado en 100)
+[OK] [antes-de-commit] Pod consumidor-pagos-77858b66f8-m97nr eliminado sin espera (como un SIGKILL): cae antes del commit
+[OK] [antes-de-commit] Pod nuevo consumidor-pagos-77858b66f8-wf8zq listo; recibe otra vez los mensajes sin commit
+[OK] [antes-de-commit] Grupo pagos sin pendientes: offset confirmado de ordenes.creadas-2 = 200
+[OK] [antes-de-commit] Registro de cobros: exactamente 1 cobro para dup-antes-de-commit-20261215-093838 (pagoId pago-4eeb7d9f-e47c-429c-8a1c-4b12f3ad340b, publicado)
+[OK] [antes-de-commit] 1 PagoProcesado en pagos.procesados con clave be18ade8-a8a4-393d-8044-7767c95566f0 y pagoId pago-4eeb7d9f-e47c-429c-8a1c-4b12f3ad340b
+[OK] [antes-de-commit] Nada de la orden en ordenes.dlq
+[OK] [antes-de-commit] Redis pagos:idempotency:dup-antes-de-commit-20261215-093838 = COMPLETADO, TTL 86338 s

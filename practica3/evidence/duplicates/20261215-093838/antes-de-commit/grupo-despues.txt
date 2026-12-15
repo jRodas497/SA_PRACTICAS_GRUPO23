@@ -1,0 +1,5 @@
+
+GROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                           HOST            CLIENT-ID
+pagos           ordenes.creadas 0          3               3               0               consumidor-pagos-6c47c2bf-d282-46bb-95fd-09d68f74f7eb /10.210.0.30    consumidor-pagos
+pagos           ordenes.creadas 1          200             200             0               consumidor-pagos-6c47c2bf-d282-46bb-95fd-09d68f74f7eb /10.210.0.30    consumidor-pagos
+pagos           ordenes.creadas 2          200             200             0               consumidor-pagos-6c47c2bf-d282-46bb-95fd-09d68f74f7eb /10.210.0.30    consumidor-pagos

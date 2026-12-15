@@ -1,0 +1,9 @@
+{
+  "ordenId": "bed5947a-2dbb-3585-b232-b5658cb209da",
+  "estado": "ESTADO_ORDEN_PENDIENTE_PAGO",
+  "fecha": "2026-12-15T15:45:20.150Z",
+  "topico": "ordenes.creadas",
+  "particion": 1,
+  "offset": "200",
+  "versionEsquema": 1
+}

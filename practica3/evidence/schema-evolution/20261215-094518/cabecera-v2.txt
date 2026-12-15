@@ -1,0 +1,1 @@
+Bytes 0 a 4: 00 00 00 00 04 -> id de esquema 4

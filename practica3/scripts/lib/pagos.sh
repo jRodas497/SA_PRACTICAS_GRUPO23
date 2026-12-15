@@ -64,9 +64,12 @@ offset_confirmado() {
   awk -v t="$TOPICO_ORDENES_CREADAS" -v p="$2" '$2 == t && $3 == p { print $4; exit }' "$1"
 }
 
-# lag_total ARCHIVO: suma del LAG del grupo en ordenes.creadas; imprime "?" si alguna partición no tiene offset
+# lag_total ARCHIVO: suma del LAG del grupo en ordenes.creadas. Una partición sin offset confirmado muestra
+# LAG "-": si está vacía (LOG-END-OFFSET 0) no tiene pendientes; si tiene mensajes, el lag es desconocido ("?")
 lag_total() {
-  awk -v t="$TOPICO_ORDENES_CREADAS" '$2 == t { if ($6 !~ /^[0-9]+$/) { d = 1 } else { s += $6 } }
+  awk -v t="$TOPICO_ORDENES_CREADAS" '$2 == t {
+      if ($6 ~ /^[0-9]+$/) { s += $6 } else if ($5 != "0") { d = 1 }
+    }
     END { if (d) print "?"; else print s + 0 }' "$1"
 }
 

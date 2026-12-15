@@ -1,0 +1,7 @@
+[OK] 3 OrdenCreada con clave falla-cobro-dlq-20261215-094317 (orden d180b2ba-b278-3009-b72a-a45ebaf2a509) confirmados por Kafka
+[OK] Grupo pagos sin pendientes en ordenes.creadas
+[OK] 1 OrdenDLQ en ordenes.dlq con clave d180b2ba-b278-3009-b72a-a45ebaf2a509 y tipo COBRO_FALLIDO
+[OK] Registro de cobros: 0 cobros, 3 intentos fallidos (falla técnica del cobro simulado (intento 3, clave con el prefijo de prueba "falla-cobro-")), enDLQ
+[OK] Ningún PagoProcesado de la orden
+[OK] Redis pagos:idempotency:falla-cobro-dlq-20261215-094317 = EN_DLQ
+Intentos en el log: 3
