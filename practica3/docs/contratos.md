@@ -81,7 +81,7 @@ Consecuencias:
 ## Ejemplo con grpcurl
 
 ```bash
-grpcurl -plaintext -d '{
+grpcurl -plaintext -emit-defaults -d '{
   "evento_id": "EVT-ESTADIO-0001",
   "asiento": "NORTE-F05-12",
   "monto": 35000,
@@ -106,7 +106,9 @@ Respuesta esperada; `fecha`, `particion` y `offset` dependen de la llamada y del
 }
 ```
 
-`grpcurl` muestra los `int64` como texto (`"offset": "0"`); así lo define el mapeo JSON de protobuf.
+`grpcurl` muestra los `int64` como texto (`"offset": "0"`); así lo define el mapeo JSON de protobuf. Ese
+mapeo también omite los campos que tienen su valor por defecto: sin `-emit-defaults`, una orden en la
+partición 0 o en el offset 0 llega sin `particion` o sin `offset`.
 
 ## Decisiones pendientes de acuerdo
 

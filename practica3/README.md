@@ -30,6 +30,11 @@ Prueba de duplicados: [scripts/publish-duplicates.sh](scripts/publish-duplicates
 `OrdenCreada` 100 veces desde un Job en el clúster (detalles en
 [producer/README.md](producer/README.md#herramienta-de-duplicados)).
 
+Evolución de esquema: [scripts/schema-evolution.sh](scripts/schema-evolution.sh) comprueba que la regla es
+BACKWARD, publica una orden con v1 y otra con v2 cambiando `ORDEN_ESQUEMA_VERSION` del productor, verifica
+que el consumidor procesó las dos sin reiniciarse y que el Registry rechaza el esquema incompatible
+(detalles en [schemas/README.md](schemas/README.md#cómo-se-demuestra)).
+
 Pruebas del contrato Avro y del productor, sin Kafka ni Registry:
 
 ```bash
