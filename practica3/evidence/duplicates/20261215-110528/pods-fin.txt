@@ -1,0 +1,9 @@
+NAME                                         READY   STATUS      RESTARTS      AGE    IP            NODE                         NOMINATED NODE   READINESS GATES
+apicurio-registry-5567fc76f8-8p77x           1/1     Running     4 (25m ago)   131m   10.210.0.9    ticketera-p3-control-plane   <none>           <none>
+consumidor-pagos-86dc894645-vmq55            1/1     Running     0             6s     10.210.0.38   ticketera-p3-control-plane   <none>           <none>
+productor-ordenes-86d7b8457-lnm2g            1/1     Running     4 (25m ago)   81m    10.210.0.33   ticketera-p3-control-plane   <none>           <none>
+publicar-duplicados-20261215-110539-cg6kl    0/1     Completed   0             83s    10.210.0.36   ticketera-p3-control-plane   <none>           <none>
+redis-7bbf59dc6d-f77mh                       1/1     Running     0             131m   10.210.0.11   ticketera-p3-control-plane   <none>           <none>
+strimzi-cluster-operator-7cfdf9b476-bb4x4    1/1     Running     4 (40m ago)   133m   10.210.0.5    ticketera-p3-control-plane   <none>           <none>
+ticketera-entity-operator-6755d56b4b-pmjd2   1/1     Running     0             132m   10.210.0.8    ticketera-p3-control-plane   <none>           <none>
+ticketera-mixto-0                            1/1     Running     0             25m    10.210.0.34   ticketera-p3-control-plane   <none>           <none>

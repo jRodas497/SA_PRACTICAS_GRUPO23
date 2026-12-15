@@ -1,0 +1,2 @@
+Warning: Immediate deletion does not wait for confirmation that the running resource has been terminated. The resource may continue to run on the cluster indefinitely.
+pod "consumidor-pagos-796c89f54d-ctfbv" force deleted from ticketera-p3 namespace

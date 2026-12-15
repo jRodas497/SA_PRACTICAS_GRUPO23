@@ -164,8 +164,14 @@ docker run --rm --entrypoint java -e KAFKA_BOOTSTRAP_SERVERS=<bootstrap> \
   -cp /app/productor-ordenes.jar ticketera.ordenes.duplicados.HerramientaDuplicados --veces 100
 ```
 
-## Pendiente de la plataforma
+## Comprobado en el clúster
 
-- Publicación real en `ordenes.creadas` con Kafka de Strimzi: partición por clave, offset y `ProducerId`.
-- `RegistryRealTest` contra el Apicurio del clúster.
-- `scripts/publish-duplicates.sh` en el clúster: 100 confirmados con offsets consecutivos.
+- Publicación real en `ordenes.creadas` con Kafka de Strimzi: las 100 copias de cada orden quedaron en la
+  misma partición, elegida por la clave, con 100 confirmados y offsets consecutivos (por ejemplo,
+  `ordenes.creadas-1`, offsets 100 a 199). Evidencia en `publicacion.json` de cada ronda de
+  [`evidence/duplicates/20261215-093838/`](../evidence/duplicates/20261215-093838/).
+- Serializador contra el Apicurio del clúster: `scripts/schema-evolution.sh` comprobó que la cabecera de
+  cada mensaje lleva el id que asignó el Registry (1 para v1 y 4 para v2), en
+  [`evidence/schema-evolution/20261215-094518/`](../evidence/schema-evolution/20261215-094518/).
+  `RegistryRealTest` sigue siendo una prueba local opcional: solo corre si se pasa
+  `-Dticketera.registry.url`.

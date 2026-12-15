@@ -1,0 +1,8 @@
+Fecha: 2026-12-15T17:05:29Z
+Contexto: kind-ticketera-p3
+Namespace: ticketera-p3
+Commit: a183965
+Broker: ticketera-mixto-0
+Veces: 100
+Puntos: despues-de-cobro
+Borrar Redis: 1
