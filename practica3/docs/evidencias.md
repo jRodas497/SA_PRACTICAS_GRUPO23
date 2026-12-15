@@ -4,7 +4,7 @@ Consolidado de la evidencia del consumidor de pagos (T17 a T24). Cada fila dice 
 queda y su estado. **Un resultado se anota solo después de ejecutarlo**, con la fecha, el commit y la
 carpeta de `evidence/` que lo respalda. Estados: **Pendiente** (no se ha ejecutado), **Cumple**, **No cumple**.
 
-Última actualización: 2026-12-14.
+Última actualización: 2026-12-15.
 
 ## 1. Verificaciones locales
 
@@ -16,7 +16,7 @@ carpeta de `evidence/` que lo respalda. Estados: **Pendiente** (no se ha ejecuta
 | L4 | Compilación y análisis estático | `cd consumer && go vet ./...` en `golang:1.27.5-trixie` (contenedor con 1800 MB, `GOFLAGS=-p=1`) | Cumple (2026-12-14, commit `95507cc`) | `=== VET_OK ===`: sin advertencias |
 | L5 | Pruebas unitarias | `cd consumer && go test -count=1 ./...` en el mismo contenedor | Cumple (2026-12-14, commit `95507cc`) | `ok` en los 10 paquetes con pruebas: `cmd/cobros`, `codec`, `config`, `eventos`, `idempotencia`, `ledger` (2,8 s), `pasarela`, `procesador` (0,25 s), `registro` y `salud`. `cmd/consumidor` e `internal/consumidor` no tienen pruebas unitarias (se prueban en el clúster) |
 | L6 | Escenarios de caída y duplicados (unitarios) | Incluidos en L5 (`internal/procesador`) | Cumple (2026-12-14, commit `95507cc`) | Pasan todos los escenarios de la sección 3 |
-| L7 | Imagen del consumidor | `docker build -f consumer/Dockerfile -t ticketera/consumidor-pagos:dev .` (desde `practica3/`) | **Pendiente** | No construida, por la misma limitación de memoria que L4 |
+| L7 | Imagen del consumidor | `infra/install.sh` la construye con `consumer/Dockerfile` y la carga en kind | Cumple (2026-12-15) | Construida y desplegada: `consumidor-pagos` llegó a `1/1 Running` con las sondas `/healthz`, sin reinicios |
 
 ## 2. Pruebas en el clúster (kind, namespace `ticketera-p3`)
 
@@ -25,15 +25,21 @@ por la instalación, el productor (I2) y el Deployment `consumidor-pagos` con la
 
 | # | Requisito del enunciado | Cómo | Evidencia | Estado |
 |---|---|---|---|---|
-| K1 | 100 publicaciones del mismo evento → exactamente un cobro | `scripts/test-duplicates.sh --punto ninguno` | `evidence/duplicates/<fecha>/ninguno/` | **Pendiente** |
-| K2 | Caída antes de cobrar → un cobro al volver | `scripts/test-duplicates.sh --punto antes-de-cobro` | `evidence/duplicates/<fecha>/antes-de-cobro/` | **Pendiente** |
-| K3 | Caída después de cobrar y antes del offset → sin segundo cobro | `scripts/test-duplicates.sh --punto despues-de-cobro` | `evidence/duplicates/<fecha>/despues-de-cobro/` | **Pendiente** |
-| K4 | Reinicio antes del commit → el duplicado se ignora | `scripts/test-duplicates.sh --punto antes-de-commit` | `evidence/duplicates/<fecha>/antes-de-commit/` | **Pendiente** |
-| K5 | Redis sin la clave → el registro impide el segundo cobro | `scripts/test-duplicates.sh --punto despues-de-cobro --borrar-redis` | `evidence/duplicates/<fecha>/` | **Pendiente** |
-| K6 | 3 fallas del cobro → DLQ con ACK antes del commit | `scripts/test-dlq.sh` | `evidence/dlq/<fecha>/` | **Pendiente** |
-| K7 | Evento v2 leído con el lector v1 sin reiniciar el consumidor | `scripts/schema-evolution.sh` (I2) | `evidence/schema-evolution/<fecha>/` | **Pendiente** de la parte del consumidor |
-| K8 | Clave en Redis con `EX 86400` | Lo revisan K1 a K5 (`redis.txt`: valor y TTL ≤ 86400) | — | **Pendiente** |
-| K9 | `enable.auto.commit = false` y commit manual | Log de arranque (`"enableAutoCommit":false`) y `grupo-en-failpoint.txt` de K2 a K4 (el offset no avanza mientras el consumidor está detenido) | — | **Pendiente** |
+| K1 | 100 publicaciones del mismo evento → exactamente un cobro | Cada ronda de K2 a K4 publica 100 veces el mismo evento | `evidence/duplicates/20261215-093838/` | Cumple (2026-12-15): en las 3 rondas, 100 envíos confirmados con `acks=all`, 1 cobro, 1 `PagoProcesado` con el pagoId del registro y nada en la DLQ |
+| K2 | Caída antes de cobrar → un cobro al volver | `scripts/test-duplicates.sh` (ronda `antes-de-cobro`) | `evidence/duplicates/20261215-093838/antes-de-cobro/` | Cumple (2026-12-15): detenido con el offset de `ordenes.creadas-1` en 100 (primer duplicado en 100); tras el SIGKILL, offset 200, 1 cobro (`pago-82737ff8-…`), 1 `PagoProcesado` |
+| K3 | Caída después de cobrar y antes del offset → sin segundo cobro | `scripts/test-duplicates.sh` (ronda `despues-de-cobro`) | `evidence/duplicates/20261215-093838/despues-de-cobro/` | Cumple (2026-12-15): detenido sin offset confirmado en `ordenes.creadas-2` (primer duplicado en 0); tras el SIGKILL, offset 100, 1 cobro (`pago-d5ba95fa-…`), 1 `PagoProcesado` |
+| K4 | Reinicio antes del commit → el duplicado se ignora | `scripts/test-duplicates.sh` (ronda `antes-de-commit`) | `evidence/duplicates/20261215-093838/antes-de-commit/` | Cumple (2026-12-15): detenido con el offset de `ordenes.creadas-2` en 100 (primer duplicado en 100); tras el SIGKILL, offset 200, 1 cobro (`pago-4eeb7d9f-…`), 1 `PagoProcesado` |
+| K5 | Redis sin la clave → el registro impide el segundo cobro | `scripts/test-duplicates.sh --punto despues-de-cobro --borrar-redis` | `evidence/duplicates/<fecha>/` | **Pendiente** (opcional; cubierto en unitarias por `TestClaveBorradaDeRedisNoCobraOtraVez`) |
+| K6 | 3 fallas del cobro → DLQ con ACK antes del commit | `scripts/test-dlq.sh` (3 publicaciones de la misma orden) | `evidence/dlq/20261215-094317/` | Cumple (2026-12-15): 1 `OrdenDLQ` `COBRO_FALLIDO`, 3 intentos en el registro y en el log, 0 cobros, 0 `PagoProcesado`, Redis `EN_DLQ`, grupo sin pendientes; los 2 duplicados se ignoraron |
+| K7 | Evento v2 leído con el lector v1 sin reiniciar el consumidor, y rechazo del incompatible | `scripts/schema-evolution.sh` (I2) | `evidence/schema-evolution/20261215-094518/` | Cumple (2026-12-15): evento v1 (id 1) y v2 (id 4) procesados con 1 `PagoProcesado` cada uno y nada en la DLQ, mismo pod con 0 reinicios; el incompatible recibió HTTP 409 y la última versión siguió siendo la 2 |
+| K8 | Clave en Redis con `EX 86400` | `redis.txt` de cada ronda de K2 a K4 | `evidence/duplicates/20261215-093838/*/redis.txt` | Cumple (2026-12-15): `COMPLETADO\|ordenId\|huella` con TTL 86339, 86332 y 86338 s |
+| K9 | `enable.auto.commit = false` y commit manual | Log de arranque y `grupo-en-failpoint.txt` de K2 a K4 | `evidence/duplicates/20261215-093838/*/` | Cumple (2026-12-15): el log de arranque de cada pod dice `"enableAutoCommit":false`; con el consumidor detenido el offset no avanzó, y solo avanzó al terminar |
+
+Las corridas de K1 a K9 usaron el commit `1541ed0` (PR #24) más dos correcciones de los scripts de
+prueba, sin cambios en el consumidor: `lag_total` ya no confunde una partición vacía con pendientes, y la
+clave de `test-dlq.sh` es `falla-cobro-dlq-<fecha>` (con un dígito después del prefijo, la pasarela solo falla
+esa cantidad de veces). Una corrida anterior falló por esos dos errores de los scripts; en ella el consumidor
+también había registrado un solo cobro.
 
 Con `scripts/test-duplicates.sh` sin opciones se corren K2, K3 y K4 seguidas (100 publicaciones cada una).
 Cada ronda deja: la publicación (`publicacion.json`), el log del pod que cayó, el grupo antes, durante y
