@@ -1,0 +1,83 @@
+# Productor de órdenes: recibe CrearOrden por gRPC y publica en Kafka
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productor-ordenes
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: productor-ordenes
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: productor-ordenes
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: productor-ordenes
+        app.kubernetes.io/part-of: ticketera-p3
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: productor-ordenes
+          image: ticketera/productor-ordenes:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 50051
+          envFrom:
+            - configMapRef:
+                name: configuracion-aplicaciones
+          # Versión del esquema fuera del ConfigMap, para cambiarla sobre el Deployment
+          env:
+            - name: ORDEN_ESQUEMA_VERSION
+              value: "1"
+          # Usuario sin privilegios de la imagen
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          # Sondas de salud por gRPC, con hasta 3 minutos de margen para el arranque de la JVM
+          startupProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 20
+            timeoutSeconds: 3
+          # Memoria de la JVM, que usa como heap máximo el 75 % del límite
+          resources:
+            requests:
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+---
+# API gRPC del productor dentro del clúster
+apiVersion: v1
+kind: Service
+metadata:
+  name: productor-ordenes
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: productor-ordenes
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  selector:
+    app.kubernetes.io/name: productor-ordenes
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: grpc
