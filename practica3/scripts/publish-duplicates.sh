@@ -8,7 +8,7 @@
 # offsetFinal (y error si falló). El log del Job va a stderr. Sale con 0 solo si Kafka confirmó los N envíos
 # con acks=all, con 1 si falló la publicación y con 2 si las opciones o la configuración no son válidas.
 #
-# Variables (valores provisionales hasta que docs/config-p3.md fije los nombres):
+# Variables (los valores por defecto son los de docs/config-p3.md):
 #   KUBE_CONTEXT             contexto de kubectl; por defecto el actual. Solo acepta contextos kind-*
 #   NAMESPACE                ticketera-p3
 #   IMAGEN_PRODUCTOR         ticketera/productor-ordenes:dev (cargada con kind load docker-image)

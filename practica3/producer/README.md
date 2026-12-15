@@ -29,7 +29,9 @@ Todo se configura por variables de entorno. Sin las dos obligatorias el producto
 | `ESPERA_CONFIRMACION` | `10s` | Cuánto espera la confirmación de Kafka antes de responder `UNAVAILABLE` |
 | `GRPC_PORT` | `50051` | Puerto del servidor gRPC |
 
-Los nombres de Services y URLs definitivos los fija `docs/config-p3.md` (integrante 1).
+Los nombres de Services y URLs están en `docs/config-p3.md` (integrante 1): dentro del clúster,
+`KAFKA_BOOTSTRAP_SERVERS=ticketera-kafka-bootstrap:9092` y
+`SCHEMA_REGISTRY_URL=http://apicurio-registry:8080/apis/ccompat/v7`.
 
 ## Productor Kafka
 
