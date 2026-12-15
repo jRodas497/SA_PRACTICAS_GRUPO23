@@ -133,6 +133,60 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c ka
   /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group pagos
 ```
 
+Si en alguna partición `CURRENT-OFFSET` y `LAG` salen con `-`, es que el grupo todavía no tiene un offset confirmado ahí. En un clúster nuevo es lo normal, porque el consumidor no confirmó nada hasta que le llegue un mensaje de esa partición.
+
+**Consumidor.** El pod debe estar `Running` y `READY 1/1`:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pods -l app.kubernetes.io/name=consumidor-pagos
+```
+
+En el log tienen que aparecer las líneas `consumidor de pagos listo` y `particiones asignadas`. El log sale en JSON, pero el `grep` funciona igual:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 logs deploy/consumidor-pagos | grep -E "consumidor de pagos listo|particiones asignadas"
+```
+
+El resumen del registro de cobros se pide con la herramienta `cobros` que viene dentro de la imagen:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/consumidor-pagos -- /app/cobros resumen
+```
+
+Devuelve un JSON con `cobros`, `aprobados`, `rechazados`, `sinPublicar`, `reintentando` y `enDLQ`. Para saber si está procesando de verdad hay que mirar el `LAG` del grupo `pagos` con el comando de más arriba. Que el pod esté `Ready` no alcanza.
+
+**Mensaje que va a la DLQ.** La pasarela simulada falla siempre con las claves que empiezan con `falla-cobro-`. Se publica una orden con una clave así, usando el mismo script de las 100 publicaciones (si se repite la prueba hay que cambiar el final de la clave):
+
+```bash
+KUBE_CONTEXT=kind-ticketera-p3 scripts/publish-duplicates.sh --veces 3 --idempotency-key falla-cobro-dlq-01
+```
+
+El primer mensaje va a la DLQ y los otros dos se ignoran como duplicados. En el log del consumidor se ven los tres intentos del cobro y después el envío a la DLQ, con `tipoError` `COBRO_FALLIDO` e `intentos` 3:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 logs deploy/consumidor-pagos | grep -E "falló el cobro simulado|mensaje enviado a la DLQ"
+```
+
+Para ver el mensaje en `ordenes.dlq`, el offset final de la partición tiene que haber subido 1:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic ordenes.dlq
+```
+
+Y en el resumen del registro, `enDLQ` sube 1 y `cobros` no cambia:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/consumidor-pagos -- /app/cobros resumen
+```
+
+Entre la reserva de la clave y la publicación en la DLQ pasan unos 3 s, medidos en el log: el cobro se reintenta con una pausa de 1 s después del primer fallo y de 2 s después del segundo.
+
+La parte de la clave que sigue a `falla-cobro-` cambia el resultado:
+
+- Si justo después de `falla-cobro-` no hay un dígito del 1 al 9 (como en `falla-cobro-dlq-01`), el cobro falla siempre y la orden termina en la DLQ.
+- Si justo después viene un dígito `n` del 1 al 9 (como en `falla-cobro-2-orden`), el cobro falla `n` veces. Con 1 o 2 fallos, al final aprueba y la orden se cobra. Con 3 o más, el consumidor se rinde al tercer intento y la orden también va a la DLQ, porque el máximo es de 3 intentos.
+
 ### 2.5 Acceso desde la máquina
 
 Los servicios no se publican en puertos del equipo. Se usa `port-forward`, y cada comando se queda corriendo en su terminal.
