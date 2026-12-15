@@ -1,0 +1,15 @@
+# Se reserva el volumen del registro de cobros del consumidor de pagos
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pagos-ledger
+  namespace: ticketera-p3
+  labels:
+    app.kubernetes.io/name: pagos-ledger
+    app.kubernetes.io/part-of: ticketera-p3
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,7 @@
+# Se crea el namespace donde viven todos los recursos de la práctica
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ticketera-p3
+  labels:
+    app.kubernetes.io/part-of: ticketera-p3
