@@ -23,6 +23,10 @@ El recorrido completo está en [diagrama-eventos.drawio](diagrama-eventos.drawio
 
 ![Diagrama del flujo de eventos de órdenes](diagrama-eventos.jpg)
 
+El segundo diagrama muestra cómo el consumidor procesa cada orden una sola vez: reserva la clave en Redis, revisa el registro de cobros, cobra, publica `PagoProcesado` y solo al final confirma el offset. La fuente editable está en [secuencia-consumidor.drawio](diagramas/secuencia-consumidor.drawio). El detalle de cada paso y de la recuperación ante caídas está en [consumidor-idempotente.md](consumidor-idempotente.md). La matriz de decisiones técnicas está en [decisiones.md](decisiones.md) y los resultados de las pruebas en [evidencias.md](evidencias.md).
+
+![Diagrama de secuencia del consumidor idempotente](diagramas/secuencia-consumidor.png)
+
 ## 2. Desarrollo
 
 ### 2.1 Requisitos
@@ -553,7 +557,7 @@ kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/redis -c redis -
 
 **Tiempo.** Unos 7 s después de reiniciar el consumidor.
 
-**Evidencia.** Las corridas guardadas en `evidence/duplicates/` todavía no incluyen `--borrar-redis`: en [evidencias.md](evidencias.md) la fila K5 sigue pendiente. Por ahora el caso lo cubre la prueba unitaria `TestClaveBorradaDeRedisNoCobraOtraVez` de [procesador_test.go](../consumer/internal/procesador/procesador_test.go). El caso inverso lo cubre `TestRegistroPerdidoConRedisCompletadoNoCobra`: el registro de cobros se pierde y Redis sigue en `COMPLETADO`.
+**Evidencia.** La corrida `evidence/duplicates/20261215-110528/` usó este mismo comando con 100 publicaciones. El script borró la clave mientras el consumidor estaba detenido después de cobrar (`DEL` = 1, en `despues-de-cobro/redis-del.txt`) y mató el pod. El pod nuevo dejó exactamente 1 cobro y 1 `PagoProcesado` con el mismo `pagoId`, nada en `ordenes.dlq`, la clave otra vez en `COMPLETADO` y el grupo `pagos` sin pendientes. Es la fila K5 de [evidencias.md](evidencias.md). El caso también lo cubre la prueba unitaria `TestClaveBorradaDeRedisNoCobraOtraVez` de [procesador_test.go](../consumer/internal/procesador/procesador_test.go). El caso inverso lo cubre `TestRegistroPerdidoConRedisCompletadoNoCobra`: el registro de cobros se pierde y Redis sigue en `COMPLETADO`.
 
 #### G. Consumidor reiniciado en pleno procesamiento
 

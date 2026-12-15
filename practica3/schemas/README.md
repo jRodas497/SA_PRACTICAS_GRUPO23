@@ -43,7 +43,11 @@ Se usa el formato de Confluent, que Apicurio entiende por su API compatible (`/a
   recibe `409` con `reader type: STRING not compatible with writer type: LONG at /fields/3/type`; y
   buscar un esquema ya registrado devuelve el mismo id aunque el JSON venga compacto o con las claves
   en otro orden. Con el serializador Java (T12), el cuerpo coincide con los fixtures y la cabecera lleva el
-  id que asignó el Registry. **Pendiente**: repetirlo en el Apicurio del clúster (T04).
+  id que asignó el Registry.
+- Comprobado también en el Apicurio del clúster con `scripts/schema-evolution.sh`
+  ([`evidence/schema-evolution/20261215-094518/`](../evidence/schema-evolution/20261215-094518/)): la
+  regla efectiva es BACKWARD, v1 tiene el id 1 y v2 el id 4, la cabecera de cada mensaje lleva el id de
+  su versión y el esquema incompatible recibe el mismo `409`.
 
 ## Tipos y reglas
 
@@ -108,7 +112,9 @@ la primera comprobación que falle. Cada corrida deja las respuestas crudas en
 
 Comprobado fuera del clúster: con un Apicurio 3.3.6 local y `kubectl` y `grpcurl` simulados, incluidos los
 casos de falla (sin BACKWARD, consumidor reiniciado, orden en la DLQ, id de esquema equivocado).
-**Pendiente**: la corrida en el clúster con el productor y el consumidor desplegados.
+Corrida en el clúster, con el productor y el consumidor desplegados: los 6 pasos en `[OK]`, en
+[`evidence/schema-evolution/20261215-094518/`](../evidence/schema-evolution/20261215-094518/)
+(fila K7 de [`docs/evidencias.md`](../docs/evidencias.md)).
 
 ## Fixtures
 
@@ -138,11 +144,11 @@ mvn test -Dtest=ContratoAvroTest                         # compara JSON, .bin y 
 mvn test -Dtest=ContratoAvroTest -Dfixtures.regenerar=true  # reescribe los .bin tras cambiar un JSON
 ```
 
-## Decisiones pendientes de acuerdo
+## Decisiones acordadas
 
-| Id | Decisión propuesta | Quién confirma |
+| Id | Decisión | Dónde se aplica |
 |---|---|---|
-| A1 | Formato Confluent por la API compatible de Apicurio | Integrante 1 (versión de Apicurio), integrante 3 (cliente Go) |
-| A2 | `fecha` como `string` ISO 8601 y `monto` como `long` en centavos | Todos |
-| A3 | Subject por tópico y productor sin autorregistro | Integrante 1 (registro en la instalación) |
-| A4 | Campos de `PagoProcesado` (incluido `motivo` opcional) y de `OrdenDLQ` | Integrante 3 |
+| A1 | Formato Confluent por la API compatible de Apicurio | Serializador del productor y codec del consumidor; comprobado en el clúster |
+| A2 | `fecha` como `string` ISO 8601 y `monto` como `long` en centavos | Esquemas `.avsc` y fixtures |
+| A3 | Subject por tópico y productor sin autorregistro | `infra/install.sh` registra los esquemas; el productor usa `auto.register.schemas=false` |
+| A4 | Campos de `PagoProcesado` (incluido `motivo` opcional) y de `OrdenDLQ` | Consumidor y fixtures |

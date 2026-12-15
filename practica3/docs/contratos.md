@@ -110,11 +110,11 @@ Respuesta esperada; `fecha`, `particion` y `offset` dependen de la llamada y del
 mapeo también omite los campos que tienen su valor por defecto: sin `-emit-defaults`, una orden en la
 partición 0 o en el offset 0 llega sin `particion` o sin `offset`.
 
-## Decisiones pendientes de acuerdo
+## Decisiones acordadas
 
-| Id | Decisión propuesta | Quién confirma |
+| Id | Decisión | Dónde se aplica |
 |---|---|---|
-| C1 | Paquete `ticketera.v1`, servicio `OrdenesService`, puerto 50051 | Todos |
-| C2 | `orden_id` determinista a partir de `idempotency_key` | Todos; integrante 3 lo usa en la comparación de datos |
-| C3 | `monto` en centavos como entero y `moneda` aparte | Todos |
-| C4 | Sin autenticación en esta práctica | Todos |
+| C1 | Paquete `ticketera.v1`, servicio `OrdenesService`, puerto 50051 | `proto/`, `infra/apps/configuracion.yaml` y `infra/apps/productor-ordenes.yaml` |
+| C2 | `orden_id` determinista a partir de `idempotency_key` | Productor y fixtures; el consumidor lo usa en la huella de idempotencia |
+| C3 | `monto` en centavos como entero y `moneda` aparte | Contrato gRPC y esquemas Avro |
+| C4 | Sin autenticación en esta práctica | Productor y manifiestos |

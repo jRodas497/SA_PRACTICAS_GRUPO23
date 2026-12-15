@@ -3,8 +3,8 @@
 Matriz de decisiones técnicas del consumidor de pagos (`consumer/`, integrante 3). El flujo está en
 [`consumidor-idempotente.md`](consumidor-idempotente.md) y la secuencia en
 [`diagramas/secuencia-consumidor.png`](diagramas/secuencia-consumidor.png) (fuente draw.io:
-[`secuencia-consumidor.drawio`](diagramas/secuencia-consumidor.drawio)). Las decisiones marcadas
-**provisional** esperan confirmación del equipo o de la ejecución en el clúster.
+[`secuencia-consumidor.drawio`](diagramas/secuencia-consumidor.drawio)). Todas las decisiones están en
+la versión desplegada y probada en el clúster ([`evidencias.md`](evidencias.md)).
 
 ## Preguntas que el diseño debe responder
 
@@ -77,7 +77,7 @@ Cómo se demuestra: las pruebas `TestCaidaDespuesDeCobrarYAntesDePublicar` y `Te
 | D1 | Clave Kafka | sin clave, `eventoId`, `idempotencyKey`, `ordenId` | `ordenId` | Ver primera pregunta | Una orden no se reparte entre particiones (no hace falta) |
 | D2 | Cuándo confirmar el offset | auto-commit; commit al recibir; commit al final | Manual, por partición, después del ACK del resultado o de la DLQ | Un mensaje sin resultado nunca queda confirmado | Al menos una vez: obliga a la idempotencia de D3 y D4 |
 | D3 | Reserva en Redis | solo `EN_PROCESO` con 24 h; reserva + lease corto | `SET NX EX 86400` de la clave + lease `SET NX PX 30000` con token y scripts Lua (comparar y cambiar) | El enunciado fija la clave de 24 h; el lease permite recuperar una caída en segundos sin esperar 24 h, y el token impide que un proceso viejo pise a otro | Un lease huérfano retrasa hasta 30 s la orden afectada |
-| D4 | Prueba durable del cobro | solo Redis; SQLite; PostgreSQL; bbolt | **bbolt** en el PVC `pagos-ledger` (**provisional**) | Transacciones ACID con fsync, Go puro (imagen distroless estática, sin cgo), compila con poca memoria, un archivo en el volumen que ya define la infraestructura. SQLite en Go puro (modernc) se descartó porque su compilación agotó la memoria de la máquina de desarrollo; con cgo (mattn) no cabe en la imagen estática. PostgreSQL agregaría otro servicio | Un solo proceso escritor (bloqueo de archivo): una réplica. Si el equipo prefiere SQLite o una base compartida, solo cambia `internal/ledger` |
+| D4 | Prueba durable del cobro | solo Redis; SQLite; PostgreSQL; bbolt | **bbolt** en el PVC `pagos-ledger` | Transacciones ACID con fsync, Go puro (imagen distroless estática, sin cgo), compila con poca memoria, un archivo en el volumen que ya define la infraestructura. SQLite en Go puro (modernc) se descartó porque su compilación agotó la memoria de la máquina de desarrollo; con cgo (mattn) no cabe en la imagen estática. PostgreSQL agregaría otro servicio | Un solo proceso escritor (bloqueo de archivo): una réplica. Si el equipo prefiere SQLite o una base compartida, solo cambia `internal/ledger` |
 | D5 | Fuente de verdad ante desacuerdo | Redis; registro | Registro de cobros | Redis puede perder claves (TTL, borrado, reinicio); el registro está en un volumen con fsync | Si se pierde el volumen con Redis en `COMPLETADO`, se prefiere **no cobrar** (y registrar el error) antes que cobrar dos veces |
 | D6 | Misma clave con otros datos | ignorar; sobrescribir; DLQ | DLQ `CONFLICTO_IDEMPOTENCIA`, sin tocar el cobro | Dos compras distintas con la misma clave no deben fundirse ni duplicarse; la huella usa `ordenId`, `eventoId`, `asiento`, `monto`, `moneda` (`contratos.md`) | Un cliente que reusa claves ve su segunda compra en la DLQ |
 | D7 | Errores transitorios (Redis, Registry, Kafka, lease ocupado) | saltar el mensaje; DLQ; reintentar el mismo | Reintentar el mismo mensaje con espera creciente (0,5 s a 5 s), sin commit | Saltarlo perdería el pago; la DLQ es para lo que nunca funcionará | Una dependencia caída detiene la partición hasta que vuelve (visible como lag y en `/estado`) |
@@ -95,8 +95,8 @@ Cómo se demuestra: las pruebas `TestCaidaDespuesDeCobrarYAntesDePublicar` y `Te
 
 | Tema | Quién | Estado |
 |---|---|---|
-| A1 y A4 de `schemas/README.md` (formato Confluent y campos de `PagoProcesado` / `OrdenDLQ`) | Integrante 3, con 1 y 2 | Implementado. Las pruebas del codec escriben exactamente los bytes de los fixtures (`go test`, 2026-12-14). Falta verlo contra el Apicurio del clúster |
+| A1 y A4 de `schemas/README.md` (formato Confluent y campos de `PagoProcesado` / `OrdenDLQ`) | Integrante 3, con 1 y 2 | Resuelto. Las pruebas del codec escriben exactamente los bytes de los fixtures (`go test`, 2026-12-14), y en el clúster el consumidor leyó órdenes v1 (id 1) y v2 (id 4) del Apicurio y publicó sus `PagoProcesado` (K7 y las pruebas de duplicados y DLQ de `evidencias.md`) |
 | Registro de `PagoProcesado` y `OrdenDLQ` en la instalación (el consumidor no registra) | Integrante 1 | Resuelto: `infra/install.sh` (paso e) los registra con BACKWARD |
 | Manifiesto del consumidor | Integrante 1 | Resuelto: `infra/apps/consumidor-pagos.yaml`. El consumidor expone `GET /healthz`, la ruta de sus sondas según `config-p3.md` |
 | Variables propias del consumidor (`LEASE_PROCESAMIENTO`, `COBRO_*`, `PAGOS_FAILPOINT*`, `ESQUEMAS_DIR`) | Integrante 3 | Resuelto sin cambiar `config-p3.md`: tienen valores por defecto y están documentadas en `consumer/README.md`; las pruebas de laboratorio las cambian con `kubectl set env` |
-| D4 bbolt en lugar de SQLite | Equipo | Provisional |
+| D4 bbolt en lugar de SQLite | Equipo | Resuelto: es el registro de cobros de la versión entregada, en el PVC `pagos-ledger`, y respaldó las pruebas de duplicados y DLQ en el clúster |
