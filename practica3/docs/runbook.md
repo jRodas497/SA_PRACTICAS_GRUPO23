@@ -1,0 +1,390 @@
+# Runbook de la Práctica 3
+
+Cómo instalar el sistema de eventos de órdenes, comprobar que quedó bien y recuperarlo cuando algo falla.
+
+## Índice
+
+1. [Introducción](#1-introducción)
+2. [Desarrollo](#2-desarrollo)
+   - [2.1 Requisitos](#21-requisitos)
+   - [2.2 Instalación](#22-instalación)
+   - [2.3 Empezar de cero](#23-empezar-de-cero)
+   - [2.4 Verificación](#24-verificación)
+   - [2.5 Acceso desde la máquina](#25-acceso-desde-la-máquina)
+   - [2.6 Fallas y recuperación](#26-fallas-y-recuperación)
+   - [2.7 Si algo no arranca](#27-si-algo-no-arranca)
+3. [Conclusiones](#3-conclusiones)
+
+## 1. Introducción
+
+El productor de órdenes recibe `CrearOrden` por gRPC y publica `OrdenCreada` en Kafka. El consumidor de pagos lee esa orden, usa Redis y su registro de cobros para no cobrar dos veces, y publica `PagoProcesado`. Los esquemas Avro están en Apicurio Registry. Todo corre en el namespace `ticketera-p3` de un clúster local de kind.
+
+El recorrido completo está en [diagrama-eventos.drawio](diagrama-eventos.drawio) y los nombres, puertos y variables, en [config-p3.md](config-p3.md).
+
+![Diagrama del flujo de eventos de órdenes](diagrama-eventos.jpg)
+
+## 2. Desarrollo
+
+### 2.1 Requisitos
+
+- Linux con Docker en marcha.
+- kind v0.33.0.
+- kubectl entre 1.35 y 1.37 (el clúster es 1.36).
+- `curl` y `jq`.
+- `grpcurl`, solo para llamar a `CrearOrden` y para la demostración de evolución de esquema.
+- Internet la primera vez, para descargar las imágenes y las dependencias del build.
+
+Todos los comandos de este documento se corren desde la carpeta `practica3/`.
+
+No es obligatorio exportar ninguna variable. Hay dos opcionales.
+
+`KUBECONFIG` solo hace falta si se quiere un kubeconfig aparte para no tocar otros contextos. Si no se exporta, se usa el predeterminado. Si se usa, hay que exportarlo en cada terminal, desde antes de instalar:
+
+```bash
+export KUBECONFIG="$HOME/.kube/ticketera-p3.yaml"
+```
+
+`KUBE_CONTEXT` ya vale `kind-ticketera-p3` por defecto en `infra/install.sh`. Los scripts de `scripts/` usan en cambio el contexto actual, por eso en este documento se les pasa la variable en la misma línea. Para no escribirla cada vez se puede exportar:
+
+```bash
+export KUBE_CONTEXT=kind-ticketera-p3
+```
+
+### 2.2 Instalación
+
+```bash
+infra/install.sh
+```
+
+El script crea el clúster si no existe, carga las imágenes que falten, aplica los manifiestos en orden y registra la versión 1 de los tres esquemas. Al final muestra los pods.
+
+Se puede repetir sin borrar nada. Al repetirlo, el productor vuelve a `ORDEN_ESQUEMA_VERSION=1`. Si una imagen de aplicación ya está en el nodo no se vuelve a cargar, así que después de reconstruirla hay que cargarla a mano (ver [config-p3.md](config-p3.md#8-crear-y-verificar-el-clúster)).
+
+Si no existen la imagen del consumidor ni `consumer/Dockerfile`, el script lo avisa y omite el consumidor. En ese caso el volumen `pagos-ledger` queda en `Pending`, porque ningún pod lo usa.
+
+### 2.3 Empezar de cero
+
+```bash
+kind delete cluster --name ticketera-p3
+```
+
+Esto borra también los volúmenes: se pierden los mensajes, los esquemas, las claves de Redis y el registro de cobros. Después se instala de nuevo como en la sección 2.2.
+
+### 2.4 Verificación
+
+**Pods.** Todos deben estar en `Running` y listos: `strimzi-cluster-operator`, `ticketera-entity-operator`, `ticketera-mixto-0`, `apicurio-registry`, `redis`, `productor-ordenes` y `consumidor-pagos`. Si la instalación omitió el consumidor, su pod no aparece y el último `rollout status` de más abajo responde que el Deployment no existe.
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pods
+```
+
+**Kafka y tópicos.** El recurso `ticketera` y los tres `KafkaTopic` deben mostrar `READY True`.
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get kafka
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get kafkatopic
+```
+
+**Deployments.**
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout status deployment/apicurio-registry --timeout=180s
+kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout status deployment/redis --timeout=180s
+kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout status deployment/productor-ordenes --timeout=180s
+kubectl --context kind-ticketera-p3 -n ticketera-p3 rollout status deployment/consumidor-pagos --timeout=180s
+```
+
+**Reglas y subjects del Registry.** En una terminal se abre el port-forward y se deja corriendo:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/apicurio-registry 28080:8080
+```
+
+En otra:
+
+```bash
+curl -sS http://localhost:28080/apis/registry/v3/admin/rules/COMPATIBILITY
+curl -sS http://localhost:28080/apis/ccompat/v7/subjects
+```
+
+La primera respuesta debe indicar `BACKWARD`. La segunda debe listar `ordenes.creadas-value`, `pagos.procesados-value` y `ordenes.dlq-value`.
+
+Los comandos que usan herramientas de Kafka llevan `env KAFKA_HEAP_OPTS="-Xmx128m"` porque cada herramienta arranca otra JVM dentro del contenedor del broker, que comparte su límite de memoria, y sin esa variable heredaría el heap de 768 MiB del broker.
+
+**Publicación de prueba.** Primero se anotan los offsets del tópico:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic ordenes.creadas
+```
+
+Después se publica la misma orden 100 veces. El script crea un Job en el clúster:
+
+```bash
+KUBE_CONTEXT=kind-ticketera-p3 scripts/publish-duplicates.sh
+```
+
+Imprime una línea JSON. Debe tener `confirmados` en 100 y los campos `particion`, `offsetInicial` y `offsetFinal`. Al volver a pedir los offsets, esa partición debe haber avanzado 100 y las otras dos deben seguir igual.
+
+Con el consumidor desplegado, su avance se revisa con el consumer group `pagos`. La columna `LAG` en 0 indica que ya leyó todo:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group pagos
+```
+
+### 2.5 Acceso desde la máquina
+
+Los servicios no se publican en puertos del equipo. Se usa `port-forward`, y cada comando se queda corriendo en su terminal.
+
+Productor (gRPC, puerto local 25051):
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/productor-ordenes 25051:50051
+```
+
+Schema Registry (puerto local 28080):
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/apicurio-registry 28080:8080
+```
+
+Redis (puerto local 26379):
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 port-forward svc/redis 26379:6379
+```
+
+Si el pod del otro lado se elimina, el port-forward deja de responder y hay que abrirlo de nuevo.
+
+### 2.6 Fallas y recuperación
+
+Cada falla tiene síntoma, cómo confirmarlo, cómo recuperar y cuánto tarda. Los tiempos se midieron en una sola máquina. Sirven como referencia y no son una garantía: en otro equipo pueden ser distintos.
+
+| Falla | Recuperación | Tiempo medido | Se pierden datos |
+|---|---|---|---|
+| [A. Pod del broker eliminado](#a-pod-del-broker-eliminado) | Automática | Unos 23 s | No |
+| [B. KafkaTopic eliminado](#b-kafkatopic-eliminado) | Volver a aplicar el manifiesto | Unos 3 s | Sí, los del tópico |
+| [C. Pod de Apicurio eliminado](#c-pod-de-apicurio-eliminado) | Automática | Unos 26 s | No |
+| [D. Pod de Redis eliminado](#d-pod-de-redis-eliminado) | Automática | Unos 6 s | No |
+| [E. Esquema incompatible](#e-esquema-incompatible) | Corregir el esquema | Respuesta inmediata | No |
+
+Las fallas A a D se pueden provocar con el comando que aparece en cada una.
+
+#### A. Pod del broker eliminado
+
+Se provoca con:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 delete pod ticketera-mixto-0
+```
+
+**Síntoma.** El pod `ticketera-mixto-0` desaparece o no está listo. Es el único broker, así que mientras tanto no se puede publicar ni leer. Según el [contrato](contratos.md), si Kafka no confirma la escritura, `CrearOrden` responde `UNAVAILABLE` y el cliente reintenta con la misma `idempotency_key`.
+
+**Cómo confirmarlo.**
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pod ticketera-mixto-0
+```
+
+**Cómo recuperar.** No hay que hacer nada: el operador de Strimzi vuelve a crear el pod. Se puede seguir con:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pod ticketera-mixto-0 -w
+```
+
+Cuando vuelve, se comprueba que `ordenes.creadas` sigue con sus 3 particiones y sus offsets:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic ordenes.creadas
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic ordenes.creadas
+```
+
+**Tiempo.** El pod vuelve a `Ready` en unos 23 s. Los mensajes siguen ahí porque el volumen `data-ticketera-mixto-0` se conserva. Apicurio no se reinicia y sus esquemas siguen.
+
+#### B. KafkaTopic eliminado
+
+El ejemplo usa `ordenes-dlq`. **El borrado elimina el tópico y sus mensajes, y no se pueden recuperar.**
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 delete kafkatopic ordenes-dlq
+```
+
+**Síntoma.** El tópico desaparece y lo que intente escribir o leer en él falla.
+
+**Cómo confirmarlo.** No aparece en ninguna de las dos listas:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get kafkatopic
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+```
+
+**Cómo recuperar.**
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 apply -f infra/kafka/topics.yaml
+kubectl --context kind-ticketera-p3 -n ticketera-p3 wait --for=condition=Ready kafkatopic/ordenes-dlq --timeout=60s
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec ticketera-mixto-0 -c kafka -- env KAFKA_HEAP_OPTS="-Xmx128m" \
+  /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic ordenes.dlq
+```
+
+**Tiempo.** Se recrea en unos 3 s, pero es un tópico nuevo y vacío, con otro `TopicId`.
+
+Sobre los productores: uno que escribe en un tópico inexistente espera hasta `max.block.ms` antes de fallar, y el valor por defecto en Kafka es 60 s. El [productor de órdenes](../producer/README.md#productor-kafka) lo fija en la mitad de `ESPERA_CONFIRMACION`, con un máximo de 5000 ms. Con el valor por defecto de 10 s queda en 5000 ms. Sale del código y de su documentación, no se midió. El productor de órdenes solo escribe en `ordenes.creadas`, así que borrar `ordenes-dlq` no lo afecta.
+
+#### C. Pod de Apicurio eliminado
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 delete pod -l app.kubernetes.io/name=apicurio-registry
+```
+
+**Síntoma.** El Registry no responde mientras arranca el pod nuevo.
+
+**Cómo confirmarlo.**
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pods -l app.kubernetes.io/name=apicurio-registry
+```
+
+**Cómo recuperar.** El Deployment crea otro pod solo.
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 wait --for=condition=Ready pod -l app.kubernetes.io/name=apicurio-registry --timeout=180s
+```
+
+Para revisar que los esquemas siguen, se abre otra vez el port-forward de la sección 2.5 y se consulta:
+
+```bash
+curl -sS http://localhost:28080/apis/ccompat/v7/subjects
+```
+
+**Tiempo.** Vuelve a `Ready` en unos 26 s. Los subjects siguen porque están guardados en Kafka (`kafkasql`) y no en el pod.
+
+#### D. Pod de Redis eliminado
+
+Antes de provocarla se anota cuántas claves hay:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/redis -- redis-cli dbsize
+```
+
+Se provoca con:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 delete pod -l app.kubernetes.io/name=redis
+```
+
+**Síntoma.** Redis no responde mientras arranca el pod nuevo.
+
+**Cómo confirmarlo.**
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pods -l app.kubernetes.io/name=redis
+```
+
+**Cómo recuperar.** El Deployment crea otro pod solo.
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 wait --for=condition=Ready pod -l app.kubernetes.io/name=redis --timeout=120s
+kubectl --context kind-ticketera-p3 -n ticketera-p3 exec deploy/redis -- redis-cli dbsize
+```
+
+`dbsize` debe dar el mismo número de claves que antes de borrar el pod.
+
+**Tiempo.** Vuelve a `Ready` en unos 6 s. Las claves siguen porque Redis guarda un archivo AOF (`appendfsync everysec`) en el volumen `redis-data`.
+
+#### E. Esquema incompatible
+
+**Síntoma.** Al registrar una versión nueva, el Registry responde HTTP 409 con el mensaje `Incompatible artifact ... [AVRO]`.
+
+El ejemplo es [OrdenCreada-monto-string.avsc](../schemas/incompatible/OrdenCreada-monto-string.avsc), que cambia `monto` de `long` a `string`. Con el port-forward del Registry abierto, este comando intenta registrarlo:
+
+```bash
+jq -Rs '{schema: .}' schemas/incompatible/OrdenCreada-monto-string.avsc |
+  curl -sS -i -X POST -H 'Content-Type: application/vnd.schemaregistry.v1+json' --data-binary @- \
+  http://localhost:28080/apis/ccompat/v7/subjects/ordenes.creadas-value/versions
+```
+
+**Cómo confirmarlo.** Se consulta la regla y se pregunta si el esquema es compatible, sin registrarlo:
+
+```bash
+curl -sS http://localhost:28080/apis/registry/v3/admin/rules/COMPATIBILITY
+jq -Rs '{schema: .}' schemas/incompatible/OrdenCreada-monto-string.avsc |
+  curl -sS -X POST -H 'Content-Type: application/vnd.schemaregistry.v1+json' --data-binary @- \
+  http://localhost:28080/apis/ccompat/v7/compatibility/subjects/ordenes.creadas-value/versions/latest
+```
+
+La regla es `BACKWARD` y la segunda respuesta es `{"is_compatible":false}`.
+
+**Cómo recuperar.** El esquema rechazado no queda guardado, así que no hay que deshacer nada. Se comprueba que la lista de versiones no cambió, se corrige el `.avsc` y se registra de nuevo.
+
+```bash
+curl -sS http://localhost:28080/apis/ccompat/v7/subjects/ordenes.creadas-value/versions
+```
+
+**Tiempo.** El rechazo llega en la respuesta de la misma petición.
+
+**BACKWARD y FORWARD.** `BACKWARD` pide que un lector con el esquema nuevo pueda leer los datos escritos con el anterior. `FORWARD` es al revés: que un lector con el esquema anterior pueda leer los datos escritos con el nuevo. La regla del Registry es `BACKWARD`, así que no revisa por sí sola lo segundo.
+
+| Cambio | Con BACKWARD |
+|---|---|
+| Campo nuevo con default | Compatible |
+| Campo nuevo sin default | Incompatible |
+| Quitar un campo | Compatible |
+| `long` a `float` o `double` | Compatible |
+| `long` a `string` o `int` | Incompatible |
+| Renombrar un campo sin `aliases` ni default | Incompatible |
+
+`OrdenCreada-v2` agrega `metodoPago` opcional con default `null`. Por eso cumple las dos direcciones: un consumidor que lee con v1 puede seguir procesando órdenes escritas con v2.
+
+**Demostración completa.** [schema-evolution.sh](../scripts/schema-evolution.sh) hace el recorrido entero y se detiene en la primera comprobación que falle:
+
+1. Revisa que la regla efectiva de `ordenes.creadas-value` sea `BACKWARD`.
+2. Publica una orden con el productor en v1 y revisa el id de esquema del mensaje.
+3. Comprueba que v2 es compatible y la registra.
+4. Pasa el productor a v2 y publica otra orden.
+5. Comprueba que el consumidor procesó las dos sin reiniciarse ni mandar nada a `ordenes.dlq`.
+6. Intenta registrar el esquema incompatible, recibe el 409 y revisa que la última versión siga siendo v2.
+
+```bash
+KUBE_CONTEXT=kind-ticketera-p3 scripts/schema-evolution.sh
+```
+
+Necesita `curl`, `jq`, `grpcurl`, `od`, el productor desplegado y el pod del consumidor. Sin consumidor se usa `--sin-consumidor` y el paso 5 queda pendiente. Sale con 0 si todo se cumplió, con 1 si una comprobación falló y con 2 si faltaba algo para empezar. Las respuestas quedan en `evidence/schema-evolution/<fecha-hora>/`.
+
+El script deja el productor en v2 y la versión 2 registrada. Para que el productor vuelva a v1:
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 set env deployment/productor-ordenes ORDEN_ESQUEMA_VERSION=1
+```
+
+### 2.7 Si algo no arranca
+
+Se revisa en este orden. En los dos comandos del medio se cambia `<pod>` por el nombre que aparece en el primero.
+
+```bash
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get pods
+kubectl --context kind-ticketera-p3 -n ticketera-p3 describe pod <pod>
+kubectl --context kind-ticketera-p3 -n ticketera-p3 logs <pod>
+kubectl --context kind-ticketera-p3 -n ticketera-p3 get events --sort-by=.lastTimestamp
+```
+
+Si el contenedor ya se reinició, `logs <pod> --previous` muestra el log anterior.
+
+| Lo que se ve | Qué revisar |
+|---|---|
+| Kafka o un tópico no llega a `Ready` | `describe kafka ticketera`, `describe kafkatopic <nombre>` y `logs deployment/strimzi-cluster-operator` |
+| `ImagePullBackOff` o `ErrImagePull` | La imagen no está en el nodo: cargarla como indica [config-p3.md](config-p3.md#8-crear-y-verificar-el-clúster) |
+| `pagos-ledger` en `Pending` sin consumidor | Es normal, se enlaza cuando existe el pod que lo usa |
+| El contexto `kind-ticketera-p3` no existe | Revisar `KUBECONFIG`, o ejecutar `kind export kubeconfig --name ticketera-p3` |
+
+Cuando la causa ya está resuelta, `infra/install.sh` se puede volver a correr.
+
+## 3. Conclusiones
+
+La instalación se hace con un solo script y se puede repetir. Si se elimina el pod del broker, de Apicurio o de Redis, se recupera solo y conserva sus datos, porque estos viven en volúmenes o en tópicos de Kafka. Borrar un `KafkaTopic` es distinto: el tópico se puede volver a crear en segundos, pero los mensajes se pierden. Y la regla `BACKWARD` rechaza un cambio incompatible antes de que llegue a usarse.
+
+Hay un solo broker y todo está en un solo nodo, así que el sistema no tiene alta disponibilidad y borrar el clúster borra los datos.
