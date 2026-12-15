@@ -61,6 +61,10 @@ Todo vive en el namespace `ticketera-p3`.
 | Productor de órdenes | Service y Deployment | `productor-ordenes` | 50051 (gRPC) | `productor-ordenes:50051` |
 | Consumidor de pagos | Deployment | `consumidor-pagos` | 8081 (salud, HTTP) | |
 
+Los manifiestos de la infraestructura son `infra/namespace.yaml`, `infra/strimzi/strimzi-cluster-operator-1.3.1.yaml` (se aplica siempre con `-n ticketera-p3`), `infra/kafka/kafka.yaml`, `infra/kafka/topics.yaml`, `infra/apicurio/apicurio-registry.yaml`, `infra/redis/redis.yaml` e `infra/apps/pagos-ledger-pvc.yaml`.
+
+El Service de Kafka se llama `ticketera-kafka-bootstrap` y el pod del broker, `ticketera-mixto-0`. Apicurio guarda los esquemas en Kafka (almacenamiento `kafkasql`) y crea por su cuenta los tópicos `kafkasql-journal`, `kafkasql-snapshots` y `registry-events`, que se suman a los tres de la práctica.
+
 Los tópicos tienen factor de replicación 1 porque hay un solo broker. Un solo broker no da alta disponibilidad ni garantiza no perder datos si el nodo se pierde.
 
 Volúmenes:
@@ -80,6 +84,8 @@ Imágenes de las aplicaciones. Todas llevan una etiqueta explícita distinta de 
 | `ticketera/consumidor-pagos:dev` | Consumidor de pagos |
 
 El script `scripts/publish-duplicates.sh` crea un Job con nombre `publicar-duplicados-<fecha-hora>` que usa la imagen del productor. Por defecto, la herramienta publica el mismo evento 100 veces.
+
+Imágenes de la infraestructura. También hay que cargar al nodo `quay.io/strimzi/operator:1.3.1`, `quay.io/strimzi/kafka:1.3.1-kafka-4.3.2`, `quay.io/apicurio/apicurio-registry:3.3.6` y `redis:8.12.2-alpine`. Una vez descargadas con `docker pull`, se cargan con el mismo método de la sección 8.
 
 Etiquetas de los recursos de las aplicaciones:
 
@@ -134,17 +140,19 @@ Cada comando se queda corriendo en su terminal. Estos servicios existen cuando t
 
 ## 6. Versiones
 
-Ninguna imagen usa `latest`. Las versiones marcadas como candidatas se confirman al desplegar cada componente y esta tabla se actualiza con lo que realmente quedó corriendo.
+Ninguna imagen usa `latest` y todas las versiones de la tabla están fijadas.
 
 | Componente | Versión | Estado | Dónde se fija |
 |---|---|---|---|
 | kind | v0.33.0 | Fijada | Herramienta local |
 | Imagen del nodo | `kindest/node:v1.36.4` con digest | Fijada | `infra/kind.yaml` |
 | kubectl | Dentro de una versión menor de la del clúster (1.36) | Fijada | Herramienta local |
-| Strimzi | 1.3.1 | Fijada | Manifiestos de instalación del operador |
-| Kafka | 4.3.2 | Candidata | Recurso `Kafka` |
-| Apicurio Registry | 3.3.6 | Candidata | Deployment del registry |
-| Redis | `redis:8.12.2-alpine` | Candidata | Deployment de Redis |
+| Strimzi | 1.3.1 | Fijada | `infra/strimzi/strimzi-cluster-operator-1.3.1.yaml` |
+| Operador de Strimzi | `quay.io/strimzi/operator:1.3.1` | Fijada | `infra/strimzi/strimzi-cluster-operator-1.3.1.yaml` |
+| Kafka | 4.3.2 | Fijada | `infra/kafka/kafka.yaml` |
+| Imagen de Kafka | `quay.io/strimzi/kafka:1.3.1-kafka-4.3.2` | Fijada | `infra/strimzi/strimzi-cluster-operator-1.3.1.yaml`, según la versión de `infra/kafka/kafka.yaml` |
+| Apicurio Registry | 3.3.6 | Fijada | `infra/apicurio/apicurio-registry.yaml` |
+| Redis | `redis:8.12.2-alpine` | Fijada | `infra/redis/redis.yaml` |
 
 Strimzi 1.3.1 está probado con Kubernetes 1.32 a 1.37 y soporta las versiones de Kafka 4.2.x y 4.3.x. Por eso el nodo de Kubernetes es el 1.36.4, que queda dentro del rango probado y no en su borde, en lugar del 1.37.0, la imagen por defecto y la más nueva de kind v0.33.0.
 
@@ -169,7 +177,9 @@ Reglas:
 
 - El nombre de cada subject es el del tópico con el sufijo `-value`: `ordenes.creadas-value`, `pagos.procesados-value` y `ordenes.dlq-value`.
 - Los esquemas se registran en el grupo `default`. La API compatible con Confluent no ve los artefactos que están en otro grupo.
-- La regla de compatibilidad `BACKWARD` se configura de forma global, así cubre los tres subjects.
+- La regla de compatibilidad `BACKWARD` es global, así cubre los tres subjects. Se declara con la variable `APICURIO_RULES_GLOBAL_COMPATIBILITY=BACKWARD` en el Deployment, no con una llamada aparte, y se consulta con `GET /apis/registry/v3/admin/rules/COMPATIBILITY`.
+- Registrar un esquema incompatible por `/apis/ccompat/v7` responde HTTP 409 con el mensaje `Incompatible artifact ... [AVRO]`.
+- El borrado de subjects está habilitado en la 3.3.6.
 - Los archivos `.avsc` de la carpeta `schemas/` son la única fuente de los esquemas.
 
 ## 8. Crear y verificar el clúster
@@ -193,13 +203,14 @@ Para cargar una imagen y comprobar que quedó dentro del nodo:
 
 ```bash
 IMAGEN=ticketera/consumidor-pagos:dev
-docker save --platform linux/amd64 "$IMAGEN" -o /tmp/imagen.tar
-kind load image-archive /tmp/imagen.tar --name ticketera-p3
-rm /tmp/imagen.tar
+mkdir -p "$HOME/.cache/kind-imagenes"
+docker save --platform linux/amd64 "$IMAGEN" -o "$HOME/.cache/kind-imagenes/imagen.tar"
+kind load image-archive "$HOME/.cache/kind-imagenes/imagen.tar" --name ticketera-p3
+rm "$HOME/.cache/kind-imagenes/imagen.tar"
 docker exec ticketera-p3-control-plane crictl images
 ```
 
-`crictl images` muestra la imagen como `docker.io/<nombre>` con su etiqueta. Ese es el nombre que usan los Deployments con `imagePullPolicy: IfNotPresent`; en los manifiestos puede escribirse sin el prefijo `docker.io/`.
+`crictl images` muestra el nombre completo de la imagen, con su registro y su etiqueta: `docker.io/<nombre>` para las imágenes de Docker Hub y de las aplicaciones, y `quay.io/<nombre>` para las de quay.io. Ese es el nombre que usan los Deployments con `imagePullPolicy: IfNotPresent`. En los manifiestos, una imagen de Docker Hub puede escribirse sin el prefijo `docker.io/`, pero las de quay.io se escriben completas.
 
 Para borrar el clúster y empezar de cero:
 
@@ -211,4 +222,4 @@ Borrar el clúster elimina también los volúmenes: kind guarda los PVC dentro d
 
 ## 9. Conclusiones
 
-Con un clúster de kind de un solo nodo, un namespace único y nombres fijos para recursos, imágenes y variables, cada pieza del sistema puede escribirse y probarse por separado sin acordar direcciones a mano. La instalación completa vuelve a crear todo desde cero con los mismos nombres. Lo que todavía no se ha comprobado contra recursos reales (versiones candidatas, API del registry) se confirma al desplegar cada componente.
+Con un clúster de kind de un solo nodo, un namespace único y nombres fijos para recursos, imágenes y variables, cada pieza del sistema puede escribirse y probarse por separado sin acordar direcciones a mano. La instalación completa vuelve a crear todo desde cero con los mismos nombres. La infraestructura se desplegó y verificó en el clúster: el broker, el Registry y Redis recuperan su estado después de borrar sus pods.
