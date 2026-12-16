@@ -28,6 +28,7 @@ Para empezar:
 
 - [docs/contratos.md](docs/contratos.md): `CrearOrden`, validación, errores y `orden_id`.
 - [schemas/README.md](schemas/README.md): esquemas, formato en el cable, subjects, evolución y fixtures.
+- [docs/particionamiento.md](docs/particionamiento.md): qué queda en orden con la clave `ordenId` y sus límites.
 
 ## Consumidor de Pagos
 
