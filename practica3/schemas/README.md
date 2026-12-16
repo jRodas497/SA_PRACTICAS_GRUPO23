@@ -1,6 +1,6 @@
 # Esquemas Avro
 
-Estado: **borrador para revisión del equipo** (H0). Esta carpeta es la única fuente de los esquemas:
+Estado: **acordado por el equipo**. Esta carpeta es la única fuente de los esquemas:
 el productor y el consumidor los leen de aquí, no guardan copias propias.
 
 ## Archivos
