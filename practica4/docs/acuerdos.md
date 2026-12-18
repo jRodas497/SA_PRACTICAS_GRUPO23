@@ -102,7 +102,19 @@ Pendiente: comparar estas versiones con la guía de instalación vista en clase,
 
 ## 3. Despliegue (integrante 3)
 
-Pendiente: servicio, imagen y versión, namespace, puerto NodePort y criterios de prueba.
+| Dato | Valor |
+|---|---|
+| Servicio | nginx (opción permitida por el enunciado), sin dependencias de la API ni de Keycloak |
+| Imagen | `nginx:1.27.3-alpine` |
+| Namespace | `ticketera` |
+| Deployment y Service | `ticketera-demo`, 3 réplicas |
+| Service | NodePort `30080`, `externalTrafficPolicy: Cluster` |
+| Reparto | `topologySpreadConstraints` por hostname, `maxSkew: 1`, `nodeTaintsPolicy: Honor` |
+| Manifiestos y scripts | [manifests/](../manifests/), [desplegar.sh](../scripts/desplegar.sh), [verificar.sh](../scripts/verificar.sh) |
+
+Criterios de prueba ([checklist-pruebas.md](checklist-pruebas.md)): 3 réplicas listas, al menos una en cada nodo,
+respuesta HTTP desde `10.77.0.10:30080` y `10.77.0.11:30080`, y lo mismo después de reiniciar las dos máquinas
+sin intervención.
 
 El clúster pone estas condiciones:
 
