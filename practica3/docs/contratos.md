@@ -1,6 +1,6 @@
 # Contrato gRPC de CrearOrden
 
-Estado: **borrador para revisión del equipo** (H0). Los cambios después de aprobarlo se acuerdan en un PR.
+Estado: **acordado por el equipo**. Los cambios se acuerdan en un PR.
 
 Fuente: [`proto/orden.proto`](../proto/orden.proto). El contrato Avro está en [`schemas/README.md`](../schemas/README.md).
 
@@ -39,7 +39,7 @@ El servicio no quita espacios ni cambia mayúsculas: un valor con espacios es in
 
 | Campo | Significado |
 |---|---|
-| `orden_id` | UUID de la orden; es la clave Kafka del evento |
+| `orden_id` | UUID de la orden; es la clave Kafka del evento ([particionamiento](particionamiento.md)) |
 | `estado` | `ESTADO_ORDEN_PENDIENTE_PAGO`: el evento quedó escrito; el pago está pendiente |
 | `fecha` | Fecha del evento, ISO 8601 en UTC con milisegundos (`2026-12-13T18:00:00.000Z`) |
 | `topico`, `particion`, `offset` | Dónde quedó escrito el evento, para seguirlo en las pruebas |
@@ -92,7 +92,8 @@ grpcurl -plaintext -emit-defaults -d '{
 
 Si el servidor no tiene reflexión activa, agregar `-import-path proto -proto orden.proto`.
 
-Respuesta esperada; `fecha`, `particion` y `offset` dependen de la llamada y del clúster:
+Respuesta esperada. `fecha` y `offset` dependen de la llamada. `particion` depende solo del `orden_id` y
+del número de particiones del tópico: con las 3 de `ordenes.creadas`, esta orden cae siempre en la 1.
 
 ```json
 {
@@ -118,3 +119,4 @@ partición 0 o en el offset 0 llega sin `particion` o sin `offset`.
 | C2 | `orden_id` determinista a partir de `idempotency_key` | Productor y fixtures; el consumidor lo usa en la huella de idempotencia |
 | C3 | `monto` en centavos como entero y `moneda` aparte | Contrato gRPC y esquemas Avro |
 | C4 | Sin autenticación en esta práctica | Productor y manifiestos |
+| C5 | `ordenId` como clave Kafka en los tres tópicos | Productor y consumidor; razones en [decisiones.md](decisiones.md) y límites en [particionamiento.md](particionamiento.md) |
