@@ -55,8 +55,8 @@ Solo se llenan con salidas reales de `verificar.sh`.
   estaba listo (0 s de espera). Por eso el tiempo exacto no quedó medido: el clúster se recuperó en menos de unos
   3 minutos. En ese `resumen.md` los tiempos aparecen como `0 s0` por un error de formato del script, ya corregido;
   el valor es 0 s.
-- **Sin intervención manual:** **[CONFIRMAR]** que nadie ejecutó un comando correctivo entre el reinicio y la
-  verificación.
+- **Sin intervención manual:** entre el reinicio y la verificación nadie ejecutó ningún comando correctivo en los
+  nodos, según confirmó el integrante que hizo la prueba.
 
 ### NodePort por las dos IPs
 
