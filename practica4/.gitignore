@@ -1,0 +1,16 @@
+# Credenciales del clúster: nunca se suben
+admin.conf
+super-admin.conf
+kubeconfig*
+*.kubeconfig
+.kube/
+pki/
+*.key
+*.crt
+join*.sh
+join*.txt
+
+# Discos e imágenes de las máquinas virtuales
+*.qcow2
+*.img
+*.iso
