@@ -1,0 +1,29 @@
+# Configuración de kubeadm init para el nodo cp. Uso: docs/bootstrap.md
+# Se valida sin crear nada: kubeadm config validate --config kubeadm/kubeadm-config.yaml
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: InitConfiguration
+# kubeadm anuncia la IP de la interfaz con la ruta por defecto. Si cp tiene más de una tarjeta de red
+# (VirtualBox con NAT y red interna), hay que fijar aquí la IP que ve worker1:
+# localAPIEndpoint:
+#   advertiseAddress: <IP fija de cp>
+#   bindPort: 6443
+nodeRegistration:
+  name: cp
+  criSocket: unix:///run/containerd/containerd.sock
+---
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+clusterName: ticketera-p4
+kubernetesVersion: v1.34.13
+# Nombre y no IP: ver docs/decisiones.md. k8scp debe estar en /etc/hosts de los dos nodos antes del init
+controlPlaneEndpoint: k8scp:6443
+networking:
+  podSubnet: 192.168.0.0/16
+  serviceSubnet: 10.96.0.0/12
+  dnsDomain: cluster.local
+---
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+# El mismo que containerd (SystemdCgroup = true). Con containerd 2.x el kubelet 1.34 pregunta el driver al runtime
+# e ignora este valor; queda escrito para containerd 1.7, que no sabe responder esa consulta
+cgroupDriver: systemd

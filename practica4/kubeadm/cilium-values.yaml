@@ -1,0 +1,25 @@
+# Valores de Cilium 1.20.5. Los usa scripts/instalar-cilium.sh; sirven igual con Helm.
+
+# Cada nodo reparte las IP del podCIDR que Kubernetes le asigna dentro de podSubnet (192.168.0.0/16).
+# El modo por defecto (cluster-pool) ignora podSubnet y usa 10.0.0.0/8, que choca con la red de Services.
+ipam:
+  mode: kubernetes
+k8s:
+  requireIPv4PodCIDR: true
+
+# Túnel VXLAN entre nodos (UDP 8472): no necesita rutas en la red virtual
+routingMode: tunnel
+tunnelProtocol: vxlan
+
+# kube-proxy, instalado por kubeadm, sigue atendiendo los Services y el NodePort
+kubeProxyReplacement: false
+
+# Un solo operador: es un clúster de dos nodos
+operator:
+  replicas: 1
+
+# Sin políticas L7 no hace falta el DaemonSet de Envoy; tampoco Hubble. Ahorra memoria en worker1 (2 GB)
+envoy:
+  enabled: false
+hubble:
+  enabled: false

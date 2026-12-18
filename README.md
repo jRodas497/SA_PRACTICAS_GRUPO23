@@ -7,6 +7,7 @@ Prácticas de Software Avanzado, grupo 23.
 | [practica1/](practica1/) | Ticketera: identidad con Keycloak |
 | [practica2/](practica2/) | Ticketera: benchmarking de servicios |
 | [practica3/](practica3/) | Ticketera: eventos de órdenes con Kafka, Avro e idempotencia |
+| [practica4/](practica4/) | Ticketera: clúster propio con kubeadm |
 
 Cada práctica se ejecuta desde su propia carpeta.
 
