@@ -1,0 +1,12 @@
+Nodo: cp
+Ejecución repetida de instalar-nodo.sh
+Fecha: 2026-12-17 20:13:34 CST
+
+$ sudo bash instalar-nodo.sh 10.77.0.10
+==> fstab no tiene entradas de swap activas
+==> Módulos y sysctl aplicados
+==> Los paquetes ya están en las versiones fijadas
+==> containerd ya estaba configurado
+==> El alias k8scp ya estaba
+==> Nodo preparado; kubeadm init o join se ejecutan aparte
+código de salida: 0

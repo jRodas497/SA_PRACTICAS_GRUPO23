@@ -1,0 +1,22 @@
+Nodo: cp
+Preflight de kubeadm init (no inicializa el clúster)
+Fecha: 2026-12-17 20:09:04 CST
+
+$ cat /tmp/preflight.yaml
+apiVersion: kubeadm.k8s.io/v1beta4
+kind: ClusterConfiguration
+kubernetesVersion: v1.34.13
+
+$ sudo kubeadm init phase preflight --config /tmp/preflight.yaml
+[preflight] Running pre-flight checks
+[preflight] Pulling images required for setting up a Kubernetes cluster
+[preflight] This might take a minute or two, depending on the speed of your internet connection
+[preflight] You can also perform this action beforehand using 'kubeadm config images pull'
+código de salida: 0
+
+$ sudo ls -A /etc/kubernetes /etc/kubernetes/manifests
+/etc/kubernetes:
+manifests
+
+/etc/kubernetes/manifests:
+.kubelet-keep

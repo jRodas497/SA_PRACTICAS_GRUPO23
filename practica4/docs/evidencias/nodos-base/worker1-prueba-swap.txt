@@ -1,0 +1,51 @@
+Nodo: worker1
+Prueba de la desactivación de swap con un archivo de intercambio temporal
+Fecha: 2026-12-17 20:10:23 CST
+
+# Preparación de la prueba
+$ fallocate -l 64M /swap.prueba && chmod 600 /swap.prueba && mkswap -q /swap.prueba && swapon /swap.prueba
+(sin salida)
+
+$ echo '/swap.prueba none swap sw 0 0' >> /etc/fstab
+(sin salida)
+
+$ swapon --show
+NAME         TYPE SIZE USED PRIO
+/swap.prueba file  64M   0B   -2
+
+$ grep swap /etc/fstab
+/swap.prueba none swap sw 0 0
+
+# Ejecución del script
+$ bash /tmp/instalar-nodo.sh 10.77.0.10
+==> Swap comentado en fstab, respaldo en /etc/fstab.respaldo-20261217-201024
+==> Módulos y sysctl aplicados
+==> Los paquetes ya están en las versiones fijadas
+==> containerd ya estaba configurado
+==> El alias k8scp ya estaba
+==> Nodo preparado; kubeadm init o join se ejecutan aparte
+
+$ swapon --show
+(sin salida)
+
+$ grep swap /etc/fstab
+# /swap.prueba none swap sw 0 0
+
+$ ls /etc/fstab.respaldo-*
+/etc/fstab.respaldo-20261217-201024
+
+# Limpieza
+$ cp -p /root/fstab.antes-prueba /etc/fstab
+(sin salida)
+
+$ rm -f /swap.prueba /root/fstab.antes-prueba /etc/fstab.respaldo-*
+(sin salida)
+
+$ cat /etc/fstab
+LABEL=cloudimg-rootfs	/	 ext4	discard,commit=30,errors=remount-ro	0 1
+LABEL=BOOT	/boot	ext4	defaults	0 2
+LABEL=UEFI	/boot/efi	vfat	umask=0077	0 1
+
+$ swapon --show
+(sin salida)
+
