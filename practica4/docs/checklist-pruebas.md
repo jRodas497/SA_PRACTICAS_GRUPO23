@@ -34,7 +34,7 @@ Criterios acordados para el primer despliegue:
 | Despliegue | 2026-12-18 00:22:40 | OK: 2 nodos Ready, 3/3 réplicas (cp=1, worker1=2), 6/6 respuestas en cada IP | [despliegue-20261218-002240](evidencias/despliegue-20261218-002240/resumen.md) |
 | Antes del reinicio | 2026-12-18 00:23:04 | OK: 2 nodos Ready, 3/3 réplicas (cp=1, worker1=2), 6/6 respuestas en cada IP | [antes-reinicio-20261218-002304](evidencias/antes-reinicio-20261218-002304/resumen.md) |
 | Después del reinicio | 2026-12-18 00:27:56 | OK: 2 nodos Ready, 3/3 réplicas (cp=1, worker1=2), 6/6 respuestas en cada IP | [despues-reinicio-20261218-002756](evidencias/despues-reinicio-20261218-002756/resumen.md) |
-| Drain / uncordon | PENDIENTE | PENDIENTE | `docs/evidencias/drain-*` |
+| Drain / uncordon de worker1 | 2026-12-18 00:39:04 a 00:40:46 | OK: las réplicas pasaron a cp sin quedar Pending, el NodePort respondió todo el tiempo por las dos IPs y, tras `uncordon` y `rollout restart`, volvieron a cp=1, worker1=2 | [drain-20261218-003855](evidencias/drain-20261218-003855/) |
 
 Solo se llenan con salidas reales de `verificar.sh`.
 
@@ -68,3 +68,30 @@ Con `externalTrafficPolicy: Cluster`, cada IP respondió con pods de los dos nod
 | Despliegue | cp 3, worker1 3 | cp 2, worker1 4 |
 | Antes del reinicio | cp 2, worker1 4 | cp 2, worker1 4 |
 | Después del reinicio | cp 4, worker1 2 | cp 4, worker1 2 |
+
+### Prueba de drain: lo que muestra la evidencia
+
+Todo está en [drain-20261218-003855](evidencias/drain-20261218-003855/), en el orden en que se ejecutó:
+
+| Paso | Hora | Resultado | Evidencia |
+|---|---|---|---|
+| 1. Antes | 00:39:04 | OK en todo: cp=1, worker1=2 | [1-antes/resumen.md](evidencias/drain-20261218-003855/1-antes/resumen.md) |
+| 2. `kubectl drain worker1 --ignore-daemonsets` | 00:39:18 | Acordonó worker1, desalojó sus 2 réplicas (`6kj7g`, `52k75`) e ignoró los DaemonSets `cilium-zp7f4` y `kube-proxy-jpkg6` | [2-drain.txt](evidencias/drain-20261218-003855/2-drain.txt) |
+| 3. Durante | 00:39:43 | 3/3 réplicas listas, todas en cp; en worker1 solo quedan Cilium y kube-proxy | [3-durante/resumen.md](evidencias/drain-20261218-003855/3-durante/resumen.md), [3-pods-en-worker1.txt](evidencias/drain-20261218-003855/3-pods-en-worker1.txt) |
+| 4. `kubectl uncordon worker1` | — | worker1 vuelve a aceptar pods, pero las 3 réplicas siguen en cp | [4-uncordon.txt](evidencias/drain-20261218-003855/4-uncordon.txt) |
+| 5. `kubectl rollout restart` | — | ReplicaSet nuevo `5549c5bc99`; el scheduler reparte las réplicas nuevas | [5-rollout.txt](evidencias/drain-20261218-003855/5-rollout.txt) |
+| 6. Después | 00:40:46 | OK en todo: cp=1, worker1=2 | [6-despues/resumen.md](evidencias/drain-20261218-003855/6-despues/resumen.md) |
+
+- **Las dos FALLA del paso 3 son el resultado esperado, no un error.**
+  - worker1 aparece como `Ready,SchedulingDisabled`, con el taint `node.kubernetes.io/unschedulable` (ver
+    [01-nodos.txt](evidencias/drain-20261218-003855/3-durante/01-nodos.txt) y
+    [06-taints.txt](evidencias/drain-20261218-003855/3-durante/06-taints.txt)). El nodo sigue vivo; solo está
+    acordonado. El script exige `Ready` exacto y por eso lo marca.
+  - Las 3 réplicas quedan en cp (`cp=3`). Gracias a `nodeTaintsPolicy: Honor`, el nodo acordonado no cuenta para
+    el `maxSkew`, y las réplicas desalojadas se programaron en cp en vez de quedarse Pending.
+- **El servicio no se cortó.** Durante el drain, las 6 peticiones a cada IP respondieron desde pods de cp,
+  incluidas las enviadas a `10.77.0.11`: kube-proxy sigue corriendo en worker1 (es un DaemonSet) y reenvía el
+  NodePort a los pods de cp.
+- **`uncordon` no rebalancea.** Al volver worker1, los pods existentes no se mueven; el scheduler solo decide
+  dónde va un pod nuevo. El `rollout restart` crea pods nuevos, y ahí el reparto vuelve a 2/1. Después, cada IP
+  respondió desde pods de los dos nodos: `10.77.0.10` con cp 3 y worker1 3; `10.77.0.11` con cp 1 y worker1 5.

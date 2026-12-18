@@ -1,0 +1,5 @@
+$ kubectl version
+Client Version: v1.34.13
+Kustomize Version: v5.7.1
+Server Version: v1.34.13
+(código de salida: 0)
