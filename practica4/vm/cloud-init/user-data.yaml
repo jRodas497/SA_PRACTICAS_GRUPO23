@@ -1,0 +1,25 @@
+#cloud-config
+# Nombre del equipo
+hostname: "@HOSTNAME@"
+fqdn: "@HOSTNAME@"
+
+# Zona horaria de los registros del nodo
+timezone: "@ZONA@"
+
+# El archivo /etc/hosts no se regenera en cada arranque, así se conserva el alias k8scp
+manage_etc_hosts: false
+
+# Usuario administrador con llave SSH y contraseña solo para la consola
+users:
+  - name: "@USUARIO@"
+    groups: [adm, sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: false
+    passwd: "@HASH@"
+    ssh_authorized_keys:
+      - "@LLAVE@"
+
+# Acceso por SSH únicamente con llave y sin cuenta root
+ssh_pwauth: false
+disable_root: true

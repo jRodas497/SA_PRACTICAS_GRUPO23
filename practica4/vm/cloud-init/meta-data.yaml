@@ -1,0 +1,3 @@
+# Identificador de la instancia y nombre local
+instance-id: "p4-@HOSTNAME@"
+local-hostname: "@HOSTNAME@"
