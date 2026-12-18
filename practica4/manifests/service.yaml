@@ -1,0 +1,22 @@
+# Expone ticketera-demo fuera del clúster en <IP de cualquier nodo>:30080.
+# externalTrafficPolicy: Cluster hace que cualquier nodo responda aunque no tenga una réplica propia:
+# el tráfico se reenvía a un pod de otro nodo (a costa de perder la IP de origen del cliente).
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticketera-demo
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: ticketera-demo
+    app.kubernetes.io/part-of: ticketera
+spec:
+  type: NodePort
+  externalTrafficPolicy: Cluster
+  selector:
+    app.kubernetes.io/name: ticketera-demo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30080
+      protocol: TCP
