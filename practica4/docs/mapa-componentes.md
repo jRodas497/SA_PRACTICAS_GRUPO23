@@ -82,7 +82,7 @@ sudo crictl info | grep SystemdCgroup                   # lo que usa el proceso 
 
 ```bash
 scripts/mapa-componentes.sh                                        # en cp y en worker1
-scripts/mapa-componentes.sh docs/evidencias/mapa-cp.txt            # además guarda la salida
+scripts/mapa-componentes.sh docs/evidencias/bootstrap/mapa-cp.txt  # además guarda la salida
 ```
 
 El script solo lee. Termina con `RESULTADO: PASA`, o con `RESULTADO: FALLA` y código de salida 1; cada línea que

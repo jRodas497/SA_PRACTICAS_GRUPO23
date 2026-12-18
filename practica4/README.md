@@ -11,6 +11,7 @@ Ubuntu Server 24.04, con containerd como runtime y Cilium como red de pods.
 | [kubeadm/cilium-values.yaml](kubeadm/cilium-values.yaml) | Valores de Cilium |
 | [scripts/instalar-cilium.sh](scripts/instalar-cilium.sh) | Instala Cilium con su CLI |
 | [scripts/mapa-componentes.sh](scripts/mapa-componentes.sh) | Comprueba cada componente y la forma en que corre |
+| [scripts/evidencia-bootstrap.sh](scripts/evidencia-bootstrap.sh) | Guarda la evidencia del clúster sin tokens ni claves |
 
 ## Documentos
 
