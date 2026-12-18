@@ -1,0 +1,23 @@
+Nodo: cp
+Imágenes descargadas antes de inicializar
+Fecha: 2026-12-17 20:08:30 CST
+
+$ sudo kubeadm config images pull --kubernetes-version v1.34.13
+[config/images] Pulled registry.k8s.io/kube-apiserver:v1.34.13
+[config/images] Pulled registry.k8s.io/kube-controller-manager:v1.34.13
+[config/images] Pulled registry.k8s.io/kube-scheduler:v1.34.13
+[config/images] Pulled registry.k8s.io/kube-proxy:v1.34.13
+[config/images] Pulled registry.k8s.io/coredns/coredns:v1.12.1
+[config/images] Pulled registry.k8s.io/pause:3.10.1
+[config/images] Pulled registry.k8s.io/etcd:3.6.5-0
+código de salida: 0
+
+$ sudo crictl images
+IMAGE                                     TAG                 IMAGE ID            SIZE
+registry.k8s.io/coredns/coredns           v1.12.1             52546a367cc9e       22.4MB
+registry.k8s.io/etcd                      3.6.5-0             a3e246e9556e9       22.9MB
+registry.k8s.io/kube-apiserver            v1.34.13            b7ec363721e4f       27.4MB
+registry.k8s.io/kube-controller-manager   v1.34.13            87f5c4dfd934f       23.1MB
+registry.k8s.io/kube-proxy                v1.34.13            85c0d6b2dfc41       27.5MB
+registry.k8s.io/kube-scheduler            v1.34.13            9bae5d7718d4b       17.7MB
+registry.k8s.io/pause                     3.10.1              cd073f4c5f6a8       320kB

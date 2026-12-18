@@ -1,0 +1,11 @@
+<!-- Red NAT propia para los nodos del clúster -->
+<network>
+  <!-- Nombre con el que libvirt identifica la red -->
+  <name>red-k8s</name>
+  <!-- Salida a internet por NAT a través del anfitrión -->
+  <forward mode='nat'/>
+  <!-- Puente virtual del anfitrión -->
+  <bridge name='virbr-k8s' stp='on' delay='0'/>
+  <!-- Gateway y DNS de los nodos, sin DHCP porque las IP son fijas -->
+  <ip address='10.77.0.1' netmask='255.255.255.0'/>
+</network>
