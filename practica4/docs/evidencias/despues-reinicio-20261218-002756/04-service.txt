@@ -1,0 +1,4 @@
+$ kubectl -n ticketera get service ticketera-demo -o wide
+NAME             TYPE       CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE     SELECTOR
+ticketera-demo   NodePort   10.107.116.129   <none>        80:30080/TCP   5m36s   app.kubernetes.io/name=ticketera-demo
+(código de salida: 0)

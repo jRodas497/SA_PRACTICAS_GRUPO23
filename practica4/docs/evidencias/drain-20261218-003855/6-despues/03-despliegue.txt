@@ -1,0 +1,13 @@
+$ kubectl -n ticketera get deployment,replicaset,pods -o wide
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                SELECTOR
+deployment.apps/ticketera-demo   3/3     3            3           18m   nginx        nginx:1.27.3-alpine   app.kubernetes.io/name=ticketera-demo
+
+NAME                                        DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                SELECTOR
+replicaset.apps/ticketera-demo-5549c5bc99   3         3         3       28s   nginx        nginx:1.27.3-alpine   app.kubernetes.io/name=ticketera-demo,pod-template-hash=5549c5bc99
+replicaset.apps/ticketera-demo-6c77cdf66d   0         0         0       18m   nginx        nginx:1.27.3-alpine   app.kubernetes.io/name=ticketera-demo,pod-template-hash=6c77cdf66d
+
+NAME                                  READY   STATUS    RESTARTS   AGE   IP              NODE      NOMINATED NODE   READINESS GATES
+pod/ticketera-demo-5549c5bc99-kndc6   1/1     Running   0          26s   192.168.0.224   cp        <none>           <none>
+pod/ticketera-demo-5549c5bc99-p5xhl   1/1     Running   0          28s   192.168.1.52    worker1   <none>           <none>
+pod/ticketera-demo-5549c5bc99-v4lbl   1/1     Running   0          28s   192.168.1.159   worker1   <none>           <none>
+(código de salida: 0)

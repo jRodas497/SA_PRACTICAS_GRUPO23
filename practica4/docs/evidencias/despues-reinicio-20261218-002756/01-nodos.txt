@@ -1,0 +1,5 @@
+$ kubectl get nodes -o wide
+NAME      STATUS   ROLES           AGE     VERSION    INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+cp        Ready    control-plane   32m     v1.34.13   10.77.0.10    <none>        Ubuntu 24.04.5 LTS   6.8.0-155-generic   containerd://2.3.6
+worker1   Ready    <none>          9m30s   v1.34.13   10.77.0.11    <none>        Ubuntu 24.04.5 LTS   6.8.0-155-generic   containerd://2.3.6
+(código de salida: 0)

@@ -1,0 +1,3 @@
+NAMESPACE     NAME               READY   STATUS    RESTARTS      AGE   IP           NODE      NOMINATED NODE   READINESS GATES
+kube-system   cilium-zp7f4       1/1     Running   1 (15m ago)   21m   10.77.0.11   worker1   <none>           <none>
+kube-system   kube-proxy-jpkg6   1/1     Running   1 (15m ago)   21m   10.77.0.11   worker1   <none>           <none>

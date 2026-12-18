@@ -1,0 +1,8 @@
+Fri Dec 18 00:39:18 CST 2026
+node/worker1 cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/cilium-zp7f4, kube-system/kube-proxy-jpkg6
+evicting pod ticketera/ticketera-demo-6c77cdf66d-6kj7g
+evicting pod ticketera/ticketera-demo-6c77cdf66d-52k75
+pod/ticketera-demo-6c77cdf66d-6kj7g evicted
+pod/ticketera-demo-6c77cdf66d-52k75 evicted
+node/worker1 drained

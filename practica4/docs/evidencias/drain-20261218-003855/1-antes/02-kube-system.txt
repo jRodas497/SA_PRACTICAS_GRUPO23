@@ -1,0 +1,14 @@
+$ kubectl -n kube-system get pods -o wide
+NAME                               READY   STATUS    RESTARTS      AGE   IP              NODE      NOMINATED NODE   READINESS GATES
+cilium-operator-5646c8f9fc-ffgpc   1/1     Running   1 (14m ago)   38m   10.77.0.10      cp        <none>           <none>
+cilium-vscnw                       1/1     Running   1 (14m ago)   38m   10.77.0.10      cp        <none>           <none>
+cilium-zp7f4                       1/1     Running   1 (14m ago)   20m   10.77.0.11      worker1   <none>           <none>
+coredns-66bc5c9577-4kmpn           1/1     Running   1 (14m ago)   43m   192.168.0.233   cp        <none>           <none>
+coredns-66bc5c9577-hgzrk           1/1     Running   1 (14m ago)   43m   192.168.0.225   cp        <none>           <none>
+etcd-cp                            1/1     Running   1 (14m ago)   43m   10.77.0.10      cp        <none>           <none>
+kube-apiserver-cp                  1/1     Running   1 (14m ago)   43m   10.77.0.10      cp        <none>           <none>
+kube-controller-manager-cp         1/1     Running   1 (14m ago)   43m   10.77.0.10      cp        <none>           <none>
+kube-proxy-dschm                   1/1     Running   1 (14m ago)   43m   10.77.0.10      cp        <none>           <none>
+kube-proxy-jpkg6                   1/1     Running   1 (14m ago)   20m   10.77.0.11      worker1   <none>           <none>
+kube-scheduler-cp                  1/1     Running   1 (14m ago)   43m   10.77.0.10      cp        <none>           <none>
+(código de salida: 0)

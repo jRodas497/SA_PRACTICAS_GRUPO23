@@ -103,9 +103,9 @@ if [[ "${esperar}" -gt 0 ]]; then
   {
     echo "## Tiempos de recuperación (desde que empezó este script)"
     echo
-    echo "- API server respondiendo /readyz: ${t_api:+${t_api} s}${t_api:-no respondió}"
-    echo "- Todos los nodos Ready: ${t_nodos:+${t_nodos} s}${t_nodos:-no llegaron}"
-    echo "- ${REPLICAS} réplicas listas: ${t_pods:+${t_pods} s}${t_pods:-no llegaron}"
+    echo "- API server respondiendo /readyz: ${t_api:-no respondió}${t_api:+ s}"
+    echo "- Todos los nodos Ready: ${t_nodos:-no llegaron}${t_nodos:+ s}"
+    echo "- ${REPLICAS} réplicas listas: ${t_pods:-no llegaron}${t_pods:+ s}"
     echo
   } | tee -a "${RESUMEN}"
 fi

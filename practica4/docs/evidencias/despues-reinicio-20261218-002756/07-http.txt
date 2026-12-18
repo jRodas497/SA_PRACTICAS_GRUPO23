@@ -1,0 +1,12 @@
+00:27:57  GET http://10.77.0.10:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.10:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.10:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.10:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.10:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-52k75 nodo=worker1 ip=192.168.1.249
+00:27:57  GET http://10.77.0.10:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-6kj7g nodo=worker1 ip=192.168.1.231
+00:27:57  GET http://10.77.0.11:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-6kj7g nodo=worker1 ip=192.168.1.231
+00:27:57  GET http://10.77.0.11:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-52k75 nodo=worker1 ip=192.168.1.249
+00:27:57  GET http://10.77.0.11:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.11:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.11:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
+00:27:57  GET http://10.77.0.11:30080/  ->  ticketera-demo pod=ticketera-demo-6c77cdf66d-zb5rh nodo=cp ip=192.168.0.151
