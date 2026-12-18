@@ -3,9 +3,18 @@
 Cada integrante completa su sección. Un valor acordado no se cambia sin avisar y actualizar este archivo en el
 mismo Pull Request.
 
-## 1. Máquinas virtuales y red (integrante 1)
+## 1. Máquinas virtuales y red
 
-Pendiente: equipo anfitrión, hipervisor, red virtual, IP de cada nodo, puerta de enlace y DNS.
+Las dos máquinas corren con QEMU y KVM en una computadora con Linux, administradas con libvirt.
+
+| Tema | Valor |
+|---|---|
+| Equipo anfitrión | Ubuntu 26.04.1 LTS, Intel Core i7-10750H (6 núcleos y 12 hilos), 14 GiB de RAM |
+| Hipervisor | QEMU 10.2.1 con KVM y libvirt 12.0.0 |
+| Reservado para las máquinas | 4 vCPU, 6 GB de RAM y 40 GB de disco |
+| Sistema de los nodos | Ubuntu Server 24.04 LTS, imagen cloud oficial |
+
+Antes de encender las dos máquinas conviene dejar al menos 8 GB de RAM disponibles en el anfitrión.
 
 El clúster pone estas condiciones a la red de las máquinas:
 
@@ -16,8 +25,41 @@ El clúster pone estas condiciones a la red de las máquinas:
 | Red NAT propia, no un puente a la red de la casa | Las redes caseras suelen ser `192.168.0.0/24` o `192.168.1.0/24`, que coinciden con los rangos de pods de `cp` y `worker1` |
 | DNS de los nodos fuera de `192.168.0.0/16` | Con `192.168.0.1` como DNS, los nodos buscarían el servidor dentro de la red de pods |
 
-Propuesta: red NAT `10.23.0.0/24`, puerta de enlace y DNS en `10.23.0.1`, `cp` en `10.23.0.10` y `worker1` en
-`10.23.0.11`.
+La red que cumple esas condiciones es una NAT propia de libvirt:
+
+| Tema | Valor |
+|---|---|
+| Nombre en libvirt | `red-k8s`, con puente `virbr-k8s` e inicio automático |
+| CIDR | `10.77.0.0/24` |
+| Puerta de enlace | `10.77.0.1` |
+| DNS | `10.77.0.1`, el dnsmasq de libvirt, que reenvía las consultas al DNS del anfitrión |
+| Direcciones | Fijas, puestas con cloud-init; la red no tiene DHCP |
+| Alias | `k8scp` en `/etc/hosts` de los dos nodos, apuntando a `10.77.0.10` |
+
+| Nodo | IP | MAC | vCPU | RAM | Disco |
+|---|---|---|---|---|---|
+| `cp` | `10.77.0.10` | `52:54:00:77:00:10` | 2 | 4 GB | 20 GB |
+| `worker1` | `10.77.0.11` | `52:54:00:77:00:11` | 2 | 2 GB | 20 GB |
+
+Cada máquina se creó por separado desde la imagen limpia, sin clonar. La identidad única se comprueba comparando
+estos datos, que son distintos entre `cp` y `worker1` (los valores están en el
+[inventario de nodos](inventario-nodos.md#identidad)):
+
+| Dato | Comando en cada nodo |
+|---|---|
+| Hostname | `hostnamectl --static` |
+| Dirección MAC | `ip -br link` |
+| product_uuid | `sudo cat /sys/class/dmi/id/product_uuid` |
+| machine-id | `cat /etc/machine-id` |
+
+El acceso es por SSH con llave, con el usuario `mnl`, que tiene `sudo` sin contraseña dentro de las máquinas. Por
+SSH no se admite contraseña: solo sirve en la consola. La llave privada se queda en el anfitrión, fuera del
+repositorio.
+
+```bash
+ssh -i ~/.ssh/p4_vm mnl@10.77.0.10   # cp
+ssh -i ~/.ssh/p4_vm mnl@10.77.0.11   # worker1
+```
 
 Entre los dos nodos deben estar abiertos estos puertos:
 
