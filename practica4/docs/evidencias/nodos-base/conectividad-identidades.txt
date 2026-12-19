@@ -1,0 +1,18 @@
+Creación y comprobaciones de las máquinas (ejecución sobre máquinas ya creadas)
+Fecha: 2026-12-17 20:10:01 CST
+
+$ bash scripts/crear-vms.sh
+==> La máquina cp ya existe
+==> La máquina worker1 ya existe
+==> Esperando a cp (10.77.0.10)
+status: done
+==> Esperando a worker1 (10.77.0.11)
+status: done
+==> cp -> worker1: ping correcto
+==> cp: DNS y salida a internet correctos
+==> worker1 -> cp: ping correcto
+==> worker1: DNS y salida a internet correctos
+    hostname=cp mac=52:54:00:77:00:10 product_uuid=5856e63c-9ee1-46b1-89ab-66ebe2e8a3e2 machine-id=5856e63c9ee146b189ab66ebe2e8a3e2
+    hostname=worker1 mac=52:54:00:77:00:11 product_uuid=53bfafce-487d-4c4b-b799-5f6b81753740 machine-id=53bfafce487d4c4bb7995f6b81753740
+==> Las identidades de los nodos son distintas
+código de salida: 0

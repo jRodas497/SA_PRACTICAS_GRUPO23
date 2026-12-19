@@ -1,0 +1,114 @@
+# Primer despliegue de la Práctica 4: nginx con 3 réplicas repartidas entre cp y worker1.
+# La respuesta HTTP incluye el pod y el nodo que atendió, para comprobar la distribución con curl.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ticketera-demo-nginx
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: ticketera-demo
+    app.kubernetes.io/part-of: ticketera
+data:
+  # La imagen oficial de nginx pasa los archivos de /etc/nginx/templates por envsubst al arrancar
+  # y deja el resultado en /etc/nginx/conf.d/default.conf. Solo sustituye variables definidas en el
+  # entorno del contenedor (POD_NAME, NODE_NAME, POD_IP).
+  default.conf.template: |
+    server {
+      listen 80;
+      server_name _;
+
+      location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+      }
+
+      location / {
+        default_type text/plain;
+        return 200 "ticketera-demo pod=${POD_NAME} nodo=${NODE_NAME} ip=${POD_IP}\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticketera-demo
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: ticketera-demo
+    app.kubernetes.io/part-of: ticketera
+spec:
+  replicas: 3
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ticketera-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ticketera-demo
+        app.kubernetes.io/part-of: ticketera
+    spec:
+      # Reparto por nodo: con dos nodos elegibles y 3 réplicas queda 2/1, nunca 3/0.
+      # nodeTaintsPolicy: Honor excluye del cálculo los nodos cuyo taint el pod no tolera
+      # (cp con su taint, o un nodo acordonado por drain). Así, durante un drain las réplicas
+      # se mueven al otro nodo en vez de quedarse Pending por el maxSkew.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: ticketera-demo
+      containers:
+        - name: nginx
+          image: nginx:1.27.3-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: plantilla-nginx
+              mountPath: /etc/nginx/templates
+              readOnly: true
+      volumes:
+        - name: plantilla-nginx
+          configMap:
+            name: ticketera-demo-nginx

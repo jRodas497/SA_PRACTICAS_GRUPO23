@@ -1,0 +1,5 @@
+$ kubectl get nodes -o custom-columns=NODO:.metadata.name,TAINTS:.spec.taints[*].key,UNSCHEDULABLE:.spec.unschedulable
+NODO      TAINTS   UNSCHEDULABLE
+cp        <none>   <none>
+worker1   <none>   <none>
+(código de salida: 0)

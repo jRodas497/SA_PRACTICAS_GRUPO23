@@ -1,0 +1,96 @@
+Anfitrión: redes, máquinas y snapshots
+Fecha: 2026-12-17 20:10:07 CST
+
+$ virsh -c qemu:///system list --all
+ Id   Name      State
+-------------------------
+ 3    cp        running
+ 4    worker1   running
+
+
+$ virsh -c qemu:///system net-info red-k8s
+Name:           red-k8s
+UUID:           07c97b17-e46d-4cd5-bd7a-a532a4399487
+Active:         yes
+Persistent:     yes
+Autostart:      yes
+Bridge:         virbr-k8s
+
+
+$ virsh -c qemu:///system pool-info p4-k8s
+Name:           p4-k8s
+UUID:           2165bdd6-1f2c-4d98-b7ac-db52da087849
+State:          running
+Persistent:     yes
+Autostart:      yes
+Capacity:       913.83 GiB
+Allocation:     337.50 GiB
+Available:      576.33 GiB
+
+
+$ virsh -c qemu:///system dominfo cp | grep -E '^(Name|State|CPU\(s\)|Max memory|Autostart):'
+Name:           cp
+State:          running
+CPU(s):         2
+Max memory:     4194304 KiB
+Autostart:      enable
+
+$ virsh -c qemu:///system domiflist cp
+ Interface   Type      Source    Model    MAC
+-------------------------------------------------------------
+ vnet2       network   red-k8s   virtio   52:54:00:77:00:10
+
+
+$ virsh -c qemu:///system domblklist cp
+ Target   Source
+------------------------------------------------------
+ vda      /var/lib/libvirt/images/p4-k8s/cp.qcow2
+ sda      /var/lib/libvirt/images/p4-k8s/cp-seed.iso
+
+
+$ virsh -c qemu:///system vol-info --pool p4-k8s cp.qcow2
+Name:           cp.qcow2
+Type:           file
+Capacity:       20.00 GiB
+Allocation:     1.62 GiB
+
+
+$ virsh -c qemu:///system snapshot-list cp
+ Name         Creation Time               State
+---------------------------------------------------
+ nodos-base   2026-12-17 20:09:42 -0600   shutoff
+
+
+$ virsh -c qemu:///system dominfo worker1 | grep -E '^(Name|State|CPU\(s\)|Max memory|Autostart):'
+Name:           worker1
+State:          running
+CPU(s):         2
+Max memory:     2097152 KiB
+Autostart:      enable
+
+$ virsh -c qemu:///system domiflist worker1
+ Interface   Type      Source    Model    MAC
+-------------------------------------------------------------
+ vnet3       network   red-k8s   virtio   52:54:00:77:00:11
+
+
+$ virsh -c qemu:///system domblklist worker1
+ Target   Source
+-----------------------------------------------------------
+ vda      /var/lib/libvirt/images/p4-k8s/worker1.qcow2
+ sda      /var/lib/libvirt/images/p4-k8s/worker1-seed.iso
+
+
+$ virsh -c qemu:///system vol-info --pool p4-k8s worker1.qcow2
+Name:           worker1.qcow2
+Type:           file
+Capacity:       20.00 GiB
+Allocation:     1.10 GiB
+
+
+$ virsh -c qemu:///system snapshot-list worker1
+ Name         Creation Time               State
+---------------------------------------------------
+ nodos-base   2026-12-17 20:09:42 -0600   shutoff
+
+

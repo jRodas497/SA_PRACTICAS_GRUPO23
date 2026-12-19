@@ -1,0 +1,119 @@
+Nodo: worker1
+Momento: después del reinicio
+Fecha: 2026-12-17 20:09:31 CST
+
+### Arranque
+
+$ cat /proc/sys/kernel/random/boot_id
+7fcefdcf-b3b2-4240-bdc5-e08121d4f35c
+
+$ uptime -s
+2026-12-17 20:09:13
+
+### containerd y kubelet
+
+$ systemctl is-enabled containerd
+enabled
+
+$ systemctl is-active containerd
+active
+
+$ systemctl is-enabled kubelet
+enabled
+
+$ systemctl is-active kubelet
+activating
+
+$ sudo containerd config dump | grep -nE '^version|disabled_plugins|SystemdCgroup|sandbox = '
+1:version = 4
+5:disabled_plugins = []
+28:      sandbox = 'registry.k8s.io/pause:3.10.1'
+90:            SystemdCgroup = true
+
+$ sudo crictl info | grep -E '"SystemdCgroup"'
+            "SystemdCgroup": true
+
+$ cat /etc/crictl.yaml
+runtime-endpoint: unix:///run/containerd/containerd.sock
+image-endpoint: unix:///run/containerd/containerd.sock
+timeout: 10
+
+### Swap
+
+$ swapon --show
+(sin salida)
+
+$ grep -i swap /etc/fstab
+(sin salida)
+
+$ cat /etc/fstab
+LABEL=cloudimg-rootfs	/	 ext4	discard,commit=30,errors=remount-ro	0 1
+LABEL=BOOT	/boot	ext4	defaults	0 2
+LABEL=UEFI	/boot/efi	vfat	umask=0077	0 1
+
+$ free -h | grep -i swap
+Swap:             0B          0B          0B
+
+### Módulos del kernel
+
+$ cat /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+
+$ lsmod | grep -E '^(overlay|br_netfilter) '
+br_netfilter           32768  0
+overlay               212992  0
+
+### Parámetros de red
+
+$ cat /etc/sysctl.d/kubernetes.conf
+net.bridge.bridge-nf-call-iptables = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward = 1
+
+$ sysctl net.bridge.bridge-nf-call-iptables net.bridge.bridge-nf-call-ip6tables net.ipv4.ip_forward
+net.bridge.bridge-nf-call-iptables = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward = 1
+
+### Paquetes y versiones
+
+$ apt-mark showhold
+containerd.io
+kubeadm
+kubectl
+kubelet
+
+$ kubeadm version -o short
+v1.34.13
+
+$ kubelet --version
+Kubernetes v1.34.13
+
+$ kubectl version --client
+Client Version: v1.34.13
+Kustomize Version: v5.7.1
+
+$ containerd --version
+containerd containerd v2.3.6 ee2735368117d2eb259779949d5e75cdafec9761
+
+$ crictl --version
+crictl version v1.34.0
+
+### Alias del control plane
+
+$ cat /etc/hosts
+127.0.0.1 localhost
+
+# The following lines are desirable for IPv6 capable hosts
+::1 ip6-localhost ip6-loopback
+fe00::0 ip6-localnet
+ff00::0 ip6-mcastprefix
+ff02::1 ip6-allnodes
+ff02::2 ip6-allrouters
+ff02::3 ip6-allhosts
+10.77.0.10 k8scp
+
+$ getent hosts k8scp
+10.77.0.10      k8scp
+

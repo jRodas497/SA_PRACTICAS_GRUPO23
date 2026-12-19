@@ -1,0 +1,13 @@
+# IP fija asignada a la tarjeta que tiene la MAC indicada
+version: 2
+ethernets:
+  nodo:
+    match:
+      macaddress: "@MAC@"
+    dhcp4: false
+    addresses: ["@IP@/24"]
+    routes:
+      - to: default
+        via: "@GATEWAY@"
+    nameservers:
+      addresses: ["@GATEWAY@"]
