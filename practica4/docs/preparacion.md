@@ -163,7 +163,7 @@ Quien no pueda usar KVM, por ejemplo en Windows, puede usar:
 | Hyper-V | Igual, con un conmutador virtual con NAT |
 | Multipass | `multipass launch 24.04` con nombre, CPU, memoria y disco; hay que revisar cómo fijar las IP |
 
-`crear-vms.sh` solo sirve con libvirt. `instalar-nodo.sh` debería funcionar en cualquiera de ellas porque solo depende de que la máquina tenga Ubuntu 24.04, pero **no lo probé fuera de QEMU**. **[CONFIRMAR]**
+`crear-vms.sh` solo sirve con libvirt. `instalar-nodo.sh` debería funcionar en cualquiera de ellas porque solo depende de que la máquina tenga Ubuntu 24.04, pero **no se probó fuera de QEMU**: el grupo solo usó QEMU/KVM, así que en otro hipervisor es un supuesto sin comprobar.
 
 Siempre con `kubeadm`: no sirven kind, minikube, k3s ni MicroK8s.
 

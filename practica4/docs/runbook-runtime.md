@@ -18,7 +18,9 @@ ssh -i ~/.ssh/p4_vm mnl@10.77.0.11   # worker1
 ssh -i ~/.ssh/p4_vm mnl@10.77.0.10   # cp
 ```
 
-Todavía no he provocado estas fallas en un clúster funcionando. Por eso los tiempos y lo que se ve desde `kubectl` están marcados como **[CONFIRMAR]**.
+Las dos fallas se provocaron el 18/12/2026 en el ensayo local del integrante 2, un clúster con la misma configuración
+(kubeadm 1.34.13, containerd 2.3.6, Cilium) pero en la red `10.23.0.0/24`. Los tiempos y mensajes de abajo salen de
+ese ensayo: [fallas.md](evidencias/ensayo-local-20261218/fallas.md), secciones 1 y 3.
 
 ## Antes de tocar nada
 
@@ -38,10 +40,11 @@ Los snapshots `nodos-base` de libvirt son de antes de crear el clúster, así qu
 
 ### Síntoma
 
-- El nodo pasa a `NotReady` en `kubectl get nodes`. Según la documentación, el control plane espera 50 segundos sin noticias (`node-monitor-grace-period`) antes de marcarlo. **[CONFIRMAR]**
+- El nodo pasa a `NotReady` en `kubectl get nodes`. El control plane espera unos 50 segundos sin noticias (`node-monitor-grace-period`) antes de marcarlo; en el ensayo, worker1 pasó a `NotReady` a los 47 s.
 - Los contenedores que ya estaban corriendo siguen corriendo, porque los mantiene containerd y no el kubelet.
 - No se crean, actualizan ni reinician pods en ese nodo.
-- Si sigue caído, los pods de un Deployment se reprograman en otro nodo. La tolerancia por defecto es de 300 segundos. **[CONFIRMAR]**
+- Si sigue caído, los pods de un Deployment se reprograman en otro nodo. La tolerancia por defecto es de 300 segundos (`tolerationSeconds: 300` para `node.kubernetes.io/unreachable`, que Kubernetes agrega a cada pod). En el ensayo no se llegó a medir: el kubelet se encendió antes. Se ve en cualquier pod con `kubectl get pod <pod> -o jsonpath='{.spec.tolerations}'`.
+- En el ensayo, los pods de worker1 siguieron atendiendo: el NodePort respondió 6/6 por las dos IPs, y 8 s después de `NotReady` el EndpointSlice todavía los listaba.
 
 ### Cómo confirmarlo
 
@@ -53,7 +56,7 @@ kubectl describe node worker1     # sección Conditions y eventos
 kubectl get pods -A -o wide
 ```
 
-En la descripción del nodo se espera ver las condiciones en `Unknown`, con un mensaje de que el kubelet dejó de reportar. **[CONFIRMAR]**
+En la descripción del nodo las condiciones quedan en `Unknown`, con un mensaje de que el kubelet dejó de reportar. En el ensayo el nodo recibió los taints `node.kubernetes.io/unreachable:NoExecute` y `:NoSchedule`, que el controlador de nodos pone justamente cuando la condición `Ready` está en `Unknown`. Al encender el kubelet, el nodo volvió a `Ready` de inmediato, y los taints se quitaron poco después.
 
 En el nodo:
 
@@ -111,10 +114,10 @@ En Kubernetes 1.34 el kubelet le pregunta a containerd qué driver usar, e ignor
 | Qué se reinició después del cambio | Lo que espero ver |
 |---|---|
 | Nada | Nada todavía: el archivo cambió pero el proceso no |
-| Solo containerd | El kubelet sigue pidiendo cgroups de systemd y containerd ya no; pueden fallar los pods nuevos con eventos `FailedCreatePodSandBox` **[CONFIRMAR]** |
-| containerd y kubelet | Los dos pasan a `cgroupfs`; puede parecer que todo funciona, pero ya no es la configuración pedida **[CONFIRMAR]** |
+| Solo containerd | containerd ya usa `false` y el kubelet sigue con `systemd`. En el ensayo, durante los 25 s observados, un pod nuevo arrancó bien y no hubo eventos `FailedCreatePodSandBox` |
+| containerd y kubelet | El kubelet toma `cgroupfs` de containerd. El nodo sigue `Ready`, pero **todos los pods del nodo se reinician** (el contador de reinicios sube), los pods con `restartPolicy: Never` quedan en `Error` y los cgroups pasan de `kubepods.slice` a `/sys/fs/cgroup/kubepods/`. Puede parecer que todo funciona, pero ya no es la configuración pedida |
 
-Los contenedores que ya estaban creados siguen corriendo, así que la falla puede pasar desapercibida hasta crear un pod nuevo. El momento en que aparece el error está por medir. **[CONFIRMAR]**
+Los contenedores que ya estaban creados siguen corriendo. El efecto visible aparece al reiniciar el kubelet, no al cambiar el archivo ni al reiniciar solo containerd. Al corregir, el nodo vuelve a `systemd` y sus pods se reinician una vez más.
 
 Por eso no basta con ver que el nodo esté `Ready`: hay que mirar la configuración efectiva.
 
@@ -194,4 +197,4 @@ kubectl get pods -A -o wide                 # sin pods en error
 
 ## Conclusiones
 
-Un nodo `NotReady` casi siempre me manda primero a `systemctl` y `journalctl`. La falla de cgroups es más difícil porque puede no verse enseguida, así que aprendí a comparar el archivo, la configuración combinada y lo que el servicio está usando. Falta provocar las dos fallas con el clúster armado para medir los tiempos y confirmar los mensajes.
+Un nodo `NotReady` casi siempre me manda primero a `systemctl` y `journalctl`. La falla de cgroups es más difícil porque puede no verse enseguida, así que aprendí a comparar el archivo, la configuración combinada y lo que el servicio está usando. Las dos fallas se provocaron en el ensayo del 18/12 y se comportaron como se describe aquí. La sorpresa fue la de cgroups: no rompe nada hasta reiniciar el kubelet, y entonces todo el nodo cambia de driver sin dejar de estar `Ready`.
