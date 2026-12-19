@@ -5,7 +5,7 @@
 - [Introducción](#introducción)
 - [Archivos](#archivos)
 - [Resultados](#resultados)
-- [Pendiente de comprobar](#pendiente-de-comprobar)
+- [Comprobado después, con el clúster](#comprobado-después-con-el-clúster)
 - [Conclusiones](#conclusiones)
 
 ## Introducción
@@ -48,10 +48,18 @@ Sobre dos cosas que pueden parecer un problema y no lo son:
 - `systemctl is-active kubelet` responde `activating`. Antes de `kubeadm init` o `join` el kubelet no tiene configuración, así que se reinicia solo una y otra vez hasta que la recibe.
 - La imagen cloud de Ubuntu no trae swap. Por eso probé aparte, con un archivo temporal, que el script sí lo desactiva y comenta la línea de `fstab`.
 
-## Pendiente de comprobar
+## Comprobado después, con el clúster
 
-- En `worker1` no se ejecutó el preflight de `kubeadm join`, porque necesita un control plane ya inicializado, con su token y el hash de la CA. Se prueba al momento de unir el nodo. **[CONFIRMAR]**
-- Que el clúster vuelva a `Ready` después de reiniciar solo se puede comprobar cuando exista el clúster. **[CONFIRMAR]**
+Las dos cosas que quedaron pendientes ya se comprobaron en el clúster del grupo:
+
+- **Preflight de `kubeadm join` en `worker1`:** no se ejecutó por separado, porque necesita un control plane ya
+  inicializado, con su token y el hash de la CA. `kubeadm join` lo corre antes de unir el nodo, y la unión funcionó:
+  `worker1` aparece `Ready` con v1.34.13 en
+  [despliegue-20261218-002240/01-nodos.txt](../despliegue-20261218-002240/01-nodos.txt).
+- **El clúster vuelve a `Ready` después de reiniciar:** se reiniciaron las dos máquinas sin intervención y los dos
+  nodos volvieron a `Ready`, con los pods del control plane, Cilium, kube-proxy, CoreDNS y la aplicación
+  reiniciados una vez. Ver [despues-reinicio-20261218-002756](../despues-reinicio-20261218-002756/resumen.md) y el
+  análisis en [checklist-pruebas.md](../../checklist-pruebas.md#prueba-de-reinicio-lo-que-muestra-la-evidencia).
 
 ## Conclusiones
 
