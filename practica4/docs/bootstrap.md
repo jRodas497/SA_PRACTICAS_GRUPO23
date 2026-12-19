@@ -161,8 +161,9 @@ sed -E 's/[a-z0-9]{6}\.[a-z0-9]{16}/<token>/g; s/sha256:[0-9a-f]{64}/sha256:<has
 
 [`scripts/evidencia-bootstrap.sh`](../scripts/evidencia-bootstrap.sh) ya lo aplica. Se corre en `cp` cuando
 `worker1` está unido: ejecuta los comandos de la sección 6, incluida la prueba de DNS con un pod que borra al
-final, y guarda cada salida filtrada en `docs/evidencias/bootstrap/`. Termina con código 1 si algo falló. La
-salida de `worker1` se toma en `worker1` con `scripts/mapa-componentes.sh` y se copia a la misma carpeta.
+final, y guarda cada salida filtrada en `docs/evidencias/bootstrap/`, en archivos Markdown con cada comando y su
+salida en un bloque de código. Termina con código 1 si algo falló. La salida de `worker1` se toma en `worker1` con
+`scripts/mapa-componentes.sh mapa-worker1.md` y se copia a la misma carpeta.
 
 No se suben `admin.conf`, `super-admin.conf`, `~/.kube/config`, nada de `/etc/kubernetes/pki` ni el
 `certificate-key`. El [`.gitignore`](../.gitignore) de la carpeta los excluye, pero igual hay que revisar
