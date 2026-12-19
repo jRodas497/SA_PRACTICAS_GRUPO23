@@ -81,8 +81,8 @@ sudo crictl info | grep SystemdCgroup                   # lo que usa el proceso 
 ## Comprobación completa
 
 ```bash
-scripts/mapa-componentes.sh                                        # en cp y en worker1
-scripts/mapa-componentes.sh docs/evidencias/bootstrap/mapa-cp.txt  # además guarda la salida
+scripts/mapa-componentes.sh                                       # en cp y en worker1
+scripts/mapa-componentes.sh docs/evidencias/bootstrap/mapa-cp.md  # además guarda la salida en Markdown
 ```
 
 El script solo lee. Termina con `RESULTADO: PASA`, o con `RESULTADO: FALLA` y código de salida 1; cada línea que
@@ -97,4 +97,6 @@ minuto: al principio los pods de ese nodo aparecen como no listos.
 | Salida después de reiniciar las dos máquinas | Pendiente: se toma en el clúster del grupo |
 
 El script y los comandos de esta página se probaron el 16/12 en un ensayo con dos máquinas virtuales desechables y
-las mismas versiones. Esa prueba no reemplaza la evidencia del clúster del grupo.
+las mismas versiones. El 18/12 se repitieron con todo el repositorio integrado; la salida en los dos nodos está en
+[evidencias/ensayo-local-20261218/bootstrap/](evidencias/ensayo-local-20261218/bootstrap/). Esas pruebas no
+reemplazan la evidencia del clúster del grupo.
