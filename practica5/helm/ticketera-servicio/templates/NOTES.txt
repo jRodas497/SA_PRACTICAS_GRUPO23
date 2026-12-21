@@ -1,0 +1,9 @@
+{{ include "ticketera-servicio.nombre" . }} desplegado en {{ .Release.Namespace }} (revisión {{ .Release.Revision }}), imagen {{ include "ticketera-servicio.imagen" . }}.
+
+Salud desde un pod del clúster:
+  grpcurl -plaintext -proto health.proto -d '{"service":"{{ .Values.salud.servicioReadiness }}"}' \
+    {{ include "ticketera-servicio.nombre" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.puertos.grpc }} grpc.health.v1.Health/Check
+
+Historial y vuelta atrás:
+  helm history {{ .Release.Name }} -n {{ .Release.Namespace }}
+  helm rollback {{ .Release.Name }} <revisión> -n {{ .Release.Namespace }} --wait
