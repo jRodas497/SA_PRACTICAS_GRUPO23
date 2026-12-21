@@ -1,0 +1,6 @@
+apiVersion: v2
+name: base-datos
+description: PostgreSQL de un ambiente (staging o produccion) con una base y un usuario por servicio. Práctica 5, T09.
+type: application
+version: 1.0.0
+appVersion: "17.12"

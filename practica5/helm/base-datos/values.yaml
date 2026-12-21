@@ -1,0 +1,22 @@
+# PostgreSQL de un ambiente. Lo instala scripts/preparar-ambientes.sh (no el pipeline) en staging y en produccion:
+# cada ambiente tiene sus propios datos. Las contraseñas solo viven en Secrets que crea ese mismo script.
+
+# Imagen oficial fijada por digest (postgres:17.12-alpine)
+imagen: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+
+almacenamiento: 1Gi
+
+recursos:
+  requests: { cpu: 50m, memory: 96Mi }
+  limits: { cpu: 500m, memory: 256Mi }
+
+# Secret del superusuario, con las claves usuario y contrasena
+secretoAdmin: postgres-admin
+
+# Una base, un usuario dueño y un esquema con el mismo nombre por servicio. El Secret de cada una (claves usuario
+# y contrasena) es el mismo que referencia el chart del servicio
+bases:
+  - nombre: inventario
+    secreto: inventario-bd
+  - nombre: pagos
+    secreto: pagos-bd

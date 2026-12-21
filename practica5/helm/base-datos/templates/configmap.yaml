@@ -1,0 +1,30 @@
+{{- /* Script de inicialización: solo corre la primera vez, con el volumen vacío */ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-inicio
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  10-bases.sh: |
+    #!/bin/sh
+    # Crea la base, su usuario dueño y su esquema por cada servicio. Los nombres y contraseñas llegan como
+    # variables de psql (:"x" identificador, :'x' texto), nunca pegados al SQL. Cambiar una contraseña
+    # después exige ALTER ROLE: este script no vuelve a correr.
+    set -eu
+    crear() {
+        psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+            -v base="$1" -v usuario="$2" -v contrasena="$3" <<'SQL'
+    CREATE ROLE :"usuario" LOGIN PASSWORD :'contrasena';
+    CREATE DATABASE :"base" OWNER :"usuario";
+    SQL
+        psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$1" \
+            -v esquema="$1" -v usuario="$2" <<'SQL'
+    CREATE SCHEMA IF NOT EXISTS :"esquema" AUTHORIZATION :"usuario";
+    SQL
+    }
+    {{- range .Values.bases }}
+    crear {{ .nombre }} "$BD_{{ upper .nombre }}_USUARIO" "$BD_{{ upper .nombre }}_CONTRASENA"
+    {{- end }}
