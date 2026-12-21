@@ -1,0 +1,102 @@
+# Identidad de despliegue de Jenkins (T08). Helm la usa a través de la credencial kubeconfig-despliegue.
+# Solo tiene un Role en staging y otro en produccion: no puede tocar default, kube-system, jenkins ni nada del
+# clúster (namespaces, nodos, RBAC). scripts/verificar-permisos.sh comprueba lo permitido y lo negado.
+# La aplica un administrador con scripts/crear-cluster.sh; el pipeline nunca usa kubectl apply.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins-despliegue
+  namespace: jenkins
+  labels:
+    ticketera.io/practica: p5
+# Ningún pod la usa: su token solo existe dentro de la credencial de Jenkins
+automountServiceAccountToken: false
+---
+# Lo que necesita helm upgrade --install --atomic --wait, helm history y helm rollback del chart de los servicios
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: despliegue-helm
+  namespace: staging
+  labels:
+    ticketera.io/practica: p5
+rules:
+  # Objetos que crea el chart, y Secrets porque Helm guarda ahí cada revisión del release
+  - apiGroups: [""]
+    resources: ["configmaps", "services", "secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Solo lectura para que --wait siga el rollout y para diagnosticar una falla desde el pipeline
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-despliegue
+  namespace: staging
+  labels:
+    ticketera.io/practica: p5
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: despliegue-helm
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-despliegue
+    namespace: jenkins
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: despliegue-helm
+  namespace: produccion
+  labels:
+    ticketera.io/practica: p5
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "services", "secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["events.k8s.io"]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-despliegue
+  namespace: produccion
+  labels:
+    ticketera.io/practica: p5
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: despliegue-helm
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-despliegue
+    namespace: jenkins
