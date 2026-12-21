@@ -1,0 +1,136 @@
+{{- $nombre := include "ticketera-servicio.nombre" . -}}
+{{- $imagen := include "ticketera-servicio.imagen" . -}}
+{{- $s := .Values.salud -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $nombre }}
+  labels:
+    {{- include "ticketera-servicio.etiquetas" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: 5
+  # Un pod nuevo debe estar listo antes de retirar uno viejo: la capacidad nunca baja durante un despliegue,
+  # y si la imagen nueva no pasa la readiness los pods viejos siguen atendiendo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: {{ .Values.despliegue.maxSurge }}
+  minReadySeconds: {{ .Values.despliegue.segundosListo }}
+  progressDeadlineSeconds: {{ .Values.despliegue.plazo }}
+  selector:
+    matchLabels:
+      {{- include "ticketera-servicio.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ticketera-servicio.etiquetas" . | nindent 8 }}
+      annotations:
+        # Un cambio en el ConfigMap reinicia los pods, aunque la imagen sea la misma
+        ticketera.io/configuracion: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum | trunc 16 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: {{ .Values.terminacion.gracia }}
+      {{- with .Values.imagen.secretosDescarga }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.seguridad.usuario }}
+        runAsGroup: {{ .Values.seguridad.usuario }}
+        fsGroup: {{ .Values.seguridad.usuario }}
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if .Values.migracion.habilitada }}
+      # Migra la base antes de arrancar; si falla, el pod no llega a correr y el despliegue no avanza
+      initContainers:
+        - name: migracion
+          image: {{ $imagen }}
+          imagePullPolicy: {{ .Values.imagen.politica }}
+          args:
+            {{- toYaml .Values.migracion.argumentos | nindent 12 }}
+          envFrom:
+            - configMapRef:
+                name: {{ $nombre }}
+          {{- with include "ticketera-servicio.entornoSecreto" . }}
+          env:
+            {{- . | trim | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- required "recursos es obligatorio (requests y limits)" .Values.recursos | toYaml | nindent 12 }}
+          securityContext:
+            {{- include "ticketera-servicio.seguridadContenedor" . | nindent 12 }}
+          volumeMounts:
+            {{- range .Values.volumenesTemporales }}
+            - name: tmp-{{ . | trimPrefix "/" | replace "/" "-" }}
+              mountPath: {{ . }}
+            {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ $nombre }}
+          image: {{ $imagen }}
+          imagePullPolicy: {{ .Values.imagen.politica }}
+          ports:
+            - name: grpc
+              containerPort: {{ .Values.puertos.grpc }}
+              protocol: TCP
+            {{- if .Values.puertos.metricas }}
+            - name: metricas
+              containerPort: {{ .Values.puertos.metricas }}
+              protocol: TCP
+            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ $nombre }}
+          {{- with include "ticketera-servicio.entornoSecreto" . }}
+          env:
+            {{- . | trim | nindent 12 }}
+          {{- end }}
+          # Arranque: el mismo chequeo de vida, con margen para la JVM; mientras no pasa, no corren las otras dos
+          startupProbe:
+            grpc:
+              port: {{ .Values.puertos.grpc }}
+              service: {{ $s.servicioLiveness | quote }}
+            periodSeconds: {{ $s.startup.periodo }}
+            failureThreshold: {{ $s.startup.fallas }}
+            timeoutSeconds: 2
+          # Vida: solo dice que el proceso responde; si falla, el kubelet reinicia el contenedor
+          livenessProbe:
+            grpc:
+              port: {{ .Values.puertos.grpc }}
+              service: {{ $s.servicioLiveness | quote }}
+            periodSeconds: {{ $s.liveness.periodo }}
+            failureThreshold: {{ $s.liveness.fallas }}
+            timeoutSeconds: {{ $s.liveness.timeout }}
+          # Disponibilidad: exige la base del servicio; si falla, el pod sale del Service sin reiniciarse
+          readinessProbe:
+            grpc:
+              port: {{ .Values.puertos.grpc }}
+              service: {{ $s.servicioReadiness | quote }}
+            periodSeconds: {{ $s.readiness.periodo }}
+            failureThreshold: {{ $s.readiness.fallas }}
+            timeoutSeconds: {{ $s.readiness.timeout }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.terminacion.preStopSegundos }}
+          resources:
+            {{- required "recursos es obligatorio (requests y limits)" .Values.recursos | toYaml | nindent 12 }}
+          securityContext:
+            {{- include "ticketera-servicio.seguridadContenedor" . | nindent 12 }}
+          volumeMounts:
+            {{- range .Values.volumenesTemporales }}
+            - name: tmp-{{ . | trimPrefix "/" | replace "/" "-" }}
+              mountPath: {{ . }}
+            {{- end }}
+      volumes:
+        {{- range .Values.volumenesTemporales }}
+        - name: tmp-{{ . | trimPrefix "/" | replace "/" "-" }}
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- end }}
