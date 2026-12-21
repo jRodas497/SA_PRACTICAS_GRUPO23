@@ -1,0 +1,40 @@
+# Inventario (Java, Spring Boot): lo que no cambia entre ambientes. Contrato del servicio: puerto gRPC 9090,
+# métricas 8081, salud gRPC con los servicios "liveness" (proceso vivo) y "readiness" (base disponible).
+# Las migraciones no corren al arrancar: van en un initContainer con el argumento migrar, y el esquema
+# inventario debe existir antes (lo crea el chart base-datos).
+nombre: inventario
+
+imagen:
+  # Provisional: imágenes de la fase 2 para probar el chart. El pipeline fija el registro de la práctica 5
+  repositorio: ghcr.io/isaacloarca/ticketera-inventario
+
+puertos:
+  grpc: 9090
+  metricas: 8081
+
+salud:
+  servicioLiveness: liveness
+  servicioReadiness: readiness
+  # JVM: hasta 36 x 5 s = 180 s para arrancar con poca CPU
+  startup:
+    periodo: 5
+    fallas: 36
+
+configuracion:
+  SPRING_GRPC_SERVER_ADDRESS: "0.0.0.0"
+  SPRING_GRPC_SERVER_PORT: "9090"
+  POSTGRES_HOST: postgres
+  POSTGRES_PUERTO: "5432"
+  POSTGRES_BASE: inventario
+  # La primera conexión de la migración espera a que la base termine de arrancar
+  TICKETERA_INVENTARIO_BD_TIEMPO_CONEXION_MS: "10000"
+
+secreto:
+  nombre: inventario-bd
+  variables:
+    POSTGRES_USUARIO: usuario
+    POSTGRES_CONTRASENA: contrasena
+
+migracion:
+  habilitada: true
+  argumentos: ["migrar"]
