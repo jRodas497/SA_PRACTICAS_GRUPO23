@@ -1,0 +1,13 @@
+# Salida de compilación de Maven
+target/
+
+# Variables de entorno locales con secretos
+.env
+
+# Archivos de editores
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
