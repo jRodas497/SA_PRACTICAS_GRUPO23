@@ -1,0 +1,72 @@
+# Un nodo KRaft que cumple a la vez los roles de controller y broker
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: mixto
+  namespace: kafka
+  labels:
+    strimzi.io/cluster: ticketera
+    app.kubernetes.io/part-of: ticketera
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  # El volumen se conserva al borrar el pod
+  storage:
+    type: persistent-claim
+    size: 2Gi
+    deleteClaim: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      memory: 1Gi
+  jvmOptions:
+    -Xms: 384m
+    -Xmx: 512m
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: ticketera
+  namespace: kafka
+  labels:
+    app.kubernetes.io/part-of: ticketera
+spec:
+  kafka:
+    version: 4.3.2
+    metadataVersion: 4.3-IV0
+    # Listener interno sin TLS: ticketera-kafka-bootstrap.kafka:9092
+    listeners:
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+    # Un solo broker: todo con una réplica, y los tópicos solo se crean con KafkaTopic
+    config:
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      auto.create.topics.enable: false
+  entityOperator:
+    topicOperator:
+      resources:
+        requests:
+          memory: 192Mi
+        limits:
+          memory: 384Mi
+  # Kafka Exporter: publica el lag real (último offset menos offset confirmado) de cada consumer group.
+  # Las expresiones acotan las series a Pagos y a los tópicos de la práctica
+  kafkaExporter:
+    groupRegex: "^pagos$"
+    topicRegex: "^(ordenes\\.creadas|pagos\\.procesados|ordenes\\.dlq)$"
+    resources:
+      requests:
+        cpu: 20m
+        memory: 32Mi
+      limits:
+        memory: 96Mi

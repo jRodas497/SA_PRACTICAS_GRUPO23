@@ -1,0 +1,11 @@
+# Operador de Strimzi. Chart: oci://quay.io/strimzi-helm/strimzi-kafka-operator, versión en scripts/lib/comun.sh
+# Sin watchNamespaces vigila solo su propio namespace (kafka)
+replicas: 1
+leaderElection:
+  enable: false
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 384Mi
