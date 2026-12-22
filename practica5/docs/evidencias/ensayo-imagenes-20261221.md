@@ -6,7 +6,7 @@ Ensayo local en el clúster kind `ticketera-p5`, namespace `jenkins`. **No es la
 - el contexto fue la carpeta `fase2` del repositorio del proyecto en el commit `50fc495`, empaquetada con `git archive` (los mismos archivos que deja un checkout);
 - no se publicó nada (`--no-push`): Kaniko dejó la imagen como tarball en un volumen y Trivy la leyó de ahí.
 
-Horas en UTC (Guatemala = UTC-6). Las salidas están recortadas a las líneas que importan; ningún valor se cambió.
+Horas en UTC: en UTC ya era el 22/12, y en Guatemala (UTC-6) era la noche del 21/12. Las salidas están recortadas a las líneas que importan; ningún valor se cambió.
 
 ## Versiones
 
@@ -90,7 +90,7 @@ Escaneadas el mismo día con la misma versión de Trivy:
 - Actualizar el digest de la base Debian 12 no corrige nada: ya es el más reciente.
 - `--ignore-unfixed` tampoco alcanza: la CVE de `libbrotli1` tiene corrección en Debian, pero todavía no llegó a esa imagen.
 - La base Debian 13 trae `/usr/bin/java`, la ruta que usa el `ENTRYPOINT`.
-- **No comprobado**: que Inventario arranque con la base Debian 13. Esa construcción no se llegó a hacer (ver la sección siguiente).
+- Inventario arranca con la base Debian 13, pero sigue sin pasar Trivy por un jar: ver [Inventario con la base Debian 13](#inventario-con-la-base-debian-13).
 
 ## Memoria
 
@@ -102,3 +102,66 @@ Consecuencias para la calificación:
 
 - Construir solo con este clúster encendido.
 - Con `containerCap: 2`, dos construcciones de Inventario al mismo tiempo duplican ese consumo.
+
+## Inventario con la base Debian 13
+
+Después del reinicio, entre las 02:11 y las 02:20, con poca memoria libre en el equipo. Para no encender el clúster ni compilar con Maven, la prueba se hizo con Docker:
+
+- La imagen se armó con la etapa final del Dockerfile de Inventario, cambiando solo el `FROM` por `gcr.io/distroless/java21-debian13:nonroot@sha256:249e69f52732caa6fe4d316fbad209a624ca9652f9c3f61a0dfc91105bdee0e3`. `/app` se copió de la imagen publicada de la fase 2 (`ghcr.io/isaacloarca/ticketera-inventario:eaae804353e4`). `ENV`, `EXPOSE`, `USER` y `ENTRYPOINT` quedaron iguales.
+- La base fue un PostgreSQL 17.12, la misma imagen del chart `base-datos`, inicializado con su script.
+- Los contenedores corrieron con lo que el chart pone en el pod de staging:
+  - usuario 65532;
+  - raíz de solo lectura con `/tmp` aparte;
+  - sin capabilities y con `no-new-privileges`;
+  - 640 MiB y 1 CPU;
+  - las variables del ConfigMap.
+- Esta prueba no cubre la admisión de Pod Security ni las sondas del kubelet. Esas dependen de la especificación del pod, que no cambia con la base.
+
+```bash
+docker run --user 65532:65532 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+  --memory 640m --cpus 1 --env-file <ConfigMap de staging> --env-file <secreto de prueba> <imagen> [migrar]
+```
+
+La salud se consultó cada 2 s con grpcurl. Como control se repitió lo mismo con la imagen publicada (Debian 12):
+
+| Paso | Debian 13 | Debian 12 (control) |
+|---|---|---|
+| Java | Temurin 21.0.13.1 | Temurin 21.0.10 |
+| `migrar` | Código 0 en 4 s; aplica la versión 1 del esquema `inventario` | Código 0 en 4 s; el esquema ya estaba al día |
+| Arranque | `Started Aplicacion in 5.207 seconds`; `readiness` en `SERVING` a los 11 s de lanzar el contenedor | `Started Aplicacion in 6.297 seconds`; `SERVING` a los 15 s |
+| Memoria en reposo | 198 MiB de 640 MiB | 190 MiB de 640 MiB |
+| Líneas `WARN` o `ERROR` | 0 | 0 |
+
+```text
+liveness:  {"status":"SERVING"}
+readiness: {"status":"SERVING"}
+```
+
+Una llamada sin token a Inventario responde `Unauthenticated` (`El token falta o no es válido`). Eso muestra que el servidor gRPC y la validación de JWT funcionan sobre la base nueva.
+
+### Trivy con la base de datos del 22/12
+
+La imagen nueva se escaneó como lo hará el pipeline: un tarball de la imagen con `--input` y las mismas opciones. Empezó a las 02:14:15 y terminó con código 1 en 158 s. De esos, unos 2 min 15 s fueron para descargar la base Java de Trivy.
+
+```text
+Vulnerability DB  UpdatedAt: 2026-12-22 01:12:17 UTC
+Java DB           UpdatedAt: 2026-12-22 00:59:44 UTC
+
+/s/inventario-d13.tar (debian 13.8)       0
+app/lib/tomcat-embed-core-11.0.27.jar     1
+org.apache.tomcat.embed:tomcat-embed-core │ CVE-2026-118028 │ CRITICAL │ fixed │ 11.0.27 │ 11.0.29, 10.1.62, 9.0.124
+```
+
+Con la misma base de datos:
+
+| Imagen | Código | CRITICAL |
+|---|---|---|
+| Inventario con Debian 13 (esta prueba) | 1 | 1: `tomcat-embed-core` 11.0.27 |
+| Inventario publicada, Debian 12 (`eaae804353e4`) | 1 | 3: `libbrotli1`, `zlib1g` y `tomcat-embed-core` |
+| Pagos publicada (`096235512583`) | 0 | 0 |
+
+- A las 01:44 los jar de Inventario daban 0. Los `pom.xml` son iguales en `50fc495` (lo que construyó Kaniko) y en `eaae804` (la imagen publicada), así que la versión de Tomcat es la misma. Entre los dos escaneos solo cambió la base de datos que descargó Trivy; la del primero no quedó registrada. La CVE se publicó el 19/11/2026.
+- Tomcat llega con Spring Boot 4.2.0 (`tomcat.version` 11.0.27). Spring Boot 4.2.1 ya está publicado y trae Tomcat 11.0.30.
+- **No comprobado**: compilar Inventario con Spring Boot 4.2.1. Con la memoria del equipo al límite no se corrió Maven.
+- HIGH no detiene el pipeline. La imagen Debian 13 tiene 9 HIGH en la base, todos sin corrección (`libexpat1`, `libuuid1`). Tiene 4 más en jar, todos con corrección: `lz4-java`, `guava` y `snappy-java`.
+- Consecuencia: el resultado de Trivy cambia sin que cambie el código. Un build que pasó un día puede fallar al siguiente.

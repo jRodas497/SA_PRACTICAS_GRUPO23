@@ -144,5 +144,5 @@ kubectl -n produccion rollout status deploy/pagos
 | `helm/ticketera-servicio/`, `helm/valores/`, `helm/base-datos/`, `scripts/preparar-ambientes.sh` | T09 |
 | `scripts/revisar-chart.sh` | T09, T10 |
 | `docs/runbook-plataforma.md`, `docs/evidencias/ensayo-plataforma-20261220.md` | T10, T11 |
-| `docs/evidencias/ensayo-imagenes-20261221.md` (Kaniko y Trivy en el namespace `jenkins`) | T08 |
+| `docs/evidencias/ensayo-imagenes-20261221.md` (Kaniko y Trivy en el namespace `jenkins`; Inventario con la base Debian 13) | T08 |
 | `docs/diagramas/despliegue.drawio` y `.png` | T12 |
