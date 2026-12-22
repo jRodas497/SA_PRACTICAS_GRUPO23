@@ -1,0 +1,14 @@
+{{- /* Con varias réplicas, un drain o un desalojo voluntario deja siempre al menos minDisponibles atendiendo */ -}}
+{{- if .Values.pdb.habilitado }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "ticketera-servicio.nombre" . }}
+  labels:
+    {{- include "ticketera-servicio.etiquetas" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.minDisponibles }}
+  selector:
+    matchLabels:
+      {{- include "ticketera-servicio.selector" . | nindent 6 }}
+{{- end }}

@@ -1,0 +1,34 @@
+# Pagos (Go): lo que no cambia entre ambientes. Contrato del servicio: puerto gRPC 9090, métricas 8081,
+# liveness con el servicio "" (proceso vivo) y readiness con ticketera.v1.PagosService (SERVING solo si la base
+# responde). Pagos migra su base al arrancar; Kafka no cuenta para su salud.
+nombre: pagos
+
+imagen:
+  # Provisional: imágenes de la fase 2 para probar el chart. El pipeline fija el registro de la práctica 5
+  repositorio: ghcr.io/isaacloarca/ticketera-pagos
+
+puertos:
+  grpc: 9090
+  metricas: 8081
+
+salud:
+  servicioLiveness: ""
+  servicioReadiness: ticketera.v1.PagosService
+  # Binario Go: 12 x 5 s = 60 s alcanza aun con las migraciones
+  startup:
+    periodo: 5
+    fallas: 12
+
+configuracion:
+  PAGOS_PUERTO_GRPC: "9090"
+  PAGOS_PUERTO_METRICAS: "8081"
+  POSTGRES_HOST: postgres
+  POSTGRES_PUERTO: "5432"
+  POSTGRES_BASE: pagos
+  PAGOS_MODO: APROBAR
+
+secreto:
+  nombre: pagos-bd
+  variables:
+    POSTGRES_USUARIO: usuario
+    POSTGRES_CONTRASENA: contrasena

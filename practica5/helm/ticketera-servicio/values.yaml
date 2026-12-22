@@ -1,0 +1,86 @@
+# Valores por defecto del chart. Cada servicio los completa con helm/valores/<servicio>/comun.yaml y cada
+# ambiente con helm/valores/<servicio>/values-staging.yaml o values-produccion.yaml:
+#   helm upgrade --install pagos helm/ticketera-servicio -n staging \
+#     -f helm/valores/pagos/comun.yaml -f helm/valores/pagos/values-staging.yaml \
+#     --set-string imagen.tag=<hash corto del commit> --atomic --wait --timeout 5m
+
+# Nombre del servicio (inventario o pagos): nombra el Deployment, el Service y el ConfigMap
+nombre: ""
+
+replicas: 1
+
+imagen:
+  # Por ejemplo ghcr.io/<cuenta>/ticketera-pagos
+  repositorio: ""
+  # Hash corto del commit; nunca latest. Va con --set-string: con --set, un hash de solo dígitos que no empieza
+  # con 0 (por ejemplo 1234567) se vuelve número y el chart lo rechaza
+  tag: ""
+  # Opcional (sha256:...): fija exactamente la imagen que pasó Trivy aunque alguien vuelva a usar el tag
+  digest: ""
+  politica: IfNotPresent
+  # imagePullSecrets, solo si el registro es privado
+  secretosDescarga: []
+
+puertos:
+  grpc: 9090
+  # Opcional: puerto de métricas (0 = no se publica)
+  metricas: 0
+
+# Sondas gRPC nativas de Kubernetes contra grpc.health.v1.Health; "" pregunta por el servidor completo
+salud:
+  servicioLiveness: ""
+  servicioReadiness: ""
+  # Margen de arranque: hasta periodo x fallas segundos antes de que empiece la liveness
+  startup:
+    periodo: 5
+    fallas: 24
+  liveness:
+    periodo: 10
+    fallas: 3
+    timeout: 2
+  readiness:
+    periodo: 5
+    fallas: 2
+    timeout: 2
+
+# requests y limits; obligatorios (cada ambiente los define)
+recursos: {}
+
+# Variables de entorno sin secretos: van al ConfigMap del servicio
+configuracion: {}
+
+# Secret que ya existe en el namespace (lo crea scripts/crear-secretos.sh); el chart solo lo referencia
+secreto:
+  nombre: ""
+  # VARIABLE_DE_ENTORNO: clave dentro del Secret
+  variables: {}
+
+# Migración de la base en un initContainer con la misma imagen, antes de arrancar el servicio
+migracion:
+  habilitada: false
+  argumentos: []
+
+despliegue:
+  # Pods nuevos de más durante el RollingUpdate; maxUnavailable siempre es 0
+  maxSurge: 1
+  # Segundos que un pod nuevo debe seguir listo antes de retirar uno viejo
+  segundosListo: 0
+  # Si el rollout no avanza en este tiempo, el Deployment queda como fallido (helm --wait lo detecta)
+  plazo: 180
+
+pdb:
+  habilitado: false
+  minDisponibles: 1
+
+# Usuario sin privilegios de las imágenes distroless (nonroot)
+seguridad:
+  usuario: 65532
+
+# Directorios escribibles (emptyDir); el resto del sistema de archivos es de solo lectura
+volumenesTemporales:
+  - /tmp
+
+terminacion:
+  gracia: 30
+  # Espera antes de SIGTERM para que el pod salga de los endpoints del Service
+  preStopSegundos: 5

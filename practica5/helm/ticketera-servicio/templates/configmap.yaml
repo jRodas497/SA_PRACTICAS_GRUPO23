@@ -1,0 +1,11 @@
+{{- /* Configuración sin secretos; cada clave llega al contenedor como variable de entorno */ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ticketera-servicio.nombre" . }}
+  labels:
+    {{- include "ticketera-servicio.etiquetas" . | nindent 4 }}
+data:
+  {{- range $clave, $valor := .Values.configuracion }}
+  {{ $clave }}: {{ $valor | toString | quote }}
+  {{- end }}

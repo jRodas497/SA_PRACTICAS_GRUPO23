@@ -1,0 +1,20 @@
+# Pagos en producción: dos réplicas para que siempre haya una atendiendo durante un despliegue o un drain
+replicas: 2
+
+recursos:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 500m, memory: 128Mi }
+
+configuracion:
+  AMBIENTE: produccion
+  PAGOS_BD_CONEXIONES: "10"
+  PAGOS_MAX_CONCURRENCIA: "64"
+
+despliegue:
+  # Un pod nuevo debe llevar 10 s listo antes de retirar uno viejo
+  segundosListo: 10
+  plazo: 180
+
+pdb:
+  habilitado: true
+  minDisponibles: 1

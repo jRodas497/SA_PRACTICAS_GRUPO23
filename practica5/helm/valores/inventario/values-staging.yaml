@@ -1,0 +1,18 @@
+# Inventario en staging: una réplica, menos memoria y menos conexiones; sirve para probar cada cambio de develop
+replicas: 1
+
+recursos:
+  requests: { cpu: 100m, memory: 384Mi }
+  limits: { cpu: "1", memory: 640Mi }
+
+configuracion:
+  AMBIENTE: staging
+  TICKETERA_INVENTARIO_BD_CONEXIONES: "4"
+  TICKETERA_INVENTARIO_LIMITE_PUBLICO_CONCURRENTES: "16"
+
+despliegue:
+  segundosListo: 0
+  plazo: 240
+
+pdb:
+  habilitado: false

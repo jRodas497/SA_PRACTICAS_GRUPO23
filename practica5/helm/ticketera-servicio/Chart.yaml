@@ -1,0 +1,6 @@
+apiVersion: v2
+name: ticketera-servicio
+description: Servicio gRPC de la Ticketera (Inventario o Pagos) en staging y produccion. Práctica 5, T09.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
