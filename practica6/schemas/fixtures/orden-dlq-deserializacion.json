@@ -1,0 +1,13 @@
+{
+  "ordenId": {"string": "9653e098-6060-32fc-ba6d-9e06276ecedc"},
+  "idempotencyKey": null,
+  "topicoOrigen": "ordenes.creadas",
+  "particionOrigen": 2,
+  "offsetOrigen": 7,
+  "grupoConsumidor": "pagos",
+  "tipoError": "DESERIALIZACION",
+  "error": "primer byte 0x7b en lugar del magic byte 0x00: JSON sin esquema",
+  "intentos": 1,
+  "fecha": "2026-12-13T18:06:00.000Z",
+  "payloadOriginal": {"bytes": "{\"ordenId\":1}"}
+}

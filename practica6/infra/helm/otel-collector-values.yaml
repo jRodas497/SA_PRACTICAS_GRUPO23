@@ -1,0 +1,91 @@
+# Collector de OpenTelemetry: recibe las trazas de los servicios, las agrupa y las envía a Jaeger.
+# Chart: open-telemetry/opentelemetry-collector, versión en scripts/lib/comun.sh
+fullnameOverride: otel-collector
+mode: deployment
+replicaCount: 1
+
+image:
+  repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-k8s
+
+config:
+  receivers:
+    # Solo OTLP/gRPC en 4317. null quita los receptores que el chart trae por defecto
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http: null
+    jaeger: null
+    prometheus: null
+    zipkin: null
+  processors:
+    # Primero: rechaza datos antes de que el pod se quede sin memoria
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 80
+      spike_limit_percentage: 25
+    # Envía cada 2 s, o antes si junta 512 spans: en la demostración la traza aparece rápido
+    batch:
+      timeout: 2s
+      send_batch_size: 512
+      send_batch_max_size: 1024
+  exporters:
+    debug: null
+    otlp_grpc/jaeger:
+      endpoint: jaeger.observability:4317
+      tls:
+        insecure: true
+      # Si Jaeger no responde, guarda en memoria y reintenta hasta 5 minutos
+      sending_queue:
+        enabled: true
+        queue_size: 1000
+      retry_on_failure:
+        enabled: true
+        max_elapsed_time: 300s
+  service:
+    telemetry:
+      logs:
+        encoding: json
+      metrics:
+        level: detailed
+        readers:
+          - pull:
+              exporter:
+                prometheus:
+                  host: 0.0.0.0
+                  port: 8888
+    pipelines:
+      logs: null
+      metrics: null
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlp_grpc/jaeger]
+
+ports:
+  otlp:
+    enabled: true
+    hostPort: 0
+  otlp-http:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+  # Salud del Collector: spans recibidos, enviados, fallidos y tamaño de la cola
+  metrics:
+    enabled: true
+
+serviceAccount:
+  automountServiceAccountToken: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 200Mi

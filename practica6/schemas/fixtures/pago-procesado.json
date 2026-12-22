@@ -1,0 +1,10 @@
+{
+  "ordenId": "32b724c4-6d8c-34c2-9956-92d58b8418ff",
+  "idempotencyKey": "idem-fixture-0001",
+  "pagoId": "pago-fixture-0001",
+  "estado": "APROBADO",
+  "monto": 35000,
+  "moneda": "GTQ",
+  "fecha": "2026-12-13T18:00:01.250Z",
+  "motivo": null
+}

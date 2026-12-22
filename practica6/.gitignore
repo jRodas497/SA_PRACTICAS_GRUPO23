@@ -1,0 +1,17 @@
+# Java / Maven
+target/
+
+# Go
+servicios/pagos/bin/
+*.test
+*.out
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*.secret
+
+# Editores
+.idea/
+.vscode/

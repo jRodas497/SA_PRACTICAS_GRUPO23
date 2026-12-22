@@ -1,0 +1,4 @@
+# Los fixtures Avro son bytes exactos: sin conversión de fin de línea ni diff de texto
+*.bin binary
+*.avsc text eol=lf
+*.sh text eol=lf

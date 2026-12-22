@@ -1,0 +1,49 @@
+{
+  "type": "record",
+  "name": "PagoProcesado",
+  "namespace": "ticketera.eventos",
+  "doc": "El consumidor de Pagos terminó el cobro simulado de una orden. Tópico pagos.procesados, clave Kafka: ordenId",
+  "fields": [
+    {
+      "name": "ordenId",
+      "type": "string",
+      "doc": "UUID de la orden cobrada, copiado de OrdenCreada"
+    },
+    {
+      "name": "idempotencyKey",
+      "type": "string",
+      "doc": "Clave de idempotencia de la orden, copiada de OrdenCreada"
+    },
+    {
+      "name": "pagoId",
+      "type": "string",
+      "doc": "Id del cobro en el registro del consumidor; estable si el resultado se reenvía, nunca uno nuevo por duplicado"
+    },
+    {
+      "name": "estado",
+      "type": "string",
+      "doc": "APROBADO o RECHAZADO. RECHAZADO es un rechazo de negocio terminal, no una falla técnica"
+    },
+    {
+      "name": "monto",
+      "type": "long",
+      "doc": "Monto cobrado en centavos, igual al de la orden"
+    },
+    {
+      "name": "moneda",
+      "type": "string",
+      "doc": "Código ISO 4217 de tres letras, igual al de la orden"
+    },
+    {
+      "name": "fecha",
+      "type": "string",
+      "doc": "Momento del cobro, ISO 8601 en UTC con milisegundos"
+    },
+    {
+      "name": "motivo",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Motivo del rechazo cuando estado es RECHAZADO; null si fue APROBADO"
+    }
+  ]
+}

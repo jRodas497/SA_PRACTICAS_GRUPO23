@@ -1,0 +1,157 @@
+# Inventario: reserva asientos por gRPC. Migra la base y siembra los asientos antes de arrancar
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventario
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: inventario
+    app.kubernetes.io/part-of: ticketera
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: inventario
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: inventario
+        app.kubernetes.io/part-of: ticketera
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+      initContainers:
+        - name: migrar
+          image: ticketera/inventario:p6
+          imagePullPolicy: IfNotPresent
+          args: ["migrar"]
+          env: &base
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PUERTO
+              value: "5432"
+            - name: POSTGRES_BASE
+              value: inventario
+            - name: POSTGRES_USUARIO
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-bd
+                  key: usuario
+            - name: POSTGRES_CONTRASENA
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-bd
+                  key: contrasena
+            - name: TICKETERA_INVENTARIO_BD_TIEMPO_CONEXION_MS
+              value: "10000"
+          resources: &recursos
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 576Mi
+        # Inserta solo los asientos que faltan
+        - name: sembrar
+          image: ticketera/inventario:p6
+          imagePullPolicy: IfNotPresent
+          args: ["sembrar"]
+          env: *base
+          resources: *recursos
+      containers:
+        - name: inventario
+          image: ticketera/inventario:p6
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 9090
+            - name: grpc-interno
+              containerPort: 9091
+            - name: metricas
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: configuracion-aplicaciones
+          env:
+            - name: SPRING_GRPC_SERVER_ADDRESS
+              value: 0.0.0.0
+            - name: SPRING_GRPC_SERVER_PORT
+              value: "9090"
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PUERTO
+              value: "5432"
+            - name: POSTGRES_BASE
+              value: inventario
+            - name: POSTGRES_USUARIO
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-bd
+                  key: usuario
+            - name: POSTGRES_CONTRASENA
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-bd
+                  key: contrasena
+            - name: TICKETERA_INVENTARIO_BD_CONEXIONES
+              value: "4"
+            - name: OTEL_SERVICE_NAME
+              value: inventario
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability:4317
+            # Fallas controladas: apagadas. Las cambia scripts/fallas.sh
+            - name: FALLA_LATENCIA
+              value: "0s"
+            - name: FALLA_TASA_ERRORES
+              value: "0"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            grpc:
+              port: 9090
+              service: liveness
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            grpc:
+              port: 9090
+              service: readiness
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            grpc:
+              port: 9090
+              service: liveness
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources: *recursos
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventario
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: inventario
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    app.kubernetes.io/name: inventario
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+    - name: grpc-interno
+      port: 9091
+      targetPort: grpc-interno
+    - name: metricas
+      port: 8081
+      targetPort: metricas

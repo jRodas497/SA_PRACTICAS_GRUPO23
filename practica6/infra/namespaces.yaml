@@ -1,0 +1,21 @@
+# Namespaces de la práctica 6: los servicios, el broker y el stack de observabilidad
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ticketera
+  labels:
+    app.kubernetes.io/part-of: ticketera
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kafka
+  labels:
+    app.kubernetes.io/part-of: ticketera
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    app.kubernetes.io/part-of: ticketera

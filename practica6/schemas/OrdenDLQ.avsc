@@ -1,0 +1,66 @@
+{
+  "type": "record",
+  "name": "OrdenDLQ",
+  "namespace": "ticketera.eventos",
+  "doc": "Mensaje de ordenes.creadas que el consumidor de Pagos no pudo procesar. Tópico ordenes.dlq, clave Kafka: ordenId del mensaje original",
+  "fields": [
+    {
+      "name": "ordenId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Clave Kafka del mensaje original; null solo si el mensaje original no traía clave"
+    },
+    {
+      "name": "idempotencyKey",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Clave de idempotencia si el mensaje se pudo leer; null si falló la deserialización"
+    },
+    {
+      "name": "topicoOrigen",
+      "type": "string",
+      "doc": "Tópico del mensaje original, normalmente ordenes.creadas"
+    },
+    {
+      "name": "particionOrigen",
+      "type": "int",
+      "doc": "Partición del mensaje original"
+    },
+    {
+      "name": "offsetOrigen",
+      "type": "long",
+      "doc": "Offset del mensaje original dentro de su partición"
+    },
+    {
+      "name": "grupoConsumidor",
+      "type": "string",
+      "doc": "Consumer group que lo envió a la DLQ, normalmente pagos"
+    },
+    {
+      "name": "tipoError",
+      "type": "string",
+      "doc": "COBRO_FALLIDO (tres fallas del cobro), DESERIALIZACION, VALIDACION o CONFLICTO_IDEMPOTENCIA (misma clave con otros datos)"
+    },
+    {
+      "name": "error",
+      "type": "string",
+      "doc": "Descripción del último error, sin secretos ni datos de tarjeta"
+    },
+    {
+      "name": "intentos",
+      "type": "int",
+      "doc": "Intentos de procesamiento hechos antes de enviarlo a la DLQ"
+    },
+    {
+      "name": "fecha",
+      "type": "string",
+      "doc": "Momento en que se envió a la DLQ, ISO 8601 en UTC con milisegundos"
+    },
+    {
+      "name": "payloadOriginal",
+      "type": ["null", "bytes"],
+      "default": null,
+      "doc": "Bytes del valor original tal como llegaron, con la cabecera del Registry, para inspeccionarlo o reprocesarlo"
+    }
+  ]
+}
