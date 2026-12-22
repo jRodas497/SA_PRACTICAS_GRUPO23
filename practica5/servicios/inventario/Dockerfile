@@ -1,11 +1,12 @@
 # Imagen del servicio de Inventario; el contexto de construcción es la carpeta practica5
 
-# Compilación del servicio y de sus módulos, y extracción del jar en capas
+# Compilación del servicio y de sus módulos, extracción del jar en capas y permisos de lectura para cualquier usuario
 FROM eclipse-temurin:21.0.13.1_2-jdk-noble AS compilacion
 WORKDIR /fuente
 COPY . .
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests -pl servicios/inventario -am package \
-    && java -Djarmode=tools -jar servicios/inventario/target/ticketera-inventario-*.jar extract --layers --application-filename app.jar --destination /extraido
+    && java -Djarmode=tools -jar servicios/inventario/target/ticketera-inventario-*.jar extract --layers --application-filename app.jar --destination /extraido \
+    && chmod -R a+rX /extraido
 
 # Imagen final sin shell ni gestor de paquetes, con un usuario sin privilegios
 FROM gcr.io/distroless/java21-debian13:nonroot@sha256:249e69f52732caa6fe4d316fbad209a624ca9652f9c3f61a0dfc91105bdee0e3
