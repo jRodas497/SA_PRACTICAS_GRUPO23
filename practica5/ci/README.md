@@ -50,7 +50,7 @@ Todos son `sh` (POSIX), se corren desde la raíz del repositorio y escriben en `
 | `KUBECONFIG` | `withCredentials` con `kubeconfig-despliegue` | Ruta del archivo; Helm lo usa solo en `desplegar.sh` y `rollback.sh` |
 | `GIT_PREVIOUS_SUCCESSFUL_COMMIT`, `BRANCH_NAME`, `CHANGE_TARGET` | Jenkins | Base de la comparación |
 | `P5_FORZAR_TODO` | Parámetro `FORZAR_TODO` | Procesa todos los servicios |
-| `INTEGRACION_EXIGIR_EJECUCION` | Jenkinsfile (`0`) | Con `1`, falla si la integración omite todas sus pruebas |
+| `INTEGRACION_EXIGIR_EJECUCION` | Jenkinsfile (`1`) | Con `1`, falla si la integración omite todas sus pruebas |
 | `SMOKE_INTENTOS`, `SMOKE_PAUSA` | opcionales (12 y 5 s) | Reintentos del smoke |
 | `P5_RAIZ`, `P5_MAPA`, `P5_SALIDA`, `P5_CACHE` | opcionales | Cambian las rutas; las pruebas las usan para trabajar en carpetas temporales |
 | `P5_REGISTRO_INSEGURO=1` | solo pruebas | Usa HTTP y no verifica TLS; es para un registro local sin autenticación |
