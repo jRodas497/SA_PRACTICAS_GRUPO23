@@ -1,0 +1,27 @@
+// Definición estándar de salud de gRPC que grpcurl usa en el smoke, porque Pagos no publica reflexión
+syntax = "proto3";
+
+// Paquete del protocolo estándar de verificación de salud
+package grpc.health.v1;
+
+// HealthCheckRequest consulta el estado de un servicio; el nombre vacío pregunta por el servidor completo
+message HealthCheckRequest {
+  string service = 1;
+}
+
+// HealthCheckResponse devuelve el estado de servicio consultado
+message HealthCheckResponse {
+  enum ServingStatus {
+    UNKNOWN = 0;
+    SERVING = 1;
+    NOT_SERVING = 2;
+    SERVICE_UNKNOWN = 3;
+  }
+  ServingStatus status = 1;
+}
+
+// Health expone la consulta puntual y el seguimiento de cambios de estado
+service Health {
+  rpc Check(HealthCheckRequest) returns (HealthCheckResponse);
+  rpc Watch(HealthCheckRequest) returns (stream HealthCheckResponse);
+}
