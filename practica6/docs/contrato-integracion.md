@@ -1,0 +1,153 @@
+# Contrato de integración de la práctica 6
+
+Nombres, puertos y formatos que comparten Órdenes, Inventario, Pagos y el stack de observabilidad. Estado: **propuesto por el integrante 3**; lo que está en la [sección 8](#8-pendiente-de-acordar) falta confirmarlo con el equipo. Un cambio aquí lo revisan los afectados.
+
+## Índice
+
+1. [Clúster y namespaces](#1-clúster-y-namespaces)
+2. [Servicios y puertos](#2-servicios-y-puertos)
+3. [Kafka](#3-kafka)
+4. [Trazas](#4-trazas)
+5. [Métricas](#5-métricas)
+6. [Logs](#6-logs)
+7. [Fallas controladas](#7-fallas-controladas)
+8. [Pendiente de acordar](#8-pendiente-de-acordar)
+
+## 1. Clúster y namespaces
+
+Clúster de kind `ticketera-p6`, contexto `kind-ticketera-p6`, kubeconfig propio en `~/.kube/ticketera-p6.yaml`.
+
+| Namespace | Contenido |
+|---|---|
+| `ticketera` | Órdenes, Inventario, Pagos, Apicurio Registry, Redis y PostgreSQL |
+| `kafka` | Strimzi, el broker y el Kafka Exporter |
+| `observability` | Collector y Jaeger; aquí van también Prometheus, Alertmanager, Grafana, Loki y Alloy |
+
+## 2. Servicios y puertos
+
+| Componente | Dirección dentro del clúster | Puertos |
+|---|---|---|
+| Órdenes (Java) | `ordenes.ticketera` | 50051 gRPC, 8081 métricas |
+| Inventario (Java) | `inventario.ticketera` | 9090 gRPC público, 9091 gRPC interno, 8081 métricas |
+| Pagos (Go) | `pagos.ticketera` | 8081 métricas y salud; no atiende gRPC |
+| Kafka | `ticketera-kafka-bootstrap.kafka` | 9092 sin TLS |
+| Kafka Exporter (lag) | `ticketera-kafka-exporter.kafka` | 9404 métricas |
+| Apicurio Registry | `apicurio-registry.ticketera` | 8080, ruta `/apis/ccompat/v7` |
+| Redis | `redis.ticketera` | 6379 |
+| PostgreSQL | `postgres.ticketera` | 5432, base `inventario` |
+| Collector | `otel-collector.observability` | 4317 OTLP/gRPC, 8888 métricas |
+| Jaeger | `jaeger.observability` | 16686 consulta (Grafana), 4317 OTLP, 8888 métricas |
+
+Imágenes: `ticketera/<servicio>:p6`, cargadas en el nodo. Manifiestos: `infra/apps/<servicio>.yaml`.
+
+Los tres Services tienen las etiquetas `app.kubernetes.io/part-of: ticketera` y `app.kubernetes.io/name: <servicio>`, y el puerto de métricas se llama `metricas`. Con eso alcanza un ServiceMonitor por servicio; solo cambia la ruta:
+
+| Servicio | Ruta de métricas |
+|---|---|
+| Pagos | `/metrics` |
+| Órdenes e Inventario | `/actuator/prometheus` (la de Spring Boot; Inventario ya la expone) |
+
+El ServiceMonitor necesita `honorLabels: true`. Las métricas ya traen la etiqueta `service`; sin esa opción Prometheus la renombra a `exported_service`.
+
+## 3. Kafka
+
+| Dato | Valor |
+|---|---|
+| Entrada de Pagos | tópico `ordenes.creadas`, 3 particiones |
+| Consumer group de Pagos | `pagos` |
+| Salida de Pagos | `pagos.procesados`, 3 particiones |
+| Errores de Pagos | `ordenes.dlq`, 1 partición |
+| Clave | `ordenId` |
+| Valor | Avro con el formato de Confluent; esquemas en [`schemas/`](../schemas/) |
+| Header obligatorio en `ordenes.creadas` | `traceparent` |
+
+Pagos valida que `ordenId` sea el UUID v3 de `"orden:" + idempotencyKey`, igual que en la práctica 3. Si no coincide, la orden va a la DLQ.
+
+## 4. Trazas
+
+- Protocolo único: **OTLP/gRPC en el puerto 4317**. El Collector no abre el 4318.
+- Propagación: W3C `traceparent`, en la metadata de gRPC y en los headers de Kafka.
+- `service.name`: `ordenes`, `inventario` y `pagos`.
+- Muestreo: `parentbased_traceidratio` con `1.0`. Órdenes decide y los demás respetan la marca del `traceparent`.
+
+Los SDK de Go y de Java leen estas variables, que ya están en los manifiestos:
+
+| Variable | Valor | Dónde |
+|---|---|---|
+| `OTEL_SERVICE_NAME` | nombre del servicio | Deployment |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `http://otel-collector.observability:4317` | Deployment |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` | ConfigMap |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_traceidratio`, `1.0` | ConfigMap |
+| `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | `none` | ConfigMap |
+
+Lo que Órdenes debe cumplir para que la compra sea una sola traza: el span `PRODUCER` del envío tiene que estar activo cuando se escribe el header, y tiene que ser descendiente del span de `CrearOrden`.
+
+## 5. Métricas
+
+| Métrica | Tipo | Etiquetas | Dueño |
+|---|---|---|---|
+| `ticketera_requests_total` | counter | `service`, `method`, `code` | los tres |
+| `ticketera_request_duration_seconds` | histogram | `service`, `method`, `code` | los tres |
+| `ticketera_orders_created_total` | counter | `service` | Órdenes |
+| `ticketera_payments_rejected_total` | counter | `service` | Pagos |
+| `ticketera_payments_approved_total` | counter | `service` | Pagos |
+| `ticketera_trace_exports_total` | counter | `service`, `result` (`ok`, `error`) | Pagos |
+| `kafka_consumergroup_lag` | gauge | `consumergroup`, `topic`, `partition` | Kafka Exporter |
+
+- `method`: el método gRPC sin el paquete (`CrearOrden`, `ReservarAsiento`). Pagos usa solo `ProcesarOrden`.
+- `code`: los códigos de gRPC en mayúsculas. **Todo lo que no es `OK` es un error.**
+- Buckets, en segundos e iguales en los tres: `0.005 0.01 0.025 0.05 0.1 0.25 0.5 1 2.5 5 10`.
+- Ninguna etiqueta lleva ids de usuario, orden, asiento o traza.
+
+Consultas listas para el dashboard y las alertas:
+
+```promql
+# Tasa de errores por servicio
+sum by (service) (rate(ticketera_requests_total{code!="OK"}[5m])) / sum by (service) (rate(ticketera_requests_total[5m]))
+# p95 por servicio y método
+histogram_quantile(0.95, sum by (service, method, le) (rate(ticketera_request_duration_seconds_bucket[5m])))
+# Pagos rechazados por minuto
+sum(rate(ticketera_payments_rejected_total[5m])) * 60
+# Lag de Pagos
+sum by (consumergroup, topic) (kafka_consumergroup_lag{consumergroup="pagos", topic="ordenes.creadas"})
+```
+
+Salud de las trazas, para diagnosticar solo con Grafana:
+
+```promql
+up{job="otel-collector"} or absent(up{job="otel-collector"}) - 1      # 0: Collector caído o sin target
+sum by (service) (rate(ticketera_trace_exports_total{result="error"}[5m]))   # servicio que no logra exportar
+```
+
+## 6. Logs
+
+Una línea JSON por evento en stdout, con `level` (`INFO`, `WARN`, `ERROR`), `service`, `message`, `trace_id` y `span_id`. Los dos ids solo faltan en lo que ocurre fuera de una compra, como el arranque.
+
+Alloy toma las etiquetas de Loki así: `namespace` del pod, `app` de `app.kubernetes.io/name` y `level` del JSON. Consulta de los logs de una traza:
+
+```logql
+{namespace="ticketera"} | json | trace_id="<trace_id>"
+```
+
+Fuentes de datos de Grafana, con estos UID: `prometheus`, `loki` y `jaeger`. URL de Jaeger: `http://jaeger.observability:16686`. En traza a logs, el atributo `service.name` corresponde a la etiqueta `app`.
+
+## 7. Fallas controladas
+
+| Variable | Formato | Apagada | Qué hace |
+|---|---|---|---|
+| `FALLA_LATENCIA` | duración: `800ms`, `2s` | `0s` | Espera antes de la operación de negocio |
+| `FALLA_TASA_ERRORES` | número de 0 a 1 | `0` | Fracción de peticiones que falla |
+
+Go y Spring leen el mismo formato de duración. Cada falla provocada escribe un log `WARN` con su `trace_id`; ese log explica la causa durante el diagnóstico. Se cambian con [`scripts/fallas.sh`](../scripts/fallas.sh).
+
+Para probar Pagos sin tocar variables: un `monto` mayor que `10000000` sale rechazado, y una `idempotencyKey` que empieza con `falla-cobro-x-` agota los intentos y va a la DLQ. La letra importa: con un dígito después de `falla-cobro-`, el cobro falla solo esa cantidad de veces.
+
+## 8. Pendiente de acordar
+
+| Tema | Propuesta | Con quién |
+|---|---|---|
+| Método de Inventario que llama Órdenes | `ReservarAsiento` está en el puerto 9090 y exige un JWT; el 9091 no lo exige, pero no tiene ese método. Hay que elegir cómo se autentica Órdenes o exponer la reserva en el puerto interno | Integrantes 1 y 2 |
+| Nombre de la variable con la dirección de Inventario | `INVENTARIO_ADDR`, hoy `inventario:9090` | Integrante 1 |
+| Release de kube-prometheus-stack | `kube-prometheus-stack`: los ServiceMonitor llevan `release: kube-prometheus-stack` | Integrante 1 |
+| Base de Órdenes e Inventario | `practica3/producer` y `practica5/servicios/inventario`, copiados a `servicios/ordenes` y `servicios/inventario` | Integrantes 1 y 2 |
+| Umbral de p95 | Medirlo con el tráfico real | Integrante 1 |
