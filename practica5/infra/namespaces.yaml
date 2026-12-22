@@ -1,0 +1,33 @@
+# Namespaces de la práctica 5 (T07): Jenkins y sus agentes en jenkins; los servicios en staging y produccion.
+# Pod Security Admission:
+#   - jenkins: baseline. Kaniko construye como root dentro de su contenedor; baseline lo permite y sigue
+#     rechazando contenedores privileged, hostPath y el socket de Docker.
+#   - staging y produccion: restricted. Los servicios corren sin root, sin privilegios y con seccomp.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: jenkins
+  labels:
+    ticketera.io/practica: p5
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    ticketera.io/practica: p5
+    ticketera.io/ambiente: staging
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: produccion
+  labels:
+    ticketera.io/practica: p5
+    ticketera.io/ambiente: produccion
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ticketera.PruebaTest" tests="3" errors="0" skipped="1" failures="0" time="0.5">
+  <testcase name="uno" classname="ticketera.PruebaTest" time="0.1"/>
+  <testcase name="dos" classname="ticketera.PruebaTest" time="0.1"/>
+  <testcase name="tres" classname="ticketera.PruebaTest" time="0.1"><skipped/></testcase>
+</testsuite>

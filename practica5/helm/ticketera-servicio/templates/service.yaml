@@ -1,0 +1,23 @@
+{{- /* Dirección estable del servicio dentro del clúster: <nombre>.<namespace>.svc.cluster.local:9090 */ -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ticketera-servicio.nombre" . }}
+  labels:
+    {{- include "ticketera-servicio.etiquetas" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "ticketera-servicio.selector" . | nindent 4 }}
+  ports:
+    - name: grpc
+      port: {{ .Values.puertos.grpc }}
+      targetPort: grpc
+      protocol: TCP
+      appProtocol: grpc
+    {{- if .Values.puertos.metricas }}
+    - name: metricas
+      port: {{ .Values.puertos.metricas }}
+      targetPort: metricas
+      protocol: TCP
+    {{- end }}

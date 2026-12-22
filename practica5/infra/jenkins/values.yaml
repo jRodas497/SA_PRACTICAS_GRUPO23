@@ -1,0 +1,129 @@
+# Values del chart oficial de Jenkins (https://charts.jenkins.io, versión fijada en scripts/instalar-jenkins.sh).
+# T07 y T08. Todo lo que no es una credencial o el Multibranch se configura aquí como código (JCasC).
+# Ningún secreto vive en este archivo: las credenciales llegan desde el Secret jenkins-credenciales, que crea
+# scripts/cargar-credenciales.sh fuera del repositorio; aquí solo están sus nombres.
+
+controller:
+  image:
+    pullPolicy: IfNotPresent
+  # El controller no ejecuta builds: cada ejecución corre en un pod agente
+  numExecutors: 0
+  resources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { cpu: "1", memory: 1536Mi }
+  javaOpts: "-XX:MaxRAMPercentage=60"
+  # Accesible en http://localhost:30880 desde el equipo que corre kind (infra/kind.yaml lo publica en 127.0.0.1)
+  serviceType: NodePort
+  nodePort: 30880
+  jenkinsUrl: http://localhost:30880/
+  admin:
+    createSecret: false
+    existingSecret: jenkins-admin
+  # Cada clave del Secret jenkins-credenciales queda en /run/secrets/additional/jenkins-credenciales-<clave>
+  # y JCasC la lee como ${jenkins-credenciales-<clave>}
+  additionalExistingSecrets:
+    - { name: jenkins-credenciales, keyName: github-usuario }
+    - { name: jenkins-credenciales, keyName: github-token }
+    - { name: jenkins-credenciales, keyName: registro-usuario }
+    - { name: jenkins-credenciales, keyName: registro-token }
+    - { name: jenkins-credenciales, keyName: kubeconfig }
+  # Versiones compatibles con Jenkins 2.580.3, la del chart (update center de esa versión, 20/12/2026)
+  installPlugins:
+    - kubernetes:4568.v451eb_61b_83ea_
+    - workflow-aggregator:608.v67378e9d3db_1
+    - git:5.11.1
+    - configuration-as-code:2160.v83dd55ee0c65
+    - job-dsl:3759.v91c1108cc4dd
+    - junit:1458.1460.vd53b_087eeb_2c
+    - credentials-binding:728.v902a_273b_8947
+    - timestamper:1042.v7996c05c9c96
+    - pipeline-stage-view:2.41
+  JCasC:
+    # defaultConfig deja que el chart genere la nube kubernetes: namespace jenkins, WebSocket y la plantilla
+    # base de los agentes (ver la sección agent)
+    defaultConfig: true
+    overwriteConfiguration: true
+    configScripts:
+      # Credenciales de Jenkins. Si alguien borra una desde la interfaz, "Reload existing configuration"
+      # (Manage Jenkins > Configuration as Code) la vuelve a crear con el valor del Secret
+      credenciales: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: github-lectura
+                      description: Lectura del repositorio privado en GitHub
+                      username: "${jenkins-credenciales-github-usuario}"
+                      password: "${jenkins-credenciales-github-token}"
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: registro-imagenes
+                      description: Publicación de imágenes en el registro
+                      username: "${jenkins-credenciales-registro-usuario}"
+                      password: "${jenkins-credenciales-registro-token}"
+                  - file:
+                      scope: GLOBAL
+                      id: kubeconfig-despliegue
+                      description: Acceso al clúster con la ServiceAccount jenkins-despliegue
+                      fileName: kubeconfig
+                      secretBytes: "${readFileBase64:/run/secrets/additional/jenkins-credenciales-kubeconfig}"
+      # El Multibranch Pipeline: revisa el repositorio cada minuto (polling) y cada rama usa practica5/Jenkinsfile
+      trabajo: |
+        jobs:
+          - script: >
+              multibranchPipelineJob('ticketera-p5') {
+                displayName('Ticketera, práctica 5')
+                branchSources {
+                  branchSource {
+                    source {
+                      git {
+                        id('ticketera-p5')
+                        remote('https://github.com/IsaacLoarca/SA_PRACTICAS_GRUPO23.git')
+                        credentialsId('github-lectura')
+                        traits {
+                          gitBranchDiscovery()
+                          headWildcardFilter {
+                            includes('develop main')
+                            excludes('')
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+                factory { workflowBranchProjectFactory { scriptPath('practica5/Jenkinsfile') } }
+                triggers { periodicFolderTrigger { interval('1m') } }
+                orphanedItemStrategy { discardOldItems { numToKeep(5) } }
+              }
+
+# Plantilla base de los pods agente. El Jenkinsfile agrega sus contenedores (compiladores, Kaniko, Trivy, Helm)
+agent:
+  # Los agentes se conectan por WebSocket al puerto 8080 del controller: no hace falta el puerto 50000
+  websocket: true
+  # Pocos agentes a la vez: el equipo de la calificación tiene memoria limitada
+  containerCap: 2
+  podRetention: Never
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+persistence:
+  size: 4Gi
+
+# Identidades (T08):
+#   - jenkins: la del controller; el chart le da un Role solo en el namespace jenkins para crear y borrar pods
+#     agente, leer sus logs y vigilar los ConfigMaps de JCasC. Sin ClusterRole y sin leer Secrets.
+#   - jenkins-agente: la de los pods agente; no tiene ningún permiso ni monta su token.
+#   - jenkins-despliegue (infra/rbac/despliegue.yaml): la que usa Helm, a través de la credencial kubeconfig-despliegue.
+serviceAccount:
+  create: true
+  name: jenkins
+serviceAccountAgent:
+  create: true
+  name: jenkins-agente
+  automountServiceAccountToken: false
+rbac:
+  create: true
+  readSecrets: false

@@ -1,0 +1,148 @@
+# Pod agente de cada ejecución: un contenedor por herramienta, sin hostPath ni socket de Docker
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    ticketera.io/practica: p5
+    ticketera.io/rol: agente-pipeline
+spec:
+  serviceAccountName: jenkins-agente
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  restartPolicy: Never
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    # Agente de Jenkins: dueño del workspace y del checkout con git
+    - name: jnlp
+      image: jenkins/inbound-agent:3398.v6017b_7079644-1-jdk21@sha256:7b2298c381fdecb6b197976079e5b7383b9a80a07830ac5be606e2e1fc9bb990
+      resources:
+        requests: { cpu: 100m, memory: 192Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+    # JDK 21 con Maven 3.9.12: compila y prueba Inventario
+    - name: maven
+      image: maven:3.9.12-eclipse-temurin-21@sha256:c3c9d3ac4ce8431a3995c0318b8d390f448e693dd4fabc16e9b68d2e1f3d7b46
+      command: ["cat"]
+      tty: true
+      env:
+        - { name: HOME, value: /tmp/home-maven }
+        - { name: MAVEN_OPTS, value: "-Xmx768m" }
+        - { name: BD_PRUEBA_URL, value: "postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable" }
+        - { name: BD_PRUEBA_HOST, value: "127.0.0.1" }
+        - { name: BD_PRUEBA_PUERTO, value: "5432" }
+        - { name: BD_PRUEBA_USUARIO, value: "postgres" }
+      resources:
+        requests: { cpu: 250m, memory: 512Mi }
+        limits: { cpu: "1", memory: 1536Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+    # Go 1.26: compila y prueba Pagos
+    - name: go
+      image: golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52
+      command: ["cat"]
+      tty: true
+      env:
+        - { name: HOME, value: /tmp/home-go }
+        - { name: PAGOS_BD_PRUEBA, value: "postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable" }
+        - { name: BD_PRUEBA_URL, value: "postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable" }
+        - { name: BD_PRUEBA_HOST, value: "127.0.0.1" }
+        - { name: BD_PRUEBA_PUERTO, value: "5432" }
+        - { name: BD_PRUEBA_USUARIO, value: "postgres" }
+      resources:
+        requests: { cpu: 250m, memory: 384Mi }
+        limits: { cpu: "1", memory: 1Gi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+    # Kaniko en su imagen debug: construye y publica sin Docker daemon; corre como root pero sin privileged
+    - name: kaniko
+      image: ghcr.io/osscontainertools/kaniko:v1.29.3-debug@sha256:b9229ece04c20943b9e18b01d7d9872ad65dcc633681a5109022f65b545c02a9
+      command: ["cat"]
+      tty: true
+      resources:
+        requests: { cpu: 250m, memory: 512Mi }
+        limits: { cpu: "1", memory: 3Gi }
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        privileged: false
+        allowPrivilegeEscalation: false
+    # Trivy 0.77.0, fijada por digest y fuera de las versiones afectadas por el incidente de marzo de 2026: escanea la imagen publicada
+    - name: trivy
+      image: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+      command: ["cat"]
+      tty: true
+      env:
+        - { name: HOME, value: /tmp/home-trivy }
+      resources:
+        requests: { cpu: 100m, memory: 256Mi }
+        limits: { cpu: "1", memory: 1536Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+    # Helm 4.3.3 con curl y git: valida el chart, consulta el registro y despliega
+    - name: helm
+      image: alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba
+      command: ["cat"]
+      tty: true
+      env:
+        - { name: HOME, value: /tmp/home-helm }
+        - { name: HELM_CACHE_HOME, value: /tmp/home-helm/cache }
+        - { name: HELM_CONFIG_HOME, value: /tmp/home-helm/config }
+        - { name: HELM_DATA_HOME, value: /tmp/home-helm/data }
+      resources:
+        requests: { cpu: 50m, memory: 96Mi }
+        limits: { cpu: 500m, memory: 256Mi }
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+    # grpcurl 1.9.3: consulta el health check en el smoke; corre con el usuario del workspace para poder escribir en él
+    - name: grpcurl
+      image: fullstorydev/grpcurl:v1.9.3-alpine@sha256:4614424ed58e9b9837c48b6b8eadb9ef40491d5af3499bcc8b378e9c64a9e4a9
+      command: ["cat"]
+      tty: true
+      resources:
+        requests: { cpu: 25m, memory: 32Mi }
+        limits: { cpu: 250m, memory: 128Mi }
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+    # PostgreSQL efímero de las pruebas de integración, sin contraseña y solo alcanzable desde el pod
+    - name: postgres
+      image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+      env:
+        - { name: POSTGRES_HOST_AUTH_METHOD, value: trust }
+        - { name: POSTGRES_USER, value: postgres }
+        - { name: POSTGRES_DB, value: postgres }
+      volumeMounts:
+        - { name: datos-postgres, mountPath: /var/lib/postgresql }
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 500m, memory: 384Mi }
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+  # Datos del PostgreSQL de pruebas, descartados al terminar el pod
+  volumes:
+    - name: datos-postgres
+      emptyDir:
+        sizeLimit: 512Mi

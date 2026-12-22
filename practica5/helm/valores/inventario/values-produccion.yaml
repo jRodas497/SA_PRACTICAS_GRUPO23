@@ -1,0 +1,20 @@
+# Inventario en producción: dos réplicas para que siempre haya una atendiendo durante un despliegue o un drain
+replicas: 2
+
+recursos:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { cpu: 1500m, memory: 768Mi }
+
+configuracion:
+  AMBIENTE: produccion
+  TICKETERA_INVENTARIO_BD_CONEXIONES: "10"
+  TICKETERA_INVENTARIO_LIMITE_PUBLICO_CONCURRENTES: "64"
+
+despliegue:
+  # Un pod nuevo debe llevar 10 s listo antes de retirar uno viejo
+  segundosListo: 10
+  plazo: 300
+
+pdb:
+  habilitado: true
+  minDisponibles: 1

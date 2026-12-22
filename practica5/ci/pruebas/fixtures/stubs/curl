@@ -1,0 +1,43 @@
+#!/bin/sh
+# curl simulado de las pruebas de entrega: lee la configuración por entrada estándar y responde según STUB_DIR/registro.modo
+echo "curl $*" >>"$STUB_DIR/llamadas.log"
+config=$(cat)
+printf '%s\n---\n' "$config" >>"$STUB_DIR/configuraciones.log"
+url=$(printf '%s\n' "$config" | sed -n 's/^url = "\(.*\)"$/\1/p')
+cabeceras=$(printf '%s\n' "$config" | sed -n 's/^dump-header = "\(.*\)"$/\1/p')
+salida=$(printf '%s\n' "$config" | sed -n 's/^output = "\(.*\)"$/\1/p')
+modo=$(cat "$STUB_DIR/registro.modo")
+digest=$(cat "$STUB_DIR/registro.digest" 2>/dev/null || true)
+respuesta() {
+    printf 'HTTP/1.1 %s\r\n' "$1" >"$cabeceras"
+    [ -z "$2" ] || printf 'Docker-Content-Digest: %s\r\n' "$2" >>"$cabeceras"
+    [ -z "$3" ] || printf '%s\r\n' "$3" >>"$cabeceras"
+    printf '%s' "$1" | cut -d' ' -f1 | tr -d '\n'
+}
+case $modo in
+    ok) respuesta "200 OK" "$digest" "" ;;
+    404) respuesta "404 Not Found" "" "" ;;
+    500) respuesta "500 Internal Server Error" "" "" ;;
+    bearer)
+        case $url in
+            */token\?*)
+                case $config in
+                    *'user = "'*) printf '{"token":"TOKEN-FALSO","expires_in":300}' >"$salida"; respuesta "200 OK" "" "" ;;
+                    *) respuesta "401 Unauthorized" "" "" ;;
+                esac
+                ;;
+            *)
+                case $config in
+                    *'Authorization: Bearer TOKEN-FALSO'*) respuesta "200 OK" "$digest" "" ;;
+                    *) respuesta "401 Unauthorized" "" 'WWW-Authenticate: Bearer realm="https://registro.prueba/token",service="registro.prueba",scope="repository:cuenta/ticketera-pagos:pull"' ;;
+                esac
+                ;;
+        esac
+        ;;
+    basic)
+        case $config in
+            *'user = "'*) respuesta "200 OK" "$digest" "" ;;
+            *) respuesta "401 Unauthorized" "" 'WWW-Authenticate: Basic realm="Registro"' ;;
+        esac
+        ;;
+esac

@@ -1,0 +1,23 @@
+#!/bin/sh
+# grpcurl simulado de las pruebas de entrega: responde según el modo guardado en STUB_DIR/smoke.modo
+echo "grpcurl $*" >>"$STUB_DIR/llamadas.log"
+modo=$(cat "$STUB_DIR/smoke.modo" 2>/dev/null || echo ok)
+serving() {
+    printf '{\n  "status": "SERVING"\n}\n'
+}
+case $modo in
+    ok) serving ;;
+    ok-tras-rollback)
+        if [ -f "$STUB_DIR/rollback.hecho" ] || [ -f "$STUB_DIR/desinstalado.hecho" ]; then
+            serving
+        else
+            printf '{\n  "status": "NOT_SERVING"\n}\n'
+        fi
+        ;;
+    no-serving) printf '{\n  "status": "NOT_SERVING"\n}\n' ;;
+    sin-conexion)
+        echo "Failed to dial target host: connection refused" >&2
+        exit 1
+        ;;
+esac
+exit 0
