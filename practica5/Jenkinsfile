@@ -24,7 +24,7 @@ pipeline {
     // Registro de imágenes y política de la integración, sin ningún secreto
     environment {
         REGISTRO = 'ghcr.io/manuel-atz8'
-        INTEGRACION_EXIGIR_EJECUCION = '0'
+        INTEGRACION_EXIGIR_EJECUCION = '1'
     }
 
     stages {
