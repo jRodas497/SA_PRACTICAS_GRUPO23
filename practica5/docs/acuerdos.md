@@ -47,8 +47,8 @@ Las tres las crea JCasC desde el Secret `jenkins/jenkins-credenciales`; ninguna 
 | Disparo | Escaneo del repositorio cada minuto (polling); no se expone Jenkins, así que no hay webhook | Hecho |
 | Pods agente | `serviceAccountName: jenkins-agente`, `automountServiceAccountToken: false`, requests y limits en cada contenedor | Propuesta (integrante 1) |
 | Usuario de los contenedores | jnlp corre como uid 1000 y el workspace es suyo: un contenedor sin root (por ejemplo grpcurl) va con `runAsUser: 1000` o no puede escribir en el workspace | Comprobado en el ensayo |
-| Kaniko | Corre como root sin `privileged`, lo que permite baseline. hostPath y el socket de Docker los rechaza el namespace | Propuesta (integrante 1) |
-| Agentes simultáneos | Máximo 2 (`containerCap`), por la memoria del equipo de la calificación | Hecho |
+| Kaniko | `ghcr.io/osscontainertools/kaniko:v1.29.3-debug`, fijada por digest. El proyecto original de Google está archivado. La variante `-debug` trae el shell que necesitan los pasos `sh`. Corre como root sin `privileged`, y baseline lo admite; hostPath y el socket de Docker los rechaza el namespace. En kind necesita `--ignore-path=/product_uuid --ignore-path=/product_name` | Comprobado en el ensayo del 21/12; integrante 1 decide |
+| Agentes simultáneos | Máximo 2 (`containerCap`), por la memoria del equipo de la calificación. Durante una construcción de Inventario el nodo llegó a 1,94 GiB; con otro clúster encendido, el equipo se quedó sin memoria | Hecho |
 
 ## 5. Despliegue (contrato entre el pipeline y el chart)
 
@@ -96,10 +96,13 @@ Si el smoke falla después de un upgrade, `--atomic` ya no actúa (el release qu
 | Nombre | `<registro>/ticketera-inventario` y `<registro>/ticketera-pagos` | Propuesta |
 | Registro | Mientras no esté el pipeline, los values usan las imágenes públicas de la fase 2 (`ghcr.io/isaacloarca/ticketera-*`) para probar el chart | Propuesta (integrante 1 decide el de la práctica 5) |
 | Tag | Hash corto del commit; nunca `latest` (el chart lo rechaza) | Hecho en el chart |
-| Dockerfile | Los de la fase 2 usan `RUN --mount=type=cache`, de BuildKit. Hay que comprobar que la versión de Kaniko elegida lo soporta o quitarlo | Pendiente (integrantes 1 y 3) |
+| Dockerfile | Los de la fase 2 se construyen con Kaniko sin cambios: Kaniko acepta sus `RUN --mount=type=cache` y su `Dockerfile.dockerignore` | Comprobado en el ensayo del 21/12 |
+| Escaneo | Trivy 0.77.0 con `--severity CRITICAL --exit-code 1`. Pagos pasa. Inventario no pasa: tiene dos CRITICAL en su base distroless Debian 12, una de ellas sin corrección en Debian 12. `gcr.io/distroless/java21-debian13:nonroot` no tiene ninguna | Propuesta: integrante 3 cambia la base e integrante 1 fija la versión de Trivy |
 
 ## 7. Pendientes del H0
 
-- Integrante 3: carpetas de los servicios, comandos de build y pruebas, rutas de los reportes JUnit y de los Dockerfiles.
-- Integrante 1: registro de la práctica 5, ruta de `health.proto`, plantilla del pod agente y manejo de ramas distintas de `develop` y `main`.
+- Integrante 3: carpetas de los servicios, comandos de build y pruebas, rutas de los reportes JUnit y de los Dockerfiles. Base de Inventario sin CRITICAL, y comprobar que el servicio arranca con ella.
+- Integrante 1: registro de la práctica 5, ruta de `health.proto`, plantilla del pod agente, versiones de Kaniko y Trivy, y manejo de ramas distintas de `develop` y `main`.
+
+Resultados de Kaniko y Trivy: [evidencias/ensayo-imagenes-20261221.md](evidencias/ensayo-imagenes-20261221.md).
 - Todos: quién crea los tokens de `github-lectura` y `registro-imagenes`, y qué equipo corre el clúster el día de la calificación.
