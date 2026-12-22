@@ -1,0 +1,5 @@
+# Opciones de shellcheck para los scripts del pipeline
+source-path=SCRIPTDIR
+external-sources=true
+shell=sh
+disable=SC1091

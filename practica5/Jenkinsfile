@@ -1,0 +1,251 @@
+// Pipeline de la Ticketera: detecta qué servicio cambió, lo prueba, lo construye con Kaniko, lo escanea con Trivy y lo despliega con Helm
+pipeline {
+    // Un solo pod por ejecución, con un contenedor por herramienta
+    agent {
+        kubernetes {
+            yamlFile 'practica5/ci/agente/pod-agente.yaml'
+            defaultContainer 'jnlp'
+        }
+    }
+
+    // Opciones de la ejecución: checkout explícito, una ejecución a la vez por rama y límite de tiempo
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 2, unit: 'HOURS')
+        buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '10'))
+    }
+
+    // Parámetro para reconstruir todos los servicios aunque no hayan cambiado
+    parameters {
+        booleanParam(name: 'FORZAR_TODO', defaultValue: false, description: 'Construye y despliega todos los servicios aunque no hayan cambiado')
+    }
+
+    // Registro de imágenes y política de la integración, sin ningún secreto
+    environment {
+        REGISTRO = 'ghcr.io/manuel-atz8'
+        INTEGRACION_EXIGIR_EJECUCION = '0'
+    }
+
+    stages {
+        // Checkout del commit, hash corto como tag y ambiente de destino según la rama
+        stage('Checkout') {
+            steps {
+                script {
+                    def variables = checkout scm
+                    env.COMMIT = variables.GIT_COMMIT
+                    env.COMMIT_PREVIO = variables.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: (env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: '')
+                    env.TAG = sh(returnStdout: true, script: 'git rev-parse --short=7 HEAD').trim()
+                    env.AMBIENTE = ''
+                    if (env.CHANGE_ID == null && env.BRANCH_NAME == 'develop') {
+                        env.AMBIENTE = 'staging'
+                    } else if (env.CHANGE_ID == null && env.BRANCH_NAME == 'main') {
+                        env.AMBIENTE = 'produccion'
+                    }
+                    sh '''
+                        sh practica5/ci/scripts/evidencia.sh global INICIO "$(date +%s)"
+                        sh practica5/ci/scripts/evidencia.sh global RAMA "$BRANCH_NAME"
+                        sh practica5/ci/scripts/evidencia.sh global COMMIT "$COMMIT"
+                        sh practica5/ci/scripts/evidencia.sh global TAG "$TAG"
+                        sh practica5/ci/scripts/evidencia.sh global AMBIENTE "$AMBIENTE"
+                        sh practica5/ci/scripts/evidencia.sh global BUILD "$BUILD_NUMBER"
+                    '''
+                }
+            }
+        }
+
+        // Comparación con el último commit construido para saber qué servicios se procesan
+        stage('Detección de cambios') {
+            steps {
+                script {
+                    withEnv(["GIT_PREVIOUS_SUCCESSFUL_COMMIT=${env.COMMIT_PREVIO}", "P5_FORZAR_TODO=${params.FORZAR_TODO == true ? '1' : '0'}"]) {
+                        sh 'sh practica5/ci/scripts/detectar-cambios.sh'
+                    }
+                    def nombres = []
+                    for (linea in readFile('practica5/ci/salida/afectados.txt').split('\n')) {
+                        if (linea.trim()) {
+                            nombres << linea.split('\\|')[0]
+                        }
+                    }
+                    env.SERVICIOS_AFECTADOS = nombres.join(',')
+                    currentBuild.description = "${env.TAG}: ${env.SERVICIOS_AFECTADOS ?: 'sin servicios afectados'}"
+                }
+            }
+        }
+
+        // Compilación de cada servicio afectado en el contenedor de su lenguaje
+        stage('Compilación') {
+            when { expression { return !serviciosAfectados().isEmpty() } }
+            steps {
+                script {
+                    for (nombre in serviciosAfectados()) {
+                        container(contenedorDe(nombre)) {
+                            sh "sh practica5/ci/scripts/ejecutar-pruebas.sh compilar ${nombre}"
+                        }
+                    }
+                }
+            }
+        }
+
+        // Pruebas unitarias con reporte JUnit; si una falla no se construye ninguna imagen
+        stage('Pruebas unitarias') {
+            when { expression { return !serviciosAfectados().isEmpty() } }
+            steps {
+                script {
+                    for (nombre in serviciosAfectados()) {
+                        container(contenedorDe(nombre)) {
+                            sh "sh practica5/ci/scripts/ejecutar-pruebas.sh unitarias ${nombre}"
+                        }
+                    }
+                }
+            }
+            post {
+                always {
+                    junit testResults: 'practica5/ci/salida/junit/*-unitarias/*.xml', allowEmptyResults: true
+                }
+            }
+        }
+
+        // Pruebas de integración con el PostgreSQL del pod, sin Docker
+        stage('Pruebas de integración') {
+            when { expression { return !serviciosAfectados().isEmpty() } }
+            steps {
+                script {
+                    for (nombre in serviciosAfectados()) {
+                        container(contenedorDe(nombre)) {
+                            sh "sh practica5/ci/scripts/ejecutar-pruebas.sh integracion ${nombre}"
+                        }
+                    }
+                }
+            }
+            post {
+                always {
+                    junit testResults: 'practica5/ci/salida/junit/*-integracion/*.xml', allowEmptyResults: true
+                }
+            }
+        }
+
+        // helm lint y helm template de los dos servicios en los dos ambientes con el tag del commit
+        stage('Validación del chart') {
+            when { expression { return !serviciosAfectados().isEmpty() } }
+            steps {
+                container('helm') {
+                    sh 'bash practica5/scripts/revisar-chart.sh "$TAG"'
+                }
+            }
+        }
+
+        // Existencia del tag, construcción y publicación con Kaniko; solo develop y main
+        stage('Imagen') {
+            when { expression { return !serviciosAfectados().isEmpty() && env.AMBIENTE } }
+            steps {
+                script {
+                    for (nombre in serviciosAfectados()) {
+                        withCredentials([usernamePassword(credentialsId: 'registro-imagenes', usernameVariable: 'REG_USUARIO', passwordVariable: 'REG_TOKEN')]) {
+                            container('helm') {
+                                sh "sh practica5/ci/scripts/construir-imagen.sh existe ${nombre}"
+                            }
+                            container('kaniko') {
+                                sh "sh practica5/ci/scripts/construir-imagen.sh construir ${nombre}"
+                            }
+                            container('helm') {
+                                sh "sh practica5/ci/scripts/construir-imagen.sh verificar ${nombre}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Trivy escanea la imagen por su digest y falla si hay vulnerabilidades CRITICAL
+        stage('Escaneo') {
+            when { expression { return !serviciosAfectados().isEmpty() && env.AMBIENTE } }
+            options { timeout(time: 20, unit: 'MINUTES') }
+            steps {
+                script {
+                    for (nombre in serviciosAfectados()) {
+                        withCredentials([usernamePassword(credentialsId: 'registro-imagenes', usernameVariable: 'REG_USUARIO', passwordVariable: 'REG_TOKEN')]) {
+                            container('trivy') {
+                                sh "sh practica5/ci/scripts/escanear-imagen.sh ${nombre}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Aprobación manual de la persona responsable antes de tocar produccion, con 30 minutos de plazo
+        stage('Aprobación') {
+            when { expression { return !serviciosAfectados().isEmpty() && env.AMBIENTE == 'produccion' } }
+            steps {
+                timeout(time: 30, unit: 'MINUTES') {
+                    input message: "¿Desplegar ${env.TAG} (${env.SERVICIOS_AFECTADOS}) en produccion?", ok: 'Desplegar'
+                }
+            }
+        }
+
+        // Despliegue con Helm, smoke con grpcurl y vuelta atrás si el smoke falla
+        stage('Despliegue') {
+            when { expression { return !serviciosAfectados().isEmpty() && env.AMBIENTE } }
+            steps {
+                script {
+                    for (nombre in serviciosAfectados()) {
+                        withCredentials([
+                            file(credentialsId: 'kubeconfig-despliegue', variable: 'KUBECONFIG'),
+                            usernamePassword(credentialsId: 'registro-imagenes', usernameVariable: 'REG_USUARIO', passwordVariable: 'REG_TOKEN')
+                        ]) {
+                            container('helm') {
+                                sh "sh practica5/ci/scripts/desplegar.sh ${nombre} ${env.AMBIENTE}"
+                            }
+                            def humo = 0
+                            container('grpcurl') {
+                                humo = sh(returnStatus: true, script: "sh practica5/ci/scripts/smoke.sh ${nombre} ${env.AMBIENTE}")
+                            }
+                            if (humo != 0) {
+                                container('helm') {
+                                    sh "sh practica5/ci/scripts/rollback.sh automatico ${nombre} ${env.AMBIENTE}"
+                                }
+                                container('grpcurl') {
+                                    sh(returnStatus: true, script: "sh practica5/ci/scripts/smoke.sh ${nombre} ${env.AMBIENTE} SMOKE_ROLLBACK")
+                                }
+                                error "El smoke de ${nombre} en ${env.AMBIENTE} falló; se revirtió el despliegue"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Evidencia y reportes de la ejecución, siempre, aunque haya fallado
+    post {
+        always {
+            script {
+                withEnv(["RESULTADO=${currentBuild.currentResult}"]) {
+                    sh(returnStatus: true, script: 'sh practica5/ci/scripts/evidencia.sh generar "$RESULTADO"')
+                }
+            }
+            archiveArtifacts artifacts: 'practica5/ci/salida/**', excludes: 'practica5/ci/salida/.docker.*/**', allowEmptyArchive: true
+        }
+    }
+}
+
+// serviciosAfectados devuelve los nombres de los servicios que la detección marcó para procesar
+def serviciosAfectados() {
+    return (env.SERVICIOS_AFECTADOS ?: '').tokenize(',')
+}
+
+// contenedorDe devuelve el contenedor de compilación que el mapa asigna al servicio
+def contenedorDe(String servicio) {
+    for (linea in readFile('practica5/ci/mapa-servicios.txt').split('\n')) {
+        def texto = linea.trim()
+        if (texto.isEmpty() || texto.startsWith('#')) {
+            continue
+        }
+        def campos = texto.split('\\|')
+        if (campos.length >= 16 && campos[0] == servicio) {
+            return campos[4]
+        }
+    }
+    error "El servicio ${servicio} no está en practica5/ci/mapa-servicios.txt"
+}
