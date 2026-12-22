@@ -97,12 +97,13 @@ Si el smoke falla después de un upgrade, `--atomic` ya no actúa (el release qu
 | Registro | Mientras no esté el pipeline, los values usan las imágenes públicas de la fase 2 (`ghcr.io/isaacloarca/ticketera-*`) para probar el chart | Propuesta (integrante 1 decide el de la práctica 5) |
 | Tag | Hash corto del commit; nunca `latest` (el chart lo rechaza) | Hecho en el chart |
 | Dockerfile | Los de la fase 2 se construyen con Kaniko sin cambios: Kaniko acepta sus `RUN --mount=type=cache` y su `Dockerfile.dockerignore` | Comprobado en el ensayo del 21/12 |
-| Escaneo | Trivy 0.77.0 con `--severity CRITICAL --exit-code 1`. Pagos pasa. Inventario no pasa: tiene dos CRITICAL en su base distroless Debian 12, una de ellas sin corrección en Debian 12. `gcr.io/distroless/java21-debian13:nonroot` no tiene ninguna | Propuesta: integrante 3 cambia la base e integrante 1 fija la versión de Trivy |
+| Escaneo | Trivy 0.77.0 con `--severity CRITICAL --exit-code 1`. Pagos pasa. Inventario no pasa por dos causas. La primera son dos CRITICAL en su base distroless Debian 12, una sin corrección: `gcr.io/distroless/java21-debian13:nonroot` no tiene ninguna, y con esa base Inventario migra, arranca y pasa la readiness. La segunda es `tomcat-embed-core` 11.0.27, que trae Spring Boot 4.2.0 (CVE-2026-118028); Spring Boot 4.2.1 trae Tomcat 11.0.30 | Base Debian 13 comprobada; Spring Boot 4.2.1 sin comprobar. Propuesta: integrante 3 cambia las dos cosas, e integrante 1 fija la versión de Trivy |
+| Base de datos de Trivy | Cambia todos los días: con la misma versión de Tomcat, Inventario daba 0 CRITICAL en jar a las 01:44 UTC del 22/12 y 1 a las 02:16. Sin caché, cada build la descarga: unos 35 s en Pagos y más de 2 min extra en Inventario por la base Java | Propuesta (integrante 1): caché compartida para la base, y correr el pipeline completo la víspera y la mañana de la calificación |
 
 ## 7. Pendientes del H0
 
-- Integrante 3: carpetas de los servicios, comandos de build y pruebas, rutas de los reportes JUnit y de los Dockerfiles. Base de Inventario sin CRITICAL, y comprobar que el servicio arranca con ella.
-- Integrante 1: registro de la práctica 5, ruta de `health.proto`, plantilla del pod agente, versiones de Kaniko y Trivy, y manejo de ramas distintas de `develop` y `main`.
-
-Resultados de Kaniko y Trivy: [evidencias/ensayo-imagenes-20261221.md](evidencias/ensayo-imagenes-20261221.md).
+- Integrante 3: carpetas de los servicios, comandos de build y pruebas, rutas de los reportes JUnit y de los Dockerfiles. En Inventario: base `java21-debian13:nonroot` y Spring Boot 4.2.1. Comprobar que compila y que pasa Trivy.
+- Integrante 1: registro de la práctica 5, ruta de `health.proto`, plantilla del pod agente, versiones de Kaniko y Trivy, caché de la base de datos de Trivy y manejo de ramas distintas de `develop` y `main`.
 - Todos: quién crea los tokens de `github-lectura` y `registro-imagenes`, y qué equipo corre el clúster el día de la calificación.
+
+Resultados de Kaniko, Trivy y la base Debian 13: [evidencias/ensayo-imagenes-20261221.md](evidencias/ensayo-imagenes-20261221.md).
