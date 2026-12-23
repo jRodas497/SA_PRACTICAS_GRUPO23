@@ -1,0 +1,18 @@
+# Service para el Kafka Exporter: Strimzi crea el pod, pero no un Service, y un ServiceMonitor necesita uno
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticketera-kafka-exporter
+  namespace: kafka
+  labels:
+    app.kubernetes.io/name: kafka-exporter
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    strimzi.io/cluster: ticketera
+    strimzi.io/kind: Kafka
+    strimzi.io/name: ticketera-kafka-exporter
+  ports:
+    - name: metricas
+      port: 9404
+      targetPort: 9404

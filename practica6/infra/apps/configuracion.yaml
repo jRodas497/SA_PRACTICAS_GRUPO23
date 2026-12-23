@@ -1,0 +1,25 @@
+# Configuración común de los tres servicios, sin secretos. Un cambio llega a cada pod cuando se vuelve a crear
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: configuracion-aplicaciones
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/part-of: ticketera
+data:
+  KAFKA_BOOTSTRAP_SERVERS: ticketera-kafka-bootstrap.kafka:9092
+  SCHEMA_REGISTRY_URL: http://apicurio-registry:8080/apis/ccompat/v7
+  REDIS_ADDR: redis:6379
+  KAFKA_GROUP_ID: pagos
+  TOPICO_ORDENES_CREADAS: ordenes.creadas
+  TOPICO_PAGOS_PROCESADOS: pagos.procesados
+  TOPICO_ORDENES_DLQ: ordenes.dlq
+  # Trazas: variables estándar que leen los SDK de OpenTelemetry de Go y de Java. OTEL_SERVICE_NAME y
+  # OTEL_EXPORTER_OTLP_ENDPOINT van en cada Deployment, para romper y restaurar un solo servicio
+  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+  OTEL_PROPAGATORS: tracecontext
+  OTEL_TRACES_SAMPLER: parentbased_traceidratio
+  OTEL_TRACES_SAMPLER_ARG: "1.0"
+  # Las métricas las lee Prometheus y los logs salen por stdout hacia Alloy: por OTLP solo van trazas
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none

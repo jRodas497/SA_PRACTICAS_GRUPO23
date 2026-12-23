@@ -1,0 +1,124 @@
+# PostgreSQL de Inventario. El Secret inventario-bd (usuario y contrasena) lo crea
+# scripts/desplegar-servicios.sh con una contraseña aleatoria; aquí no hay credenciales
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-inicio
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: ticketera
+data:
+  # Solo corre la primera vez, con el volumen vacío
+  10-esquema.sql: CREATE SCHEMA IF NOT EXISTS inventario;
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-datos
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: ticketera
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 512Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: ticketera
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: postgres
+        app.kubernetes.io/part-of: ticketera
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Usuario postgres de la imagen alpine
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+      containers:
+        - name: postgres
+          image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_DB
+              value: inventario
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-bd
+                  key: usuario
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: inventario-bd
+                  key: contrasena
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -h 127.0.0.1 -U \"$POSTGRES_USER\" -d inventario"]
+            periodSeconds: 5
+            timeoutSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              memory: 64Mi
+            limits:
+              memory: 192Mi
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/postgresql/data
+            - name: inicio
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: postgres-datos
+        - name: inicio
+          configMap:
+            name: postgres-inicio
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    app.kubernetes.io/name: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

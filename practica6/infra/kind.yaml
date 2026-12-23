@@ -1,0 +1,9 @@
+# Clúster local de la práctica 6. Lo crea scripts/crear-cluster.sh
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ticketera-p6
+# Un solo nodo: cada nodo extra de kind cuesta memoria
+nodes:
+  - role: control-plane
+    # Kubernetes 1.36.4 fijado por digest, para que todos creen el mismo clúster
+    image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed

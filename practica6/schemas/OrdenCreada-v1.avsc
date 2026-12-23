@@ -1,0 +1,43 @@
+{
+  "type": "record",
+  "name": "OrdenCreada",
+  "namespace": "ticketera.eventos",
+  "doc": "Versión 1. El productor de Órdenes aceptó CrearOrden y publica la orden pendiente de pago. Clave Kafka: ordenId",
+  "fields": [
+    {
+      "name": "ordenId",
+      "type": "string",
+      "doc": "UUID de la orden, derivado de idempotencyKey (ver docs/contratos.md). Es la clave Kafka del mensaje"
+    },
+    {
+      "name": "eventoId",
+      "type": "string",
+      "doc": "Id del evento del catálogo (concierto o partido) al que pertenece el asiento; no es el id del mensaje"
+    },
+    {
+      "name": "asiento",
+      "type": "string",
+      "doc": "Asiento numerado del estadio, por ejemplo NORTE-F05-12"
+    },
+    {
+      "name": "monto",
+      "type": "long",
+      "doc": "Monto en la unidad menor de la moneda (centavos): 35000 GTQ son Q350.00. Siempre mayor que 0"
+    },
+    {
+      "name": "moneda",
+      "type": "string",
+      "doc": "Código ISO 4217 de tres letras mayúsculas, por ejemplo GTQ"
+    },
+    {
+      "name": "idempotencyKey",
+      "type": "string",
+      "doc": "Clave de idempotencia que envía el cliente en CrearOrden. El consumidor de Pagos la reserva en Redis antes de cobrar"
+    },
+    {
+      "name": "fecha",
+      "type": "string",
+      "doc": "Momento en que el productor aceptó la orden, ISO 8601 en UTC con milisegundos: 2026-12-13T18:00:00.000Z"
+    }
+  ]
+}

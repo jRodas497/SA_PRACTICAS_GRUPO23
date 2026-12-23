@@ -1,0 +1,123 @@
+# Pagos: consume ordenes.creadas, cobra una vez por orden y publica pagos.procesados
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pagos-ledger
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: pagos
+    app.kubernetes.io/part-of: ticketera
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pagos
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: pagos
+    app.kubernetes.io/part-of: ticketera
+spec:
+  replicas: 1
+  # Un solo pod escribe en el registro de cobros: el anterior se detiene antes de crear el nuevo
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pagos
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pagos
+        app.kubernetes.io/part-of: ticketera
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        fsGroup: 65532
+      containers:
+        - name: pagos
+          image: ticketera/pagos:p6
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: metricas
+              containerPort: 8081
+          envFrom:
+            - configMapRef:
+                name: configuracion-aplicaciones
+          env:
+            - name: OTEL_SERVICE_NAME
+              value: pagos
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.observability:4317
+            - name: COBRO_PAUSA_REINTENTO
+              value: 200ms
+            # Fallas controladas: apagadas. Las cambia scripts/fallas.sh
+            - name: FALLA_LATENCIA
+              value: "0s"
+            - name: FALLA_TASA_ERRORES
+              value: "0"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: registro-cobros
+              mountPath: /data
+          # /healthz responde 200 cuando terminó de arrancar
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: metricas
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metricas
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metricas
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              memory: 192Mi
+      volumes:
+        - name: registro-cobros
+          persistentVolumeClaim:
+            claimName: pagos-ledger
+---
+# Pagos no recibe llamadas: el Service existe para que un ServiceMonitor encuentre sus métricas
+apiVersion: v1
+kind: Service
+metadata:
+  name: pagos
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: pagos
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    app.kubernetes.io/name: pagos
+  ports:
+    - name: metricas
+      port: 8081
+      targetPort: metricas
