@@ -1,0 +1,36 @@
+# Grafana Alloy como DaemonSet: cada pod lee los logs de los pods de su nodo y los manda a Loki.
+# Chart grafana/alloy 1.17.0 (Alloy v1.23.0). La configuración está en config.alloy, en el ConfigMap alloy-config
+# que crea scripts/instalar-logs.sh. No va dentro de los values porque el chart la pasaría por tpl de Helm, y las
+# plantillas de Alloy ({{ ... }}) chocan con las de Helm.
+
+controller:
+  type: daemonset
+
+alloy:
+  configMap:
+    create: false
+    name: alloy-config
+    key: config.alloy
+  # config.alloy filtra los pods por nodo con esta variable
+  extraEnv:
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef:
+          fieldPath: spec.nodeName
+  enableReporting: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+# rules reemplaza la lista del chart, que incluye leer secrets y configmaps de todo el clúster. Aquí quedan solo
+# los pods, sus logs y los namespaces. clusterRules se deja como viene (lectura de nodos y /metrics): la plantilla
+# del chart no acepta una lista vacía.
+rbac:
+  create: true
+  rules:
+    - apiGroups: [""]
+      resources: ["pods", "pods/log", "namespaces"]
+      verbs: ["get", "list", "watch"]
