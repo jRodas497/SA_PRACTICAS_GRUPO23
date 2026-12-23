@@ -63,3 +63,15 @@ data:
             spanEndTimeShift: 5m
             customQuery: true
             query: '{namespace="ticketera"} |= "$${__trace.traceId}"'
+
+      # Alertas que llegan a Alertmanager, sus grupos y silencios. El chart traía este datasource junto con el de
+      # Prometheus y los dos se apagan con values-kube-prometheus-stack.yaml; alertmanager-operated lo crea el operador
+      - name: Alertmanager
+        uid: alertmanager
+        type: alertmanager
+        access: proxy
+        url: http://alertmanager-operated.observability.svc.cluster.local:9093
+        editable: false
+        jsonData:
+          implementation: prometheus
+          handleGrafanaManagedAlerts: false
