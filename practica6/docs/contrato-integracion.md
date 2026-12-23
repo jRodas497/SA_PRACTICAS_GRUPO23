@@ -147,9 +147,9 @@ Alloy toma las etiquetas de Loki así: `namespace` del pod, `app` de `app.kubern
 {namespace="ticketera"} | json | trace_id="<trace_id>"
 ```
 
-Fuentes de datos de Grafana, con estos UID: `prometheus`, `loki` y `jaeger`. URL de Jaeger: `http://jaeger.observability:16686`. En traza a logs, el atributo `service.name` corresponde a la etiqueta `app`.
+Fuentes de datos de Grafana, con estos UID: `prometheus`, `loki`, `jaeger` y `alertmanager`. URL de Jaeger: `http://jaeger.observability:16686`. La etiqueta `app` de Loki es el `service.name` de cada servicio; el salto de traza a logs busca el `trace_id` en `{namespace="ticketera"}`, así que trae los logs de todos los servicios de la traza.
 
-Los datasources y los dashboards (`ticketera-servicios`, `ticketera-kubernetes` y `ticketera-negocio`) están como código en [`observabilidad/grafana/`](../observabilidad/grafana/): ConfigMaps que carga el sidecar del Grafana del kube-prometheus-stack. El stack se instala con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml`, que apaga el datasource de Prometheus que trae el chart, porque usa el mismo UID. Enlace para las alertas: `/d/ticketera-servicios?var-service=<servicio>`.
+Los datasources y los dashboards (`ticketera-servicios`, `ticketera-kubernetes` y `ticketera-negocio`) están como código en [`observabilidad/grafana/`](../observabilidad/grafana/): ConfigMaps que carga el sidecar del Grafana del kube-prometheus-stack. El stack se instala con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml`, que apaga los datasources de Prometheus y Alertmanager que trae el chart; `datasources.yaml` los define con los mismos UID. Enlace para las alertas: `/d/ticketera-servicios?var-service=<servicio>`.
 
 ## 7. Fallas controladas
 
