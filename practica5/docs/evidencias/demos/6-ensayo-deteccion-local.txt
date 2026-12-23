@@ -1,0 +1,20 @@
+=== practica5/proto/comun.proto
+base: 6b1b29c30a4a8349b39b32cce20eda7343604247 (último commit construido con éxito)
+archivos cambiados entre la base y HEAD: 1
+servicios afectados:
+  inventario: cambió una ruta compartida (practica5/proto/comun.proto)
+  pagos: cambió una ruta compartida (practica5/proto/comun.proto)
+=== practica5/servicios/inventario/Dockerfile
+base: 66e0f7f5dc6f2653f403fad7e622b3fa830703e2 (último commit construido con éxito)
+archivos cambiados entre la base y HEAD: 1
+servicios afectados:
+  inventario: cambió su código (practica5/servicios/inventario/Dockerfile)
+=== practica5/servicios/pagos/Dockerfile
+base: 42659141eddb33cb6c9779964cc580e3793c8956 (último commit construido con éxito)
+archivos cambiados entre la base y HEAD: 1
+servicios afectados:
+  pagos: cambió su código (practica5/servicios/pagos/Dockerfile)
+=== practica5/proto/README.md
+base: 8f9302a27a99ae0dc276ddc48bce09f378e59278 (último commit construido con éxito)
+archivos cambiados entre la base y HEAD: 1
+servicios afectados: ninguno; no se construye ni se despliega nada
