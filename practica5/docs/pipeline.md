@@ -86,7 +86,7 @@ Después hace `git diff --name-only <base> HEAD` y clasifica cada archivo:
 | Cambio | Efecto |
 |---|---|
 | `*.md` y `practica5/docs/**` | no se procesa nada; el build termina sin etapas pesadas |
-| `practica5/Jenkinsfile` y `practica5/ci/**` (menos `ci/pruebas/`) | todos los servicios |
+| `practica5/Jenkinsfile` y `practica5/ci/**` (menos `ci/pruebas/`, `ci/salida/`, `ci/cache/`, `ci/.gitignore`, `ci/.shellcheckrc` y los `.md`) | todos los servicios |
 | `practica5/helm/ticketera-servicio/**` | todos los servicios |
 | `practica5/helm/valores/<servicio>/**` | ese servicio, para que el tag del commit siempre exista en el registro |
 | la carpeta de fuentes de un servicio | ese servicio |
