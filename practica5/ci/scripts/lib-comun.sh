@@ -209,48 +209,13 @@ calcular_imagen() {
 
 # historial_tsv convierte el JSON de helm history recibido por la entrada estándar en líneas revisión, estado y descripción separadas por tabulador
 historial_tsv() {
-    awk '
-    function emitir() {
-        if (rev != "") printf "%s\t%s\t%s\n", rev, estado, desc
-        rev = ""; estado = ""; desc = ""
-    }
-    function asignar(clave, valor) {
-        if (clave == "revision") rev = valor
-        else if (clave == "status") estado = valor
-        else if (clave == "description") desc = valor
-    }
-    BEGIN { RS = "\001"; modo = 0; profundidad = 0 }
-    {
-        n = length($0)
-        i = 1
-        while (i <= n) {
-            c = substr($0, i, 1)
-            if (c == "{") { profundidad++; modo = 0; rev = ""; estado = ""; desc = ""; i++ }
-            else if (c == "}") { if (modo == 3) asignar(clave, literal); emitir(); profundidad--; modo = 0; i++ }
-            else if (c == ",") { if (modo == 3) asignar(clave, literal); modo = 0; i++ }
-            else if (c == ":") { modo = 2; i++ }
-            else if (c == "\"") {
-                valor = ""
-                i++
-                while (i <= n) {
-                    d = substr($0, i, 1)
-                    if (d == "\\") { valor = valor substr($0, i + 1, 1); i += 2; continue }
-                    if (d == "\"") break
-                    valor = valor d
-                    i++
-                }
-                i++
-                if (modo == 0) { clave = valor; modo = 1 }
-                else if (modo == 2) { asignar(clave, valor); modo = 4 }
-            }
-            else if (c ~ /[ \t\r\n\[\]]/) { i++ }
-            else {
-                literal = ""
-                while (i <= n && substr($0, i, 1) !~ /[,}\] \t\r\n]/) { literal = literal substr($0, i, 1); i++ }
-                if (modo == 2) { asignar(clave, literal); modo = 4 }
-            }
-        }
-    }'
+    ht_tab=$(printf '\t')
+    ht_nl='
+'
+    { cat; printf '\n'; } |
+        sed -e 's/^\[//' -e 's/\]$//' -e "s/},{/}\\${ht_nl}{/g" |
+        sed -n -e "s/^{\"revision\":\([0-9][0-9]*\),\"updated\":\"[^\"]*\",\"status\":\"\([^\"]*\)\",.*\"description\":\"\(.*\)\"}\$/\1${ht_tab}\2${ht_tab}\3/p" |
+        sed -e 's/\\"/"/g'
 }
 
 # revision_sana imprime la revisión más alta en estado deployed de un historial en formato revisión, estado y descripción
@@ -273,5 +238,9 @@ leer_historial() {
         fallar "no se pudo leer el historial de $SVC_RELEASE en $1"
     fi
     rm -f "$lh_errores"
-    printf '%s' "$lh_crudo" | historial_tsv
+    lh_tsv=$(printf '%s' "$lh_crudo" | historial_tsv)
+    if [ -z "$lh_tsv" ] && [ -n "$lh_crudo" ] && [ "$lh_crudo" != "[]" ]; then
+        fallar "no se pudo interpretar el historial de $SVC_RELEASE en $1"
+    fi
+    printf '%s\n' "$lh_tsv"
 }
