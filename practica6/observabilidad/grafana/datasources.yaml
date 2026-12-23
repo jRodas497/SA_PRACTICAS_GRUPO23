@@ -45,7 +45,9 @@ data:
               url: '$${__value.raw}'
               urlDisplayLabel: Ver traza en Jaeger
 
-      # Traza -> logs: desde un span, los logs de su servicio (service.name = etiqueta app) que contienen el trace_id
+      # Traza -> logs: desde un span, los logs de toda la traza, de cualquier servicio, que contienen su trace_id.
+      # Va con consulta propia: Jaeger guarda service.name aparte de las etiquetas del span, así que Grafana no
+      # encuentra esa etiqueta para armar {app="..."} y sin ninguna etiqueta no muestra el enlace
       - name: Jaeger
         uid: jaeger
         type: jaeger
@@ -59,7 +61,5 @@ data:
             datasourceUid: loki
             spanStartTimeShift: -5m
             spanEndTimeShift: 5m
-            filterByTraceID: true
-            tags:
-              - key: service.name
-                value: app
+            customQuery: true
+            query: '{namespace="ticketera"} |= "$${__trace.traceId}"'
