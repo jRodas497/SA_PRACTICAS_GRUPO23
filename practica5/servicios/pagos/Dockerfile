@@ -16,5 +16,7 @@ FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c
 COPY --from=compilacion /pagos /pagos
 # Puerto gRPC y puerto HTTP de métricas
 EXPOSE 9090 8081
+# Descripción de la imagen
+LABEL org.opencontainers.image.description="Servicio de pagos de la ticketera"
 USER 65532:65532
 ENTRYPOINT ["/pagos"]
