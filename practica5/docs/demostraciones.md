@@ -123,12 +123,14 @@ Pagos exige entonces TLS a PostgreSQL, que en el clúster no lo ofrece. El proce
 
 ## 6. Detección de cambios
 
-| Cambio | Servicios esperados | Resultado en Jenkins |
+| Cambio | Servicios esperados | Resultado |
 |---|---|---|
-| Solo `servicios/pagos/` | `pagos` | Pendiente |
-| Solo `servicios/inventario/` | `inventario` | Pendiente |
-| `proto/comun.proto` | los dos | Pendiente |
-| Solo archivos `.md` | ninguno | Pendiente |
+| Solo `servicios/pagos/` | `pagos` | Build #10 de `develop`: la lista de afectados trae solo `pagos` (cambió su código, `servicios/pagos/Dockerfile`). Se construyó y desplegó solo ese servicio en staging |
+| Solo `servicios/inventario/` | `inventario` | Build #15 de `develop`: la lista de afectados trae solo `inventario` (cambió su código, `servicios/inventario/Dockerfile`). `pagos` no aparece |
+| `proto/comun.proto` | los dos | Ensayo local con el mismo `detectar-cambios.sh` en una rama que no se subió: afectó a `inventario` y a `pagos`, los dos por ruta compartida. Salida en `evidencias/demos/6-ensayo-deteccion-local.txt` |
+| Solo archivos `.md` | ninguno | Build #16 de `develop`, que solo trajo archivos de `practica5/docs/`: la lista de afectados quedó vacía y no se construyó ni se desplegó nada. En el ensayo local, cambiar `proto/README.md` también dio ninguno |
+
+Las filas 1, 2 y 4 salen de builds reales de Jenkins. La fila 3 se probó solo en local para no dejar un cambio de prueba en `proto/comun.proto`.
 
 ## Después de cada demostración
 
