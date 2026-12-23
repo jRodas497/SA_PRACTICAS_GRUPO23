@@ -9,6 +9,7 @@ Prácticas de Software Avanzado, grupo 23.
 | [practica3/](practica3/) | Ticketera: eventos de órdenes con Kafka, Avro e idempotencia |
 | [practica4/](practica4/) | Ticketera: clúster propio con kubeadm |
 | [practica5/](practica5/) | Ticketera: integración y entrega continua con Jenkins, Helm y Kubernetes |
+| [practica6/](practica6/) | Ticketera: observabilidad con Prometheus, Loki, Jaeger y Grafana |
 
 Cada práctica se ejecuta desde su propia carpeta.
 
