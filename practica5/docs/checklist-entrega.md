@@ -7,14 +7,14 @@ Límite: jueves 24 de diciembre de 2026, 23:59, por UEDI.
 - [x] Dos servicios gRPC en lenguajes distintos, con pruebas unitarias, de integración y health check
 - [x] Dockerfile multi-stage de los dos servicios
 - [x] Jenkinsfile, chart con values por ambiente, values de Jenkins y RBAC
-- [ ] Una ejecución completa en verde de `develop` y otra de `main` en Jenkins
-- [ ] `INTEGRACION_EXIGIR_EJECUCION` en `1` en el Jenkinsfile, para que omitir toda la integración sea una falla
+- [x] Una ejecución completa en verde de `develop` y otra de `main` en Jenkins
+- [x] `INTEGRACION_EXIGIR_EJECUCION` en `1` en el Jenkinsfile, para que omitir toda la integración sea una falla
 - [ ] Paquetes de GHCR visibles para el clúster (públicos o con `imagePullSecret`)
 
 ## Documento
 
 - [x] Índice, introducción, diagramas con su fuente `.drawio`, matriz de decisiones y conclusiones
-- [ ] Las tablas de [demostraciones.md](demostraciones.md) llenas, sin ningún «Pendiente»
+- [x] Las tablas de [demostraciones.md](demostraciones.md) llenas, sin ningún «Pendiente»
 - [ ] Capturas de Jenkins, revisadas para que no muestren credenciales
 
 ## Historial
