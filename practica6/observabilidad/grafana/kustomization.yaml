@@ -1,0 +1,27 @@
+# Datasources y dashboards de Grafana como código. Se aplican y se recuperan con:
+#   kubectl apply -k observabilidad/grafana
+# El sidecar de Grafana del kube-prometheus-stack carga los ConfigMaps con grafana_datasource: "1" y
+# grafana_dashboard: "1" del namespace observability; no hace falta reiniciar Grafana.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+
+resources:
+  - datasources.yaml
+
+# Los dashboards se editan en dashboards/*.json; kustomize los envuelve en un ConfigMap cada uno
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+
+configMapGenerator:
+  - name: grafana-dashboard-servicios
+    files:
+      - dashboards/servicios.json
+  - name: grafana-dashboard-kubernetes
+    files:
+      - dashboards/kubernetes.json
+  - name: grafana-dashboard-negocio
+    files:
+      - dashboards/negocio.json

@@ -1,0 +1,75 @@
+// Logs de los pods de la práctica 6 hacia Loki.
+// Etiquetas en Loki: namespace, app y level. Todo lo demás (trace_id, span_id, ids de negocio, duraciones)
+// queda en la línea JSON y se filtra con LogQL: {namespace="ticketera", app="inventario"} | json | trace_id="..."
+
+// Pods de los namespaces de la práctica que corren en el mismo nodo que este Alloy
+discovery.kubernetes "pods" {
+	role = "pod"
+
+	namespaces {
+		names = ["ticketera", "kafka", "observability"]
+	}
+
+	selectors {
+		role  = "pod"
+		field = "spec.nodeName=" + sys.env("NODE_NAME")
+	}
+}
+
+discovery.relabel "pods" {
+	targets = discovery.kubernetes.pods.targets
+
+	rule {
+		source_labels = ["__meta_kubernetes_namespace"]
+		target_label  = "namespace"
+	}
+
+	// app: la etiqueta app.kubernetes.io/name del pod (ordenes, inventario, pagos);
+	// si no la tiene, la etiqueta app; si tampoco, el nombre del contenedor
+	rule {
+		source_labels = [
+			"__meta_kubernetes_pod_label_app_kubernetes_io_name",
+			"__meta_kubernetes_pod_label_app",
+			"__meta_kubernetes_pod_container_name",
+		]
+		separator    = ";"
+		regex        = ";*([^;]+).*"
+		target_label = "app"
+	}
+}
+
+loki.source.kubernetes "pods" {
+	targets    = discovery.relabel.pods.output
+	forward_to = [loki.process.nivel.receiver]
+}
+
+loki.process "nivel" {
+	// level sale del JSON de cada línea; las líneas que no son JSON llegan sin level
+	stage.json {
+		expressions = {level = "level"}
+	}
+
+	// Java y Go escriben INFO, WARN y ERROR; Jaeger, el Collector y otras bibliotecas, info o warning. Se deja en
+	// mayúsculas, como dice el contrato: DEBUG, INFO, WARN o ERROR
+	stage.template {
+		source   = "level"
+		template = `{{ $n := ToUpper .Value }}{{ if eq $n "WARNING" }}WARN{{ else }}{{ $n }}{{ end }}`
+	}
+
+	stage.labels {
+		values = {level = ""}
+	}
+
+	// Cumple el acuerdo aunque otra etapa agregue algo: a Loki solo llegan estas tres etiquetas
+	stage.label_keep {
+		values = ["namespace", "app", "level"]
+	}
+
+	forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+	endpoint {
+		url = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
+	}
+}

@@ -1,0 +1,65 @@
+# Datasources de Grafana como código. El sidecar de Grafana del kube-prometheus-stack carga todo ConfigMap con la
+# etiqueta grafana_datasource: "1". Los UID son fijos: los dashboards y los saltos entre señales los usan.
+# Si alguien borra un datasource o este ConfigMap, se recupera con:
+#   kubectl apply -f observabilidad/grafana/datasources.yaml
+# En este archivo un $ literal se escribe $$, porque Grafana expande variables de entorno al leerlo.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources-ticketera
+  namespace: observability
+  labels:
+    grafana_datasource: "1"
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    # Lo que se quite de este archivo también se quita de Grafana
+    prune: true
+    datasources:
+      # prometheus-operated es el Service que el operador crea para todo Prometheus, sin importar el release
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-operated.observability.svc.cluster.local:9090
+        isDefault: true
+        editable: false
+        jsonData:
+          httpMethod: POST
+          timeInterval: 30s
+
+      # Log -> traza: el trace_id del cuerpo JSON se vuelve un enlace a la traza en Jaeger
+      - name: Loki
+        uid: loki
+        type: loki
+        access: proxy
+        url: http://loki.observability.svc.cluster.local:3100
+        editable: false
+        jsonData:
+          maxLines: 1000
+          derivedFields:
+            - name: trace_id
+              matcherType: regex
+              matcherRegex: '"trace_id":\s*"([0-9a-f]{32})"'
+              datasourceUid: jaeger
+              url: '$${__value.raw}'
+              urlDisplayLabel: Ver traza en Jaeger
+
+      # Traza -> logs: desde un span, los logs de su servicio (service.name = etiqueta app) que contienen el trace_id
+      - name: Jaeger
+        uid: jaeger
+        type: jaeger
+        access: proxy
+        url: http://jaeger.observability.svc.cluster.local:16686
+        editable: false
+        jsonData:
+          nodeGraph:
+            enabled: true
+          tracesToLogsV2:
+            datasourceUid: loki
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            filterByTraceID: true
+            tags:
+              - key: service.name
+                value: app
