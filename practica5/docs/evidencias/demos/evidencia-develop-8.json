@@ -1,0 +1,34 @@
+{
+  "rama": "develop",
+  "commit": "4a27571cd89f5cd5b69655b512cf3408cfbb1780",
+  "tag": "4a27571",
+  "ambiente": "staging",
+  "base_de_comparacion": "4bae15e23ca5f312b2686d5c61c2fab6067481c7",
+  "resultado": "FAILURE",
+  "build": 8,
+  "duracion_segundos": 644,
+  "servicios_afectados": [
+    {
+      "servicio": "pagos",
+      "razon": "cambió su código (practica5/servicios/pagos/Dockerfile)",
+      "imagen": "ghcr.io/manuel-atz8/ticketera-pagos",
+      "tag": "4a27571",
+      "digest": "sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c",
+      "imagen_reutilizada": "no",
+      "namespace": "staging",
+      "revision_previa": null,
+      "primera_instalacion": "si",
+      "revision_nueva": null,
+      "descripcion_revision": null,
+      "compilacion": "ok",
+      "pruebas_unitarias": {"resultado": "ok", "pruebas": 141, "fallas": 0, "omitidas": 20, "segundos": 77},
+      "pruebas_integracion": {"resultado": "ok", "pruebas": 33, "fallas": 0, "omitidas": 0, "segundos": 7},
+      "escaneo": {"resultado": "ok", "criticas": 0, "digest_escaneado": "sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c", "segundos": 45},
+      "digests": {"archivo_kaniko": "sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c", "registro": "sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c", "escaneado": "sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c", "helm": "sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c"},
+      "despliegue": {"resultado": "falla", "segundos": 128},
+      "smoke": {"resultado": null, "intentos": null, "segundos": null},
+      "rollback": {"accion": null, "revision": null, "revision_nueva": null, "smoke_posterior": null},
+      "construccion_segundos": 194
+    }
+  ]
+}
