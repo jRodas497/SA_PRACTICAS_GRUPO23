@@ -18,9 +18,9 @@ class IdsDeCatalogoTest {
     @Container
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7-alpine");
 
-    /** MIGRACIONES_DE_CATALOGO es la carpeta de Catálogo, relativa a la del servicio; solo la usa esta prueba */
+    /** MIGRACIONES_DE_CATALOGO son las migraciones de Catálogo de la fase 2, copiadas a los recursos de prueba; solo las usa esta prueba */
     private static final String MIGRACIONES_DE_CATALOGO =
-            "filesystem:../../nucleo-plataforma/src/main/resources/db/migration/catalogo";
+            "classpath:catalogo";
 
     /** losAsientosSembradosSonLosDeCatalogo verifica evento, asiento, zona, sección, fila y número, fila por fila */
     @Test

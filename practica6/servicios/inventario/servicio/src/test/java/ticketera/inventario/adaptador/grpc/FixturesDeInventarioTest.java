@@ -70,7 +70,7 @@ class FixturesDeInventarioTest {
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7-alpine");
 
     /** CARPETA es la de los ejemplos de Inventario, relativa al módulo */
-    private static final Path CARPETA = Path.of("../../docs/contratos/fixtures/inventario");
+    private static final Path CARPETA = Path.of("../fixtures/contratos");
 
     /** LLAVE es la llave publicada por el emisor de prueba */
     private static final RSAKey LLAVE = EmisorDePrueba.llave("vigente");
