@@ -238,5 +238,9 @@ leer_historial() {
         fallar "no se pudo leer el historial de $SVC_RELEASE en $1"
     fi
     rm -f "$lh_errores"
-    printf '%s' "$lh_crudo" | historial_tsv
+    lh_tsv=$(printf '%s' "$lh_crudo" | historial_tsv)
+    if [ -z "$lh_tsv" ] && [ -n "$lh_crudo" ] && [ "$lh_crudo" != "[]" ]; then
+        fallar "no se pudo interpretar el historial de $SVC_RELEASE en $1"
+    fi
+    printf '%s\n' "$lh_tsv"
 }
