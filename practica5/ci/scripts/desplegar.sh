@@ -66,12 +66,15 @@ main() {
 
     historial=$(leer_historial "$ambiente")
     previa=$(printf '%s\n' "$historial" | revision_sana)
-    if [ -n "$previa" ]; then
+    if [ -z "$historial" ]; then
+        estado_guardar "$SVC_NOMBRE" PRIMERA_INSTALACION si
+        info "$SVC_RELEASE: no hay revisión previa en $ambiente; es una primera instalación"
+    elif [ -n "$previa" ]; then
         estado_guardar "$SVC_NOMBRE" PRIMERA_INSTALACION no
         info "$SVC_RELEASE: última revisión sana en $ambiente: $previa"
     else
-        estado_guardar "$SVC_NOMBRE" PRIMERA_INSTALACION si
-        info "$SVC_RELEASE: no hay revisión previa en $ambiente; es una primera instalación"
+        estado_guardar "$SVC_NOMBRE" PRIMERA_INSTALACION no
+        info "$SVC_RELEASE: hay historial en $ambiente pero ninguna revisión sana; si el smoke falla no se revierte nada"
     fi
     estado_guardar "$SVC_NOMBRE" REVISION_PREVIA "$previa"
 
