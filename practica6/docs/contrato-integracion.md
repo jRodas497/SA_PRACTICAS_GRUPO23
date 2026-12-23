@@ -1,6 +1,6 @@
 # Contrato de integración de la práctica 6
 
-Nombres, puertos y formatos que comparten Órdenes, Inventario, Pagos y el stack de observabilidad. Estado: **propuesto por el integrante 3**; lo que está en la [sección 8](#8-pendiente-de-acordar) falta confirmarlo con el equipo. Un cambio aquí lo revisan los afectados.
+Nombres, puertos y formatos que comparten Órdenes, Inventario, Pagos y el stack de observabilidad. Estado: **propuesto por el integrante 3** y completado por el integrante 2 con Inventario, logs y Grafana; lo que está en la [sección 8](#8-pendiente-de-acordar) falta confirmarlo con el equipo. Un cambio aquí lo revisan los afectados.
 
 ## Índice
 
@@ -37,8 +37,24 @@ Clúster de kind `ticketera-p6`, contexto `kind-ticketera-p6`, kubeconfig propio
 | PostgreSQL | `postgres.ticketera` | 5432, base `inventario` |
 | Collector | `otel-collector.observability` | 4317 OTLP/gRPC, 8888 métricas |
 | Jaeger | `jaeger.observability` | 16686 consulta (Grafana), 4317 OTLP, 8888 métricas |
+| Loki | `loki.observability` | 3100 HTTP: recibe de Alloy y lo consulta Grafana |
+| Prometheus | `prometheus-operated.observability` | 9090; el operador crea este Service sin importar el nombre del release |
 
 Imágenes: `ticketera/<servicio>:p6`, cargadas en el nodo. Manifiestos: `infra/apps/<servicio>.yaml`.
+
+Jaeger queda en la versión 2.20.0 (chart 4.13.1). Desde la 2.21 Jaeger ya no atiende `/api/services`, que usa el datasource de Grafana: con la 2.23.0 la prueba del datasource falla con `404 Not Found`, aunque `/api/traces/<id>` siga respondiendo.
+
+### Reserva en Inventario
+
+Inventario es el de la fase 2 (tag `v2.0.0` del proyecto), copiado en `servicios/inventario` con sus propios módulos de Maven. En el clúster corre sin Keycloak (`TICKETERA_SEGURIDAD_HABILITADA=false`) y sin publicar sus eventos en Kafka (`TICKETERA_EVENTOS_HABILITADO=false`), las dos en `infra/apps/inventario.yaml`.
+
+| Dato | Valor |
+|---|---|
+| Método | `ticketera.v1.InventarioService/ReservarAsiento` en `inventario.ticketera:9090`, sin token |
+| Campos | `evento_id`, `asiento_id` y `request_id`. Órdenes manda su `idempotency_key` como `request_id`: repetirlo devuelve la misma reserva |
+| Comprador | Metadata `x-comprador-id`; si no viene, `comprador-demo` |
+| Asiento ocupado | `FAILED_PRECONDITION` con razón `ASIENTO_NO_DISPONIBLE`. La reserva vence a los 10 minutos y el asiento se libera |
+| Asientos válidos | Los 1 216 de [`servicios/inventario/fixtures/asientos.csv`](../servicios/inventario/fixtures/asientos.csv) (`evento_id,asiento_id`) |
 
 Los tres Services tienen las etiquetas `app.kubernetes.io/part-of: ticketera` y `app.kubernetes.io/name: <servicio>`, y el puerto de métricas se llama `metricas`. Con eso alcanza un ServiceMonitor por servicio; solo cambia la ruta:
 
@@ -92,10 +108,12 @@ Lo que Órdenes debe cumplir para que la compra sea una sola traza: el span `PRO
 | `ticketera_payments_rejected_total` | counter | `service` | Pagos |
 | `ticketera_payments_approved_total` | counter | `service` | Pagos |
 | `ticketera_trace_exports_total` | counter | `service`, `result` (`ok`, `error`) | Pagos |
+| `ticketera_reservations_total` | counter | `service`, `result` (`created`, `unavailable`, `rejected`, `error`) | Inventario |
+| `ticketera_asientos_disponibles`, `ticketera_asientos_reservados` | gauge | `service`, `evento_id` | Inventario |
 | `kafka_consumergroup_lag` | gauge | `consumergroup`, `topic`, `partition` | Kafka Exporter |
 
 - `method`: el método gRPC sin el paquete (`CrearOrden`, `ReservarAsiento`). Pagos usa solo `ProcesarOrden`.
-- `code`: los códigos de gRPC en mayúsculas. **Todo lo que no es `OK` es un error.**
+- `code`: los códigos de gRPC en mayúsculas. **Todo lo que no es `OK` es un error.** Eso incluye el asiento ocupado de Inventario (`FAILED_PRECONDITION`): el generador de tráfico tiene que pedir asientos libres para no disparar la alerta de errores. `ticketera_reservations_total` separa ese rechazo (`unavailable`) de las fallas (`error`).
 - Buckets, en segundos e iguales en los tres: `0.005 0.01 0.025 0.05 0.1 0.25 0.5 1 2.5 5 10`.
 - Ninguna etiqueta lleva ids de usuario, orden, asiento o traza.
 
@@ -123,13 +141,15 @@ sum by (service) (rate(ticketera_trace_exports_total{result="error"}[5m]))   # s
 
 Una línea JSON por evento en stdout, con `level` (`INFO`, `WARN`, `ERROR`), `service`, `message`, `trace_id` y `span_id`. Los dos ids solo faltan en lo que ocurre fuera de una compra, como el arranque.
 
-Alloy toma las etiquetas de Loki así: `namespace` del pod, `app` de `app.kubernetes.io/name` y `level` del JSON. Consulta de los logs de una traza:
+Alloy toma las etiquetas de Loki así: `namespace` del pod, `app` de `app.kubernetes.io/name` y `level` del JSON, pasado a mayúsculas (`info` o `warning` de Jaeger y otras bibliotecas quedan `INFO` y `WARN`). Una línea que no es JSON llega sin `level`. Loki es monolítico, guarda 72 h y se instala con `scripts/instalar-logs.sh`. Consulta de los logs de una traza:
 
 ```logql
 {namespace="ticketera"} | json | trace_id="<trace_id>"
 ```
 
 Fuentes de datos de Grafana, con estos UID: `prometheus`, `loki` y `jaeger`. URL de Jaeger: `http://jaeger.observability:16686`. En traza a logs, el atributo `service.name` corresponde a la etiqueta `app`.
+
+Los datasources y los dashboards (`ticketera-servicios`, `ticketera-kubernetes` y `ticketera-negocio`) están como código en [`observabilidad/grafana/`](../observabilidad/grafana/): ConfigMaps que carga el sidecar del Grafana del kube-prometheus-stack. El stack se instala con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml`, que apaga el datasource de Prometheus que trae el chart, porque usa el mismo UID. Enlace para las alertas: `/d/ticketera-servicios?var-service=<servicio>`.
 
 ## 7. Fallas controladas
 
@@ -138,7 +158,7 @@ Fuentes de datos de Grafana, con estos UID: `prometheus`, `loki` y `jaeger`. URL
 | `FALLA_LATENCIA` | duración: `800ms`, `2s` | `0s` | Espera antes de la operación de negocio |
 | `FALLA_TASA_ERRORES` | número de 0 a 1 | `0` | Fracción de peticiones que falla |
 
-Go y Spring leen el mismo formato de duración. Cada falla provocada escribe un log `WARN` con su `trace_id`; ese log explica la causa durante el diagnóstico. Se cambian con [`scripts/fallas.sh`](../scripts/fallas.sh).
+Go y Spring leen el mismo formato de duración. Cada falla provocada escribe un log `WARN` con su `trace_id`; ese log explica la causa durante el diagnóstico. En Inventario las dos se aplican en `ReservarAsiento`, dentro del span `inventario.reservar_asiento`, y el error provocado es `INTERNAL` con razón `FALLA_CONTROLADA`. Se cambian con [`scripts/fallas.sh`](../scripts/fallas.sh).
 
 Para probar Pagos sin tocar variables: un `monto` mayor que `10000000` sale rechazado, y una `idempotencyKey` que empieza con `falla-cobro-x-` agota los intentos y va a la DLQ. La letra importa: con un dígito después de `falla-cobro-`, el cobro falla solo esa cantidad de veces.
 
@@ -146,8 +166,8 @@ Para probar Pagos sin tocar variables: un `monto` mayor que `10000000` sale rech
 
 | Tema | Propuesta | Con quién |
 |---|---|---|
-| Método de Inventario que llama Órdenes | `ReservarAsiento` está en el puerto 9090 y exige un JWT; el 9091 no lo exige, pero no tiene ese método. Hay que elegir cómo se autentica Órdenes o exponer la reserva en el puerto interno | Integrantes 1 y 2 |
 | Nombre de la variable con la dirección de Inventario | `INVENTARIO_ADDR`, hoy `inventario:9090` | Integrante 1 |
 | Release de kube-prometheus-stack | `kube-prometheus-stack`: los ServiceMonitor llevan `release: kube-prometheus-stack` | Integrante 1 |
-| Base de Órdenes e Inventario | `practica3/producer` y `practica5/servicios/inventario`, copiados a `servicios/ordenes` y `servicios/inventario` | Integrantes 1 y 2 |
+| Base de Órdenes | `practica3/producer`, copiado a `servicios/ordenes` | Integrante 1 |
+| Grafana en el kube-prometheus-stack | Instalarlo con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml` y los ServiceMonitor de los servicios con `honorLabels: true` | Integrantes 1 y 2 |
 | Umbral de p95 | Medirlo con el tráfico real | Integrante 1 |

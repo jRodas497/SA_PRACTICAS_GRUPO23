@@ -11,7 +11,8 @@ export KUBECONFIG=${KUBECONFIG_P6:-$HOME/.kube/ticketera-p6.yaml}
 # shellcheck disable=SC2034
 {
     CHART_STRIMZI=1.3.1
-    CHART_JAEGER=4.21.0
+    # Jaeger 2.20.0: desde la 2.21 Jaeger ya no atiende /api/services, y el datasource de Grafana falla con 404
+    CHART_JAEGER=4.13.1
     CHART_COLLECTOR=0.185.0
 }
 

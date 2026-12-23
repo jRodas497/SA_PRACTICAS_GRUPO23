@@ -1,0 +1,11 @@
+# Contexto practica6/: solo entra lo que necesita la compilación de Inventario
+*
+!servicios/inventario/mvnw
+!servicios/inventario/.mvn/
+!servicios/inventario/pom.xml
+!servicios/inventario/proto/
+!servicios/inventario/avro/
+!servicios/inventario/comun-eventos/pom.xml
+!servicios/inventario/comun-eventos/src/
+!servicios/inventario/servicio/pom.xml
+!servicios/inventario/servicio/src/main/
