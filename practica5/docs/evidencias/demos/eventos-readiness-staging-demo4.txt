@@ -1,0 +1,2 @@
+14m         Warning   Unhealthy           pod/pagos-7d6cd77475-jzqvx    Readiness probe failed: service unhealthy (responded with "NOT_SERVING")
+14m         Normal    Killing             pod/pagos-7d6cd77475-jzqvx    Stopping container pagos

@@ -1,0 +1,34 @@
+{
+  "rama": "develop",
+  "commit": "94f99eb40ea9adaebcff8380f25f47cdba567bab",
+  "tag": "94f99eb",
+  "ambiente": "staging",
+  "base_de_comparacion": "5e3a330714245e0c88400e7fb94d96dfc03c5082",
+  "resultado": "FAILURE",
+  "build": 6,
+  "duracion_segundos": 228,
+  "servicios_afectados": [
+    {
+      "servicio": "pagos",
+      "razon": "cambió su código (practica5/servicios/pagos/internal/dominio/rota_test.go)",
+      "imagen": null,
+      "tag": null,
+      "digest": null,
+      "imagen_reutilizada": null,
+      "namespace": null,
+      "revision_previa": null,
+      "primera_instalacion": null,
+      "revision_nueva": null,
+      "descripcion_revision": null,
+      "compilacion": "ok",
+      "pruebas_unitarias": {"resultado": "falla", "pruebas": 142, "fallas": 1, "omitidas": 20, "segundos": 67},
+      "pruebas_integracion": {"resultado": null, "pruebas": null, "fallas": null, "omitidas": null, "segundos": null},
+      "escaneo": {"resultado": null, "criticas": null, "digest_escaneado": null, "segundos": null},
+      "digests": {"archivo_kaniko": null, "registro": null, "escaneado": null, "helm": null},
+      "despliegue": {"resultado": null, "segundos": null},
+      "smoke": {"resultado": null, "intentos": null, "segundos": null},
+      "rollback": {"accion": null, "revision": null, "revision_nueva": null, "smoke_posterior": null},
+      "construccion_segundos": null
+    }
+  ]
+}

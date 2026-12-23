@@ -1,0 +1,35 @@
+# 2-despues: pagos en produccion
+Hora (UTC): 2026-12-23 03:20:51
+Commit local: efd2589 (develop)
+
+$ helm history pagos -n produccion
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                                
+1       	Tue Dec 22 20:33:52 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit ca45190                                                                                                             
+2       	Wed Dec 23 01:22:33 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/produccion/pagos not ready. status: Failed, message: Progress deadline exceeded
+3       	Wed Dec 23 01:25:35 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	Rollback to 1                                                                                                              
+4       	Wed Dec 23 03:10:40 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	commit 6e12046                                                                                                             
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n produccion
+NAME                    READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-56c8fcbf9-8cv7m   1/1     Running   0          10m     10.244.0.35   ticketera-p5-control-plane   <none>           <none>
+pagos-56c8fcbf9-ch87j   1/1     Running   0          9m55s   10.244.0.36   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de produccion
+10m         Normal   Pulling             pod/pagos-56c8fcbf9-8cv7m     Pulling image "ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75"
+10m         Normal   Pulled              pod/pagos-56c8fcbf9-8cv7m     Successfully pulled image "ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75" in 3.05s (3.05s including waiting). Image size: 11070548 bytes.
+10m         Normal   Created             pod/pagos-56c8fcbf9-8cv7m     Container created
+10m         Normal   Started             pod/pagos-56c8fcbf9-8cv7m     Container started
+9m55s       Normal   Started             pod/pagos-56c8fcbf9-ch87j     Container started
+9m55s       Normal   Created             pod/pagos-56c8fcbf9-ch87j     Container created
+9m55s       Normal   SuccessfulCreate    replicaset/pagos-56c8fcbf9    Created pod: pagos-56c8fcbf9-ch87j
+9m55s       Normal   Killing             pod/pagos-76cff4b4db-p67zc    Stopping container pagos
+9m55s       Normal   SuccessfulDelete    replicaset/pagos-76cff4b4db   Deleted pod: pagos-76cff4b4db-p67zc
+9m55s       Normal   Pulled              pod/pagos-56c8fcbf9-ch87j     Container image "ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75" already present on machine and can be accessed by the pod
+9m55s       Normal   ScalingReplicaSet   deployment/pagos              Scaled down replica set pagos-76cff4b4db from 2 to 1
+9m55s       Normal   ScalingReplicaSet   deployment/pagos              Scaled up replica set pagos-56c8fcbf9 from 1 to 2
+9m40s       Normal   Killing             pod/pagos-76cff4b4db-ptvcp    Stopping container pagos
+9m40s       Normal   SuccessfulDelete    replicaset/pagos-76cff4b4db   Deleted pod: pagos-76cff4b4db-ptvcp
+9m40s       Normal   ScalingReplicaSet   deployment/pagos              Scaled down replica set pagos-76cff4b4db from 1 to 0

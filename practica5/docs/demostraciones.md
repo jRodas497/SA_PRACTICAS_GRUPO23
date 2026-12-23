@@ -26,11 +26,11 @@ Además, de cada ejecución se guarda el artefacto `evidencia.json` de Jenkins y
 
 | Dato | Resultado |
 |---|---|
-| Fecha y hora, build | Pendiente |
-| Commit, tag y digest | Pendiente |
-| Revisión previa y nueva | Pendiente |
-| Servicios procesados | Pendiente |
-| Smoke | Pendiente |
+| Fecha y hora, build | 22/12/2026 20:21 (hora de Guatemala), `develop #10` |
+| Commit, tag y digest | Commit `efd2589`, tag `efd2589`, digest `sha256:be02a96c77741ccdea87e1e5b8f83dacd05f5fe069e341e6184a16a0448621c7` |
+| Revisión previa y nueva | Staging pasó de la revisión 4 (`aad8b6e`) a la 5 (`commit efd2589`). Producción siguió en la revisión 3 |
+| Servicios procesados | Solo `pagos` |
+| Smoke | `SERVING`; el despliegue terminó en verde (10 s) |
 
 ## 2. Un merge a main llega a producción con aprobación
 
@@ -44,11 +44,11 @@ Además, de cada ejecución se guarda el artefacto `evidencia.json` de Jenkins y
 
 | Dato | Resultado |
 |---|---|
-| Fecha y hora, build | Pendiente |
-| Commit, tag y digest | Pendiente |
-| Quién aprobó y cuándo | Pendiente |
-| Revisión previa y nueva | Pendiente |
-| Llamadas, y cuántas sin respuesta | Pendiente |
+| Fecha y hora, build | 22/12/2026 20:48 (hora de Guatemala), `main #4` |
+| Commit, tag y digest | Commit `6e12046`, tag `6e12046`, digest `sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75` |
+| Quién aprobó y cuándo | Jenkins Admin, alrededor de las 21:10 (hora de Guatemala), tras 15 min 50 s de espera |
+| Revisión previa y nueva | Producción pasó de la revisión 3 (`Rollback to 1`) a la 4 (`commit 6e12046`) |
+| Llamadas, y cuántas sin respuesta | 1431 llamadas, 1431 respondidas, 0 sin respuesta |
 
 ## 3. Una prueba rota detiene el pipeline
 
@@ -72,10 +72,10 @@ Ensayo local del 21/12/2026 con el mismo script que usa Jenkins: código 1, 142 
 
 | Dato | Resultado |
 |---|---|
-| Fecha y hora, build | Pendiente |
-| Commit | Pendiente |
-| Etapa que falló y etapas omitidas | Pendiente |
-| Revisión de staging, antes y después | Pendiente |
+| Fecha y hora, build | 22/12/2026 17:38 (hora de Guatemala), `develop #6` |
+| Commit | `94f99eb` (la prueba rota entró en `03b02f6`) |
+| Etapa que falló y etapas omitidas | Falló Pruebas unitarias (`TestRotaAProposito`, 142 pruebas, 1 falla). Se omitieron integración, validación del chart, imagen, escaneo, aprobación y despliegue |
+| Revisión de staging, antes y después | Revisión 2 (`aad8b6e`) en ambos casos, con el mismo digest |
 
 ## 4. Una imagen que no pasa la readiness se revierte sola
 
@@ -98,11 +98,11 @@ Pagos exige entonces TLS a PostgreSQL, que en el clúster no lo ofrece. El proce
 
 | Dato | Resultado |
 |---|---|
-| Fecha y hora, build | Pendiente |
-| Commit y tag defectuosos | Pendiente |
-| Revisión previa, fallida y de rollback | Pendiente |
-| Duración hasta el rollback | Pendiente |
-| Llamadas, y cuántas sin respuesta | Pendiente |
+| Fecha y hora, build | Staging: 22/12/2026 18:22, `develop #8`. Producción: 22/12/2026 19:08, `main #2` (hora de Guatemala) |
+| Commit y tag defectuosos | Staging: `4a27571`, digest `sha256:313658d207eba34ceea0811d494d392893d945335bc986e94de1c4ac0e58774c`. Producción: `d146aa2`, digest `sha256:17f820bf859a3939b15a5acdfaea91c2fe96b20a00d54ea39743a37cbe2da40c` |
+| Revisión previa, fallida y de rollback | Staging: 2, 3 (`failed`), 4 (`Rollback to 2`). Producción: 1, 2 (`failed`), 3 (`Rollback to 1`) |
+| Duración hasta el rollback | Staging: 2 min 7 s. Producción: 3 min 2 s |
+| Llamadas, y cuántas sin respuesta | Producción: 2003 llamadas, 2003 respondidas, 0 sin respuesta |
 
 ## 5. Rollback manual
 
@@ -117,18 +117,20 @@ Pagos exige entonces TLS a PostgreSQL, que en el clúster no lo ofrece. El proce
 
 | Dato | Resultado |
 |---|---|
-| Fecha y hora | Pendiente |
-| Revisión de partida, elegida y nueva | Pendiente |
-| Llamadas, y cuántas sin respuesta | Pendiente |
+| Fecha y hora | 22/12/2026 23:31 (hora de Guatemala) |
+| Antes y después | Revisión 5 (`529c703`) a la revisión 6, `Rollback to 4`, con imagen `6e12046`. Después se volvió con `helm rollback pagos 5` a la revisión 7 |
+| Llamadas, y cuántas sin respuesta | 429 llamadas, 429 respondidas, 0 sin respuesta |
 
 ## 6. Detección de cambios
 
-| Cambio | Servicios esperados | Resultado en Jenkins |
+| Cambio | Servicios esperados | Resultado |
 |---|---|---|
-| Solo `servicios/pagos/` | `pagos` | Pendiente |
-| Solo `servicios/inventario/` | `inventario` | Pendiente |
-| `proto/comun.proto` | los dos | Pendiente |
-| Solo archivos `.md` | ninguno | Pendiente |
+| Solo `servicios/pagos/` | `pagos` | Build #10 de `develop`: la lista de afectados trae solo `pagos` (cambió su código, `servicios/pagos/Dockerfile`). Se construyó y desplegó solo ese servicio en staging |
+| Solo `servicios/inventario/` | `inventario` | Build #15 de `develop`: la lista de afectados trae solo `inventario` (cambió su código, `servicios/inventario/Dockerfile`). `pagos` no aparece |
+| `proto/comun.proto` | los dos | Ensayo local con el mismo `detectar-cambios.sh` en una rama que no se subió: afectó a `inventario` y a `pagos`, los dos por ruta compartida. Salida en `evidencias/demos/6-ensayo-deteccion-local.txt` |
+| Solo archivos `.md` | ninguno | Build #16 de `develop`, que solo trajo archivos de `practica5/docs/`: la lista de afectados quedó vacía y no se construyó ni se desplegó nada. En el ensayo local, cambiar `proto/README.md` también dio ninguno |
+
+Las filas 1, 2 y 4 salen de builds reales de Jenkins. La fila 3 se probó solo en local para no dejar un cambio de prueba en `proto/comun.proto`.
 
 ## Después de cada demostración
 

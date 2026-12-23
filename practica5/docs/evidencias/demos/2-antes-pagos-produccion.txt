@@ -1,0 +1,19 @@
+# 2-antes: pagos en produccion
+Hora (UTC): 2026-12-23 02:47:55
+Commit local: 8e97101 (feature/etiqueta_imagen_pagos)
+
+$ helm history pagos -n produccion
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                                
+1       	Tue Dec 22 20:33:52 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit ca45190                                                                                                             
+2       	Wed Dec 23 01:22:33 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/produccion/pagos not ready. status: Failed, message: Progress deadline exceeded
+3       	Wed Dec 23 01:25:35 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	Rollback to 1                                                                                                              
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:ca45190@sha256:96adec552c06aff6a41b405b371e26bb5c2159ecedd284d5f05e5dffec56d97e
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n produccion
+NAME                     READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-76cff4b4db-p67zc   1/1     Running   0          6h14m   10.244.0.18   ticketera-p5-control-plane   <none>           <none>
+pagos-76cff4b4db-ptvcp   1/1     Running   0          6h14m   10.244.0.19   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de produccion

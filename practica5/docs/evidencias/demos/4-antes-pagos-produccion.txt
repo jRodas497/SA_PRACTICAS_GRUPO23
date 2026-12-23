@@ -1,0 +1,17 @@
+# 4-antes: pagos en produccion
+Hora (UTC): 2026-12-23 00:19:20
+Commit local: 4bae15e (feature/demo_imagen_sin_readiness)
+
+$ helm history pagos -n produccion
+REVISION	UPDATED                 	STATUS  	CHART                   	APP VERSION	DESCRIPTION   
+1       	Tue Dec 22 20:33:52 2026	deployed	ticketera-servicio-1.0.0	1.0.0      	commit ca45190
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:ca45190@sha256:96adec552c06aff6a41b405b371e26bb5c2159ecedd284d5f05e5dffec56d97e
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n produccion
+NAME                     READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-76cff4b4db-p67zc   1/1     Running   0          3h45m   10.244.0.18   ticketera-p5-control-plane   <none>           <none>
+pagos-76cff4b4db-ptvcp   1/1     Running   0          3h45m   10.244.0.19   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de produccion

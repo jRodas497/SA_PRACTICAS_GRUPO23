@@ -1,0 +1,5 @@
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                             
+1       	Tue Dec 22 19:03:35 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit 4a10091                                                                                                          
+2       	Tue Dec 22 19:36:29 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit aad8b6e                                                                                                          
+3       	Wed Dec 23 00:31:42 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/staging/pagos not ready. status: Failed, message: Progress deadline exceeded
+4       	Wed Dec 23 00:33:49 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	Rollback to 2                                                                                                           

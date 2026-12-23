@@ -1,0 +1,31 @@
+# 1-despues: pagos en staging
+Hora (UTC): 2026-12-23 02:29:35
+Commit local: 8e97101 (feature/etiqueta_imagen_pagos)
+
+$ helm history pagos -n staging
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                             
+1       	Tue Dec 22 19:03:35 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit 4a10091                                                                                                          
+2       	Tue Dec 22 19:36:29 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit aad8b6e                                                                                                          
+3       	Wed Dec 23 00:31:42 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/staging/pagos not ready. status: Failed, message: Progress deadline exceeded
+4       	Wed Dec 23 00:33:49 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	Rollback to 2                                                                                                           
+5       	Wed Dec 23 02:27:47 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	commit efd2589                                                                                                          
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:efd2589@sha256:be02a96c77741ccdea87e1e5b8f83dacd05f5fe069e341e6184a16a0448621c7
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n staging
+NAME                     READY   STATUS    RESTARTS   AGE    IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-776d89fb45-2wmzx   1/1     Running   0          107s   10.244.0.31   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de staging
+LAST SEEN   TYPE     REASON              OBJECT                        MESSAGE
+107s        Normal   Scheduled           pod/pagos-776d89fb45-2wmzx    Successfully assigned staging/pagos-776d89fb45-2wmzx to ticketera-p5-control-plane
+107s        Normal   SuccessfulCreate    replicaset/pagos-776d89fb45   Created pod: pagos-776d89fb45-2wmzx
+107s        Normal   ScalingReplicaSet   deployment/pagos              Scaled up replica set pagos-776d89fb45 from 0 to 1
+106s        Normal   Pulling             pod/pagos-776d89fb45-2wmzx    Pulling image "ghcr.io/manuel-atz8/ticketera-pagos:efd2589@sha256:be02a96c77741ccdea87e1e5b8f83dacd05f5fe069e341e6184a16a0448621c7"
+104s        Normal   Pulled              pod/pagos-776d89fb45-2wmzx    Successfully pulled image "ghcr.io/manuel-atz8/ticketera-pagos:efd2589@sha256:be02a96c77741ccdea87e1e5b8f83dacd05f5fe069e341e6184a16a0448621c7" in 2.709s (2.709s including waiting). Image size: 11070543 bytes.
+104s        Normal   Created             pod/pagos-776d89fb45-2wmzx    Container created
+104s        Normal   Started             pod/pagos-776d89fb45-2wmzx    Container started
+101s        Normal   Killing             pod/pagos-5999bc7c9b-f66gm    Stopping container pagos
+101s        Normal   SuccessfulDelete    replicaset/pagos-5999bc7c9b   Deleted pod: pagos-5999bc7c9b-f66gm
+101s        Normal   ScalingReplicaSet   deployment/pagos              Scaled down replica set pagos-5999bc7c9b from 1 to 0

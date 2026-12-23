@@ -1,0 +1,2 @@
+14m         Warning   Unhealthy           pod/pagos-5c4b548bb-sq5xj    Readiness probe failed: service unhealthy (responded with "NOT_SERVING")
+13m         Normal    Killing             pod/pagos-5c4b548bb-sq5xj    Stopping container pagos
