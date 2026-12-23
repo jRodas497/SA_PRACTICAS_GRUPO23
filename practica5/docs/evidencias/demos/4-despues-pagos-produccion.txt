@@ -1,0 +1,31 @@
+# 4-despues: pagos en produccion
+Hora (UTC): 2026-12-23 01:32:29
+Commit local: 4a27571 (develop)
+
+$ helm history pagos -n produccion
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                                
+1       	Tue Dec 22 20:33:52 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit ca45190                                                                                                             
+2       	Wed Dec 23 01:22:33 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/produccion/pagos not ready. status: Failed, message: Progress deadline exceeded
+3       	Wed Dec 23 01:25:35 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	Rollback to 1                                                                                                              
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:ca45190@sha256:96adec552c06aff6a41b405b371e26bb5c2159ecedd284d5f05e5dffec56d97e
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n produccion
+NAME                     READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-76cff4b4db-p67zc   1/1     Running   0          4h58m   10.244.0.18   ticketera-p5-control-plane   <none>           <none>
+pagos-76cff4b4db-ptvcp   1/1     Running   0          4h58m   10.244.0.19   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de produccion
+LAST SEEN   TYPE      REASON              OBJECT                       MESSAGE
+9m55s       Normal    Scheduled           pod/pagos-5c4b548bb-sq5xj    Successfully assigned produccion/pagos-5c4b548bb-sq5xj to ticketera-p5-control-plane
+9m55s       Normal    Pulling             pod/pagos-5c4b548bb-sq5xj    Pulling image "ghcr.io/manuel-atz8/ticketera-pagos:d146aa2@sha256:17f820bf859a3939b15a5acdfaea91c2fe96b20a00d54ea39743a37cbe2da40c"
+9m55s       Normal    SuccessfulCreate    replicaset/pagos-5c4b548bb   Created pod: pagos-5c4b548bb-sq5xj
+9m55s       Normal    ScalingReplicaSet   deployment/pagos             Scaled up replica set pagos-5c4b548bb from 0 to 1
+9m52s       Normal    Pulled              pod/pagos-5c4b548bb-sq5xj    Successfully pulled image "ghcr.io/manuel-atz8/ticketera-pagos:d146aa2@sha256:17f820bf859a3939b15a5acdfaea91c2fe96b20a00d54ea39743a37cbe2da40c" in 2.972s (2.972s including waiting). Image size: 11070486 bytes.
+9m52s       Normal    Created             pod/pagos-5c4b548bb-sq5xj    Container created
+9m52s       Normal    Started             pod/pagos-5c4b548bb-sq5xj    Container started
+7m57s       Warning   Unhealthy           pod/pagos-5c4b548bb-sq5xj    Readiness probe failed: service unhealthy (responded with "NOT_SERVING")
+6m54s       Normal    Killing             pod/pagos-5c4b548bb-sq5xj    Stopping container pagos
+6m54s       Normal    SuccessfulDelete    replicaset/pagos-5c4b548bb   Deleted pod: pagos-5c4b548bb-sq5xj
+6m54s       Normal    ScalingReplicaSet   deployment/pagos             Scaled down replica set pagos-5c4b548bb from 1 to 0
