@@ -1,6 +1,6 @@
 # Observabilidad: logs y Grafana
 
-Configuración como código de Loki, Grafana Alloy y Grafana para el clúster de la práctica 6. Todo va al namespace `observability`. Los nombres de etiquetas, UIDs y endpoints salen del [contrato de integración](../docs/contrato-integracion.md).
+Configuración como código de Loki, Grafana Alloy y Grafana para el clúster de la práctica 6. Todo va al namespace `observability`. Los nombres de etiquetas, UIDs y endpoints salen del [contrato de integración](../docs/contrato-integracion.md). Por qué está hecho así, consultas LogQL, cardinalidad y evidencia: [Inventario, logs y Grafana](../docs/logs-y-grafana.md).
 
 | Ruta | Contenido |
 |---|---|
