@@ -20,6 +20,8 @@ COPY --from=compilacion /extraido/application/ ./
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError"
 # Puertos gRPC público e interno y puerto HTTP de métricas
 EXPOSE 9090 9091 8081
+# Descripción de la imagen
+LABEL org.opencontainers.image.description="Servicio de inventario de la ticketera"
 USER 65532:65532
 # Arranque sin argumentos fijos, para que quien ejecute la imagen agregue migrar o sembrar
 ENTRYPOINT ["/usr/bin/java", "-jar", "/app/app.jar"]
