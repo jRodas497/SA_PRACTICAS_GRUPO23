@@ -1,0 +1,38 @@
+# 5-despues: pagos en produccion
+Hora (UTC): 2026-12-23 05:31:36
+Commit local: f2d466c (develop)
+
+$ helm history pagos -n produccion
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                                
+1       	Tue Dec 22 20:33:52 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit ca45190                                                                                                             
+2       	Wed Dec 23 01:22:33 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/produccion/pagos not ready. status: Failed, message: Progress deadline exceeded
+3       	Wed Dec 23 01:25:35 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	Rollback to 1                                                                                                              
+4       	Wed Dec 23 03:10:40 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit 6e12046                                                                                                             
+5       	Wed Dec 23 05:23:42 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit 529c703                                                                                                             
+6       	Tue Dec 22 23:31:14 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	Rollback to 4                                                                                                              
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n produccion
+NAME                     READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-56c8fcbf9-9qkwq    1/1     Running   0          22s     10.244.0.47   ticketera-p5-control-plane   <none>           <none>
+pagos-56c8fcbf9-hnjk2    1/1     Running   0          7s      10.244.0.48   ticketera-p5-control-plane   <none>           <none>
+pagos-5877dd5fcb-tff7v   1/1     Running   0          7m38s   10.244.0.45   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de produccion
+7m23s       Normal    ScalingReplicaSet   deployment/pagos                   Scaled down replica set pagos-56c8fcbf9 from 1 to 0
+7m23s       Normal    Killing             pod/pagos-56c8fcbf9-8cv7m          Stopping container pagos
+22s         Normal    Started             pod/pagos-56c8fcbf9-9qkwq          Container started
+22s         Normal    Created             pod/pagos-56c8fcbf9-9qkwq          Container created
+22s         Normal    SuccessfulCreate    replicaset/pagos-56c8fcbf9         Created pod: pagos-56c8fcbf9-9qkwq
+22s         Normal    Pulled              pod/pagos-56c8fcbf9-9qkwq          Container image "ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75" already present on machine and can be accessed by the pod
+22s         Normal    ScalingReplicaSet   deployment/pagos                   Scaled up replica set pagos-56c8fcbf9 from 0 to 1
+7s          Normal    Pulled              pod/pagos-56c8fcbf9-hnjk2          Container image "ghcr.io/manuel-atz8/ticketera-pagos:6e12046@sha256:6f9345b4fd0c8ac2067a362b45fe5f6c47f7a28592b3e133f295e749b2cd0b75" already present on machine and can be accessed by the pod
+7s          Normal    SuccessfulDelete    replicaset/pagos-5877dd5fcb        Deleted pod: pagos-5877dd5fcb-p5t67
+7s          Normal    Killing             pod/pagos-5877dd5fcb-p5t67         Stopping container pagos
+7s          Normal    Created             pod/pagos-56c8fcbf9-hnjk2          Container created
+7s          Normal    SuccessfulCreate    replicaset/pagos-56c8fcbf9         Created pod: pagos-56c8fcbf9-hnjk2
+7s          Normal    Started             pod/pagos-56c8fcbf9-hnjk2          Container started
+7s          Normal    ScalingReplicaSet   deployment/pagos                   Scaled down replica set pagos-5877dd5fcb from 2 to 1
+7s          Normal    ScalingReplicaSet   deployment/pagos                   Scaled up replica set pagos-56c8fcbf9 from 1 to 2

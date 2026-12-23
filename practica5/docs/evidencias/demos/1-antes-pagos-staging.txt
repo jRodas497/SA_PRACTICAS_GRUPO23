@@ -1,0 +1,19 @@
+# 1-antes: pagos en staging
+Hora (UTC): 2026-12-23 02:19:17
+Commit local: 900ace3 (feature/etiqueta_imagen_pagos)
+
+$ helm history pagos -n staging
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                             
+1       	Tue Dec 22 19:03:35 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit 4a10091                                                                                                          
+2       	Tue Dec 22 19:36:29 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit aad8b6e                                                                                                          
+3       	Wed Dec 23 00:31:42 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/staging/pagos not ready. status: Failed, message: Progress deadline exceeded
+4       	Wed Dec 23 00:33:49 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	Rollback to 2                                                                                                           
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:aad8b6e@sha256:7c9f71928c1c911a87a2f82acc2cd61e80043c13aae75a7dcd69388c73a78a4b
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n staging
+NAME                     READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-5999bc7c9b-f66gm   1/1     Running   0          6h42m   10.244.0.14   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de staging

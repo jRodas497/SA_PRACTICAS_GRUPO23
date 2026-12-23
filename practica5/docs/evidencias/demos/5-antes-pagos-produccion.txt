@@ -1,0 +1,36 @@
+# 5-antes: pagos en produccion
+Hora (UTC): 2026-12-23 05:30:26
+Commit local: f2d466c (develop)
+
+$ helm history pagos -n produccion
+REVISION	UPDATED                 	STATUS    	CHART                   	APP VERSION	DESCRIPTION                                                                                                                
+1       	Tue Dec 22 20:33:52 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit ca45190                                                                                                             
+2       	Wed Dec 23 01:22:33 2026	failed    	ticketera-servicio-1.0.0	1.0.0      	Upgrade "pagos" failed: resource Deployment/produccion/pagos not ready. status: Failed, message: Progress deadline exceeded
+3       	Wed Dec 23 01:25:35 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	Rollback to 1                                                                                                              
+4       	Wed Dec 23 03:10:40 2026	superseded	ticketera-servicio-1.0.0	1.0.0      	commit 6e12046                                                                                                             
+5       	Wed Dec 23 05:23:42 2026	deployed  	ticketera-servicio-1.0.0	1.0.0      	commit 529c703                                                                                                             
+
+$ imagen del Deployment
+ghcr.io/manuel-atz8/ticketera-pagos:529c703@sha256:b837a7637b76dbc409f4ab69989b70fe53dfb72925d2dd9a6398002879fb4564
+
+$ kubectl get pods -l app.kubernetes.io/name=pagos -n produccion
+NAME                     READY   STATUS    RESTARTS   AGE     IP            NODE                         NOMINATED NODE   READINESS GATES
+pagos-5877dd5fcb-p5t67   1/1     Running   0          6m43s   10.244.0.44   ticketera-p5-control-plane   <none>           <none>
+pagos-5877dd5fcb-tff7v   1/1     Running   0          6m28s   10.244.0.45   ticketera-p5-control-plane   <none>           <none>
+
+$ últimos eventos de produccion
+6m43s       Normal    Pulling             pod/pagos-5877dd5fcb-p5t67         Pulling image "ghcr.io/manuel-atz8/ticketera-pagos:529c703@sha256:b837a7637b76dbc409f4ab69989b70fe53dfb72925d2dd9a6398002879fb4564"
+6m40s       Normal    Started             pod/pagos-5877dd5fcb-p5t67         Container started
+6m40s       Normal    Pulled              pod/pagos-5877dd5fcb-p5t67         Successfully pulled image "ghcr.io/manuel-atz8/ticketera-pagos:529c703@sha256:b837a7637b76dbc409f4ab69989b70fe53dfb72925d2dd9a6398002879fb4564" in 3.058s (3.058s including waiting). Image size: 11070543 bytes.
+6m40s       Normal    Created             pod/pagos-5877dd5fcb-p5t67         Container created
+6m28s       Normal    Pulled              pod/pagos-5877dd5fcb-tff7v         Container image "ghcr.io/manuel-atz8/ticketera-pagos:529c703@sha256:b837a7637b76dbc409f4ab69989b70fe53dfb72925d2dd9a6398002879fb4564" already present on machine and can be accessed by the pod
+6m28s       Normal    SuccessfulDelete    replicaset/pagos-56c8fcbf9         Deleted pod: pagos-56c8fcbf9-ch87j
+6m28s       Normal    Created             pod/pagos-5877dd5fcb-tff7v         Container created
+6m28s       Normal    Started             pod/pagos-5877dd5fcb-tff7v         Container started
+6m28s       Normal    Killing             pod/pagos-56c8fcbf9-ch87j          Stopping container pagos
+6m28s       Normal    SuccessfulCreate    replicaset/pagos-5877dd5fcb        Created pod: pagos-5877dd5fcb-tff7v
+6m28s       Normal    ScalingReplicaSet   deployment/pagos                   Scaled down replica set pagos-56c8fcbf9 from 2 to 1
+6m28s       Normal    ScalingReplicaSet   deployment/pagos                   Scaled up replica set pagos-5877dd5fcb from 1 to 2
+6m13s       Normal    Killing             pod/pagos-56c8fcbf9-8cv7m          Stopping container pagos
+6m13s       Normal    SuccessfulDelete    replicaset/pagos-56c8fcbf9         Deleted pod: pagos-56c8fcbf9-8cv7m
+6m13s       Normal    ScalingReplicaSet   deployment/pagos                   Scaled down replica set pagos-56c8fcbf9 from 1 to 0
