@@ -92,7 +92,8 @@ class PuertoDeMetricasTest {
         assertThat(respuesta.body())
                 .contains("# TYPE jvm_memory_used_bytes gauge")
                 .contains("# TYPE hikaricp_connections_active gauge")
-                .doesNotContain("grpc_server_seconds");
+                .doesNotContain("grpc_server_seconds")
+                .doesNotContain("grpc_server_handled");
     }
 
     /** cualquierOtraRutaResponde404 verifica que no hay otros endpoints de Actuator ni otras rutas */

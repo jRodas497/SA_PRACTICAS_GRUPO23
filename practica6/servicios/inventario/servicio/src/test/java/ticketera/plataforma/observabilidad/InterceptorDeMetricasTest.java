@@ -15,8 +15,11 @@ import io.grpc.ServerInterceptor;
 import io.grpc.ServerInterceptors;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import io.grpc.health.v1.HealthCheckRequest;
+import io.grpc.health.v1.HealthGrpc;
 import io.grpc.inprocess.InProcessChannelBuilder;
 import io.grpc.inprocess.InProcessServerBuilder;
+import io.grpc.protobuf.services.HealthStatusManager;
 import io.grpc.stub.StreamObserver;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.Tag;
@@ -40,26 +43,6 @@ import ticketera.v1.ObtenerDisponibilidadResponse;
 
 /** InterceptorDeMetricasTest comprueba en un servidor en memoria qué se cuenta en cada forma de terminar una llamada */
 class InterceptorDeMetricasTest {
-
-    /** NOMBRES_DE_GO es el valor de grpc_code que corresponde a cada código de gRPC */
-    private static final Map<Status.Code, String> NOMBRES_DE_GO = Map.ofEntries(
-            Map.entry(Status.Code.OK, "OK"),
-            Map.entry(Status.Code.CANCELLED, "Canceled"),
-            Map.entry(Status.Code.UNKNOWN, "Unknown"),
-            Map.entry(Status.Code.INVALID_ARGUMENT, "InvalidArgument"),
-            Map.entry(Status.Code.DEADLINE_EXCEEDED, "DeadlineExceeded"),
-            Map.entry(Status.Code.NOT_FOUND, "NotFound"),
-            Map.entry(Status.Code.ALREADY_EXISTS, "AlreadyExists"),
-            Map.entry(Status.Code.PERMISSION_DENIED, "PermissionDenied"),
-            Map.entry(Status.Code.RESOURCE_EXHAUSTED, "ResourceExhausted"),
-            Map.entry(Status.Code.FAILED_PRECONDITION, "FailedPrecondition"),
-            Map.entry(Status.Code.ABORTED, "Aborted"),
-            Map.entry(Status.Code.OUT_OF_RANGE, "OutOfRange"),
-            Map.entry(Status.Code.UNIMPLEMENTED, "Unimplemented"),
-            Map.entry(Status.Code.INTERNAL, "Internal"),
-            Map.entry(Status.Code.UNAVAILABLE, "Unavailable"),
-            Map.entry(Status.Code.DATA_LOSS, "DataLoss"),
-            Map.entry(Status.Code.UNAUTHENTICATED, "Unauthenticated"));
 
     /** registro guarda las métricas de una sola prueba */
     private final SimpleMeterRegistry registro = new SimpleMeterRegistry();
@@ -98,19 +81,21 @@ class InterceptorDeMetricasTest {
         servidor.shutdownNow();
     }
 
-    /** cadaCodigoSeCuentaConElNombreDeGo verifica los diecisiete códigos, una llamada por cada uno */
+    /** cadaCodigoSeCuentaEnMayusculas verifica los diecisiete códigos, una llamada por cada uno, en el contador y en el histograma */
     @Test
-    void cadaCodigoSeCuentaConElNombreDeGo() {
-        assertThat(NOMBRES_DE_GO).containsOnlyKeys(Status.Code.values()).hasSize(17);
-
+    void cadaCodigoSeCuentaEnMayusculas() {
         Map<String, Double> esperado = new TreeMap<>();
         for (Status.Code codigo : Status.Code.values()) {
             assertThat(llamar(codigo.name())).isEqualTo(codigo);
-            esperado.put(NOMBRES_DE_GO.get(codigo), 1.0);
+            esperado.put(codigo.name(), 1.0);
         }
 
+        assertThat(esperado).hasSize(17).containsKeys("OK", "FAILED_PRECONDITION", "DEADLINE_EXCEEDED");
         assertThat(contadas()).isEqualTo(esperado);
         assertThat(duraciones()).isEqualTo(17);
+        assertThat(registro.find(InterceptorDeMetricas.DURACION).timers())
+                .extracting(medidor -> medidor.getId().getTag("code"))
+                .containsExactlyInAnyOrderElementsOf(esperado.keySet());
     }
 
     /** unaExcepcionNoCapturadaSumaUnaVez verifica que se cuenta el mismo código que recibe el cliente */
@@ -118,7 +103,7 @@ class InterceptorDeMetricasTest {
     void unaExcepcionNoCapturadaSumaUnaVez() {
         assertThat(llamar("EXCEPCION")).isEqualTo(Status.Code.UNKNOWN);
 
-        assertThat(contadas()).containsExactlyInAnyOrderEntriesOf(Map.of("Unknown", 1.0));
+        assertThat(contadas()).containsExactlyInAnyOrderEntriesOf(Map.of("UNKNOWN", 1.0));
         assertThat(duraciones()).isEqualTo(1);
     }
 
@@ -133,7 +118,7 @@ class InterceptorDeMetricasTest {
             assertThatThrownBy(llamada::join).hasMessageContaining("CANCELLED");
         }
 
-        exigirUnaSola("Canceled");
+        exigirUnaSola("CANCELLED");
     }
 
     /** siElPlazoVenceConElServicioOcupadoSeCuentaDeadlineExceeded verifica el plazo vencido antes de responder */
@@ -144,7 +129,7 @@ class InterceptorDeMetricasTest {
                 .isInstanceOfSatisfying(StatusRuntimeException.class, falla ->
                         assertThat(falla.getStatus().getCode()).isEqualTo(Status.Code.DEADLINE_EXCEEDED));
 
-        exigirUnaSola("DeadlineExceeded");
+        exigirUnaSola("DEADLINE_EXCEEDED");
     }
 
     /** unaCancelacionAntesDeLlegarAlServicioSumaUnaVez verifica la llamada que el servicio nunca llega a cerrar */
@@ -155,7 +140,7 @@ class InterceptorDeMetricasTest {
 
         llamada.cancel("el cliente desiste", null);
 
-        exigirUnaSola("Canceled");
+        exigirUnaSola("CANCELLED");
     }
 
     /** unPlazoVencidoAntesDeLlegarAlServicioSumaUnaVez verifica el plazo que vence sin petición completa */
@@ -163,7 +148,7 @@ class InterceptorDeMetricasTest {
     void unPlazoVencidoAntesDeLlegarAlServicioSumaUnaVez() throws Exception {
         abrir(CallOptions.DEFAULT.withDeadlineAfter(500, TimeUnit.MILLISECONDS));
 
-        exigirUnaSola("DeadlineExceeded");
+        exigirUnaSola("DEADLINE_EXCEEDED");
     }
 
     /** lasEtiquetasSalenDelDescriptorDelMetodo verifica que ningún dato de la petición llega a las etiquetas */
@@ -173,14 +158,32 @@ class InterceptorDeMetricasTest {
         llamar("dato-de-la-peticion-2");
 
         assertThat(registro.getMeters()).extracting(Meter::getId).allSatisfy(id -> {
-            assertThat(id.getTag("grpc_service")).isEqualTo("ticketera.v1.InventarioService");
-            assertThat(id.getTag("grpc_method")).isEqualTo("ObtenerDisponibilidad");
-            assertThat(id.getTags()).extracting(Tag::getKey)
-                    .isSubsetOf("grpc_service", "grpc_method", "grpc_code", "le");
+            assertThat(id.getTag("method")).isEqualTo("ObtenerDisponibilidad");
+            assertThat(id.getTags()).extracting(Tag::getKey).isSubsetOf("method", "code", "le");
         });
         assertThat(registro.getMeters()).extracting(medidor -> medidor.getId().getName())
                 .filteredOn(nombre -> !nombre.endsWith(".histogram"))
-                .containsExactlyInAnyOrder("grpc.server.handled", "grpc.server.handling");
+                .containsExactlyInAnyOrder(InterceptorDeMetricas.PETICIONES, InterceptorDeMetricas.DURACION);
+    }
+
+    /** lasSondasDeSaludNoSonPeticiones verifica que el kubelet no infla la tasa ni el histograma */
+    @Test
+    void lasSondasDeSaludNoSonPeticiones() throws IOException {
+        String nombre = InProcessServerBuilder.generateName();
+        Server conSalud = InProcessServerBuilder.forName(nombre)
+                .addService(ServerInterceptors.intercept(new HealthStatusManager().getHealthService(),
+                        new InterceptorDeMetricas(registro)))
+                .build()
+                .start();
+        ManagedChannel canalDeSalud = InProcessChannelBuilder.forName(nombre).build();
+        try {
+            HealthGrpc.newBlockingStub(canalDeSalud).check(HealthCheckRequest.getDefaultInstance());
+        } finally {
+            canalDeSalud.shutdownNow();
+            conSalud.shutdownNow();
+        }
+
+        assertThat(registro.getMeters()).isEmpty();
     }
 
     /** servicio responde según el evento: un código, una excepción, una espera o una lista vacía */
@@ -268,14 +271,14 @@ class InterceptorDeMetricasTest {
     /** contadas devuelve cuántas llamadas se han contado con cada código */
     private Map<String, Double> contadas() {
         Map<String, Double> porCodigo = new TreeMap<>();
-        registro.find("grpc.server.handled").counters()
-                .forEach(contador -> porCodigo.put(contador.getId().getTag("grpc_code"), contador.count()));
+        registro.find(InterceptorDeMetricas.PETICIONES).counters()
+                .forEach(contador -> porCodigo.put(contador.getId().getTag("code"), contador.count()));
         return porCodigo;
     }
 
     /** duraciones devuelve cuántas duraciones se han medido */
     private long duraciones() {
-        return registro.find("grpc.server.handling").timers().stream().mapToLong(Timer::count).sum();
+        return registro.find(InterceptorDeMetricas.DURACION).timers().stream().mapToLong(Timer::count).sum();
     }
 
     /** esperar repite la condición hasta que se cumple o pasan diez segundos */

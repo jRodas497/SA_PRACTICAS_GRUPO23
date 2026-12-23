@@ -66,6 +66,10 @@ management:
         include: prometheus
       discovery:
         enabled: false
+  # Etiqueta service en todas las métricas, como pide el contrato de la práctica 6; el ServiceMonitor la conserva con honorLabels
+  metrics:
+    tags:
+      service: ${OTEL_SERVICE_NAME:inventario}
 
 # Puerto interno, expiración, límites de entrada, validación de tokens y publicación de la Outbox
 ticketera:
@@ -87,15 +91,18 @@ ticketera:
       asientos:
         vigencia: ${TICKETERA_INVENTARIO_METRICAS_ASIENTOS_VIGENCIA:PT5S}
 
-  # El emisor y las llaves van por separado porque pueden tener direcciones distintas
+  # El emisor y las llaves van por separado porque pueden tener direcciones distintas.
+  # habilitada=false solo en el clúster local de la práctica 6, sin Keycloak: el comprador sale de x-comprador-id
   seguridad:
+    habilitada: ${TICKETERA_SEGURIDAD_HABILITADA:true}
     emisor: ${TICKETERA_SEGURIDAD_EMISOR:http://localhost:${KEYCLOAK_PUERTO:18180}/realms/ticketera}
     jwks-uri: ${TICKETERA_SEGURIDAD_JWKS_URI:http://127.0.0.1:${KEYCLOAK_PUERTO:18180}/realms/ticketera/protocol/openid-connect/certs}
     audiencia: ${TICKETERA_SEGURIDAD_AUDIENCIA:ticketera-monolito}
     jwks-tiempo-limite: ${TICKETERA_SEGURIDAD_JWKS_TIEMPO_LIMITE:500ms}
 
-  # El arranque no necesita que Kafka ni el registro de esquemas respondan
+  # El arranque no necesita que Kafka ni el registro de esquemas respondan; habilitado=false deja los eventos en la Outbox
   eventos:
+    habilitado: ${TICKETERA_EVENTOS_HABILITADO:true}
     servidores: ${TICKETERA_EVENTOS_SERVIDORES:127.0.0.1:${KAFKA_PUERTO:19092}}
     registro-url: ${TICKETERA_EVENTOS_REGISTRO_URL:http://127.0.0.1:${SCHEMA_REGISTRY_PUERTO:18081}}
     intervalo: ${TICKETERA_EVENTOS_INTERVALO:1000ms}
@@ -104,11 +111,21 @@ ticketera:
     refresco-tablas: ${TICKETERA_EVENTOS_REFRESCO_TABLAS:30s}
     tiempo-envio: ${TICKETERA_EVENTOS_TIEMPO_ENVIO:5s}
 
-# Registros en JSON, una línea por evento, sin trazas que puedan incluir partes de un token
+  # Fallas controladas de las demostraciones; los valores por defecto no agregan nada
+  fallas:
+    latencia: ${FALLA_LATENCIA:0s}
+    tasa-errores: ${FALLA_TASA_ERRORES:0}
+
+# Registros en JSON, una línea por evento, sin trazas que puedan incluir partes de un token.
+# Cada línea lleva service y, si hay un span activo, trace_id y span_id para saltar a la traza desde Loki
 logging:
   structured:
     format:
       console: logstash
+    json:
+      add:
+        service: ${OTEL_SERVICE_NAME:inventario}
+      customizer: ticketera.plataforma.observabilidad.CamposDeTrazaEnLogs
   level:
     org.springframework.security.oauth2.jwt: info
     org.apache.kafka: warn

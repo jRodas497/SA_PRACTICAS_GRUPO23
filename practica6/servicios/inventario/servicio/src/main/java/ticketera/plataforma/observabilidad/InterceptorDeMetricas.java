@@ -20,7 +20,12 @@ import org.springframework.core.annotation.Order;
 import org.springframework.grpc.server.GlobalServerInterceptor;
 import org.springframework.grpc.server.exception.GrpcExceptionHandlerInterceptor;
 
-/** InterceptorDeMetricas cuenta cada llamada gRPC una sola vez por servicio, método y código, y mide cuánto tardó en cerrarse */
+/**
+ * InterceptorDeMetricas cuenta cada llamada gRPC una sola vez por método y código, y mide cuánto tardó en cerrarse. Usa
+ * los nombres del contrato de la práctica 6 (ticketera_requests_total y ticketera_request_duration_seconds), comunes a
+ * los tres servicios, con el código de gRPC en mayúsculas (OK, FAILED_PRECONDITION). La etiqueta service es común a
+ * todas las métricas y sale de application.yml. Las sondas de salud y la reflexión no son peticiones y no se cuentan.
+ */
 @GlobalServerInterceptor
 @Order(InterceptorDeMetricas.ORDEN)
 public class InterceptorDeMetricas implements ServerInterceptor {
@@ -28,7 +33,13 @@ public class InterceptorDeMetricas implements ServerInterceptor {
     /** ORDEN lo ubica por fuera del manejo de excepciones, la correlación y la seguridad, para contar también los rechazos */
     public static final int ORDEN = GrpcExceptionHandlerInterceptor.ORDER - 1;
 
-    /** LIMITES son los cortes del histograma de duración */
+    /** PETICIONES es el contador de llamadas, con las etiquetas method y code */
+    public static final String PETICIONES = "ticketera.requests";
+
+    /** DURACION es el histograma de duración en segundos, con las etiquetas method y code */
+    public static final String DURACION = "ticketera.request.duration";
+
+    /** LIMITES son los cortes del histograma de duración, los mismos que usa Prometheus por defecto */
     private static final Duration[] LIMITES = {Duration.ofMillis(5), Duration.ofMillis(10), Duration.ofMillis(25),
         Duration.ofMillis(50), Duration.ofMillis(100), Duration.ofMillis(250), Duration.ofMillis(500),
         Duration.ofSeconds(1), Duration.ofMillis(2500), Duration.ofSeconds(5), Duration.ofSeconds(10)};
@@ -48,6 +59,9 @@ public class InterceptorDeMetricas implements ServerInterceptor {
     @Override
     public <S, R> ServerCall.Listener<S> interceptCall(
             ServerCall<S, R> llamada, Metadata cabeceras, ServerCallHandler<S, R> siguiente) {
+        if (InterceptorDeTrazas.esDeInfraestructura(llamada.getMethodDescriptor().getServiceName())) {
+            return siguiente.startCall(llamada, cabeceras);
+        }
         Context contexto = Context.current();
         Medicion medicion = new Medicion(llamada.getMethodDescriptor());
 
@@ -113,40 +127,15 @@ public class InterceptorDeMetricas implements ServerInterceptor {
                 : Status.Code.CANCELLED;
     }
 
-    /** nombre escribe el código como lo hace gRPC en Go, para que las consultas sirvan con todos los servicios */
-    private static String nombre(Status.Code codigo) {
-        return switch (codigo) {
-            case OK -> "OK";
-            case CANCELLED -> "Canceled";
-            case UNKNOWN -> "Unknown";
-            case INVALID_ARGUMENT -> "InvalidArgument";
-            case DEADLINE_EXCEEDED -> "DeadlineExceeded";
-            case NOT_FOUND -> "NotFound";
-            case ALREADY_EXISTS -> "AlreadyExists";
-            case PERMISSION_DENIED -> "PermissionDenied";
-            case RESOURCE_EXHAUSTED -> "ResourceExhausted";
-            case FAILED_PRECONDITION -> "FailedPrecondition";
-            case ABORTED -> "Aborted";
-            case OUT_OF_RANGE -> "OutOfRange";
-            case UNIMPLEMENTED -> "Unimplemented";
-            case INTERNAL -> "Internal";
-            case UNAVAILABLE -> "Unavailable";
-            case DATA_LOSS -> "DataLoss";
-            case UNAUTHENTICATED -> "Unauthenticated";
-        };
-    }
-
     /** Medicion es el estado de una llamada en curso y garantiza que se anote una sola vez */
     private final class Medicion {
 
-        private final String servicio;
         private final String metodo;
         private final long inicio = System.nanoTime();
         private final AtomicBoolean anotada = new AtomicBoolean();
 
-        /** Medicion toma las etiquetas del descriptor del método, nunca de la petición */
+        /** Medicion toma la etiqueta del descriptor del método, nunca de la petición */
         private Medicion(MethodDescriptor<?, ?> descriptor) {
-            this.servicio = descriptor.getServiceName();
             this.metodo = descriptor.getBareMethodName();
         }
 
@@ -165,13 +154,13 @@ public class InterceptorDeMetricas implements ServerInterceptor {
             if (!anotada.compareAndSet(false, true)) {
                 return;
             }
-            Timer.builder("grpc.server.handling")
-                    .tags("grpc_service", servicio, "grpc_method", metodo)
+            Timer.builder(DURACION)
+                    .description("Duración de las peticiones gRPC atendidas")
+                    .tags("method", metodo, "code", codigo.name())
                     .serviceLevelObjectives(LIMITES)
                     .register(registro)
                     .record(System.nanoTime() - inicio, TimeUnit.NANOSECONDS);
-            registro.counter("grpc.server.handled",
-                    "grpc_service", servicio, "grpc_method", metodo, "grpc_code", nombre(codigo)).increment();
+            registro.counter(PETICIONES, "method", metodo, "code", codigo.name()).increment();
         }
     }
 }

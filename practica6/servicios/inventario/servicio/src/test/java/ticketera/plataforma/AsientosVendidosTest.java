@@ -53,8 +53,8 @@ class AsientosVendidosTest {
     /** HTTP es el cliente que lee las métricas */
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
-    /** CONTADOR es el inicio de la línea del contador, que no lleva etiquetas */
-    private static final String CONTADOR = "ticketera_asientos_vendidos_total ";
+    /** CONTADOR es el inicio de la línea del contador, que solo lleva la etiqueta service común a todas las métricas */
+    private static final String CONTADOR = "ticketera_asientos_vendidos_total{service=\"inventario\"} ";
 
     /** base es la base lógica migrada */
     private static BaseDePrueba base;

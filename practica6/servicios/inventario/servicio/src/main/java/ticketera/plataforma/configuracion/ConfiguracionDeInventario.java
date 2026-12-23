@@ -4,6 +4,7 @@ import io.grpc.BindableService;
 import io.grpc.ServerInterceptors;
 import io.grpc.ServerServiceDefinition;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.opentelemetry.api.trace.Tracer;
 import java.net.InetSocketAddress;
 import java.time.Clock;
 import java.time.Duration;
@@ -31,12 +32,15 @@ import ticketera.inventario.aplicacion.puertos.PublicadorEventos;
 import ticketera.inventario.aplicacion.puertos.RepositorioAsientos;
 import ticketera.inventario.aplicacion.puertos.RepositorioReservas;
 import ticketera.inventario.aplicacion.puertos.Transacciones;
+import ticketera.plataforma.fallas.FallasControladas;
 import ticketera.plataforma.grpc.ServidorInterno;
 import ticketera.plataforma.observabilidad.AsientosConMetricas;
 import ticketera.plataforma.observabilidad.Correlacion;
 import ticketera.plataforma.observabilidad.InterceptorDeCorrelacion;
 import ticketera.plataforma.observabilidad.InterceptorDeMetricas;
+import ticketera.plataforma.observabilidad.InterceptorDeTrazas;
 import ticketera.plataforma.observabilidad.MetricasDeAsientos;
+import ticketera.plataforma.observabilidad.ReservarAsientoInstrumentado;
 import ticketera.plataforma.resiliencia.InterceptorDeLimite;
 
 /** ConfiguracionDeInventario ensambla los casos de uso de Inventario con su persistencia en PostgreSQL */
@@ -87,11 +91,13 @@ public class ConfiguracionDeInventario {
         return new TransaccionesJdbc(gestor);
     }
 
-    /** reservarAsiento crea el caso de uso que reserva un asiento por diez minutos */
+    /** reservarAsiento crea el caso de uso que reserva un asiento por diez minutos, con su span, su métrica y sus fallas */
     @Bean
     ReservarAsiento reservarAsiento(RepositorioAsientos asientos, RepositorioReservas reservas,
-            PublicadorEventos eventos, Transacciones transacciones) {
-        return new ReservarAsiento(asientos, reservas, eventos, transacciones, RELOJ);
+            PublicadorEventos eventos, Transacciones transacciones, Tracer tracer, FallasControladas fallas,
+            MeterRegistry registro) {
+        return new ReservarAsientoInstrumentado(asientos, reservas, eventos, transacciones, RELOJ, tracer, fallas,
+                registro);
     }
 
     /** consultarDisponibilidad crea el caso de uso que lista los asientos de un evento */
@@ -110,7 +116,7 @@ public class ConfiguracionDeInventario {
     /** servidorInterno publica InventarioInternoService en su propio puerto, sin token y con su propio límite */
     @Bean
     ServidorInterno servidorInterno(GestionReservas gestionReservas, InterceptorDeCorrelacion correlacion,
-            InterceptorDeMetricas metricas, MeterRegistry registro,
+            InterceptorDeMetricas metricas, InterceptorDeTrazas trazas, MeterRegistry registro,
             @Value("${spring.grpc.server.address}") String direccion,
             @Value("${ticketera.inventario.interno.puerto}") int puerto,
             @Value("${ticketera.inventario.interno.espera-apagado}") Duration esperaDeApagado,
@@ -120,14 +126,15 @@ public class ConfiguracionDeInventario {
                 : new InetSocketAddress(direccion, puerto);
         InterceptorDeLimite limiteInterno = new InterceptorDeLimite(limite, registro, NOMBRE_LIMITE_INTERNO);
         return new ServidorInterno(escucha,
-                cadenaInterna(new ServicioDeInventarioInterno(gestionReservas), limiteInterno, correlacion, metricas),
+                cadenaInterna(new ServicioDeInventarioInterno(gestionReservas), limiteInterno, correlacion, metricas,
+                        trazas),
                 esperaDeApagado);
     }
 
-    /** cadenaInterna arma el servicio con las métricas afuera, luego la correlación y el límite pegado al servicio */
+    /** cadenaInterna arma el servicio con la traza afuera, luego las métricas, la correlación y el límite pegado al servicio */
     static ServerServiceDefinition cadenaInterna(BindableService servicio, InterceptorDeLimite limite,
-            InterceptorDeCorrelacion correlacion, InterceptorDeMetricas metricas) {
-        return ServerInterceptors.intercept(servicio, limite, correlacion, metricas);
+            InterceptorDeCorrelacion correlacion, InterceptorDeMetricas metricas, InterceptorDeTrazas trazas) {
+        return ServerInterceptors.intercept(servicio, limite, correlacion, metricas, trazas);
     }
 
     /** expirarReservas crea el caso de uso que vence las reservas pasadas de tiempo */

@@ -53,6 +53,7 @@ import org.springframework.grpc.server.lifecycle.GrpcServerLifecycle;
 import ticketera.inventario.aplicacion.GestionReservas;
 import ticketera.plataforma.grpc.ServidorInterno;
 import ticketera.plataforma.observabilidad.Correlacion;
+import ticketera.plataforma.observabilidad.InterceptorDeMetricas;
 import ticketera.plataforma.resiliencia.InterceptorDeLimite;
 import ticketera.v1.ConfirmarReservaRequest;
 import ticketera.v1.ConfirmarReservaResponse;
@@ -209,7 +210,7 @@ class LimitesDeLosPuertosTest {
         salida.put(clave, "interno-limite");
         var cliente = InventarioInternoServiceGrpc.newBlockingStub(
                 ClientInterceptors.intercept(interno, MetadataUtils.newAttachHeadersInterceptor(salida)));
-        double antes = rechazosContados("ticketera.v1.InventarioInternoService");
+        double antes = rechazosContados("ConfirmarReserva");
 
         StatusRuntimeException rechazo = catchThrowableOfType(StatusRuntimeException.class,
                 () -> cliente.confirmarReserva(confirmacion()));
@@ -217,7 +218,7 @@ class LimitesDeLosPuertosTest {
         assertThat(rechazo.getStatus().getCode()).isEqualTo(Status.Code.RESOURCE_EXHAUSTED);
         assertThat(razonDe(rechazo)).isEqualTo("INVENTARIO_SATURADO");
         assertThat(rechazo.getTrailers().get(clave)).isEqualTo("interno-limite");
-        assertThat(rechazosContados("ticketera.v1.InventarioInternoService")).isEqualTo(antes + 1);
+        assertThat(rechazosContados("ConfirmarReserva")).isEqualTo(antes + 1);
         assertThat(medida("ticketera.resiliencia.entrada.activas", "inventario-interno")).isEqualTo(1);
     }
 
@@ -302,10 +303,10 @@ class LimitesDeLosPuertosTest {
         return medida("ticketera.resiliencia.entrada.activas", nombre);
     }
 
-    /** rechazosContados suma las llamadas de un servicio que grpc_server_handled cuenta como ResourceExhausted */
-    private static double rechazosContados(String servicio) {
-        return contexto.getBean(MeterRegistry.class).find("grpc.server.handled")
-                .tag("grpc_service", servicio).tag("grpc_code", "ResourceExhausted").counters().stream()
+    /** rechazosContados suma las llamadas de un método que ticketera_requests_total cuenta como ResourceExhausted */
+    private static double rechazosContados(String metodo) {
+        return contexto.getBean(MeterRegistry.class).find(InterceptorDeMetricas.PETICIONES)
+                .tag("method", metodo).tag("code", "RESOURCE_EXHAUSTED").counters().stream()
                 .mapToDouble(contador -> contador.count()).sum();
     }
 

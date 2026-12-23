@@ -67,12 +67,6 @@ class MetricasDeLlamadasTest {
     /** HTTP es el cliente que lee las métricas */
     private static final HttpClient HTTP = HttpClient.newHttpClient();
 
-    /** PUBLICO es el nombre del servicio del puerto público */
-    private static final String PUBLICO = "ticketera.v1.InventarioService";
-
-    /** INTERNO es el nombre del servicio del puerto interno */
-    private static final String INTERNO = "ticketera.v1.InventarioInternoService";
-
     /** SERIE separa el nombre, las etiquetas y el valor de una línea de Prometheus */
     private static final Pattern SERIE = Pattern.compile("^([a-zA-Z_:][a-zA-Z0-9_:]*)\\{(.*)\\} (\\S+)$");
 
@@ -128,8 +122,8 @@ class MetricasDeLlamadasTest {
     /** elPuertoPublicoCuentaLasAceptadasYLasRechazadasSinToken verifica OK y Unauthenticated */
     @Test
     void elPuertoPublicoCuentaLasAceptadasYLasRechazadasSinToken() throws Exception {
-        Map<String, Double> antes = contadas(PUBLICO, "ObtenerDisponibilidad");
-        double duraciones = duraciones(PUBLICO, "ObtenerDisponibilidad");
+        Map<String, Double> antes = contadas("ObtenerDisponibilidad");
+        double duraciones = duraciones("ObtenerDisponibilidad");
 
         comprador().withDeadlineAfter(10, TimeUnit.SECONDS)
                 .obtenerDisponibilidad(ObtenerDisponibilidadRequest.newBuilder().setEventoId("evento-1").build());
@@ -138,51 +132,51 @@ class MetricasDeLlamadasTest {
                 .isInstanceOfSatisfying(StatusRuntimeException.class, falla ->
                         assertThat(falla.getStatus().getCode()).isEqualTo(Status.Code.UNAUTHENTICATED));
 
-        assertThat(diferencia(antes, contadas(PUBLICO, "ObtenerDisponibilidad")))
-                .containsExactlyInAnyOrderEntriesOf(Map.of("OK", 1.0, "Unauthenticated", 1.0));
-        assertThat(duraciones(PUBLICO, "ObtenerDisponibilidad") - duraciones).isEqualTo(2.0);
+        assertThat(diferencia(antes, contadas("ObtenerDisponibilidad")))
+                .containsExactlyInAnyOrderEntriesOf(Map.of("OK", 1.0, "UNAUTHENTICATED", 1.0));
+        assertThat(duraciones("ObtenerDisponibilidad") - duraciones).isEqualTo(2.0);
     }
 
-    /** elPuertoInternoCuentaConLasMismasEtiquetas verifica NotFound e InvalidArgument */
+    /** elPuertoInternoCuentaConLasMismasEtiquetas verifica NOT_FOUND e INVALID_ARGUMENT */
     @Test
     void elPuertoInternoCuentaConLasMismasEtiquetas() throws Exception {
-        Map<String, Double> antes = contadas(INTERNO, "ObtenerReservaVigente");
-        double duraciones = duraciones(INTERNO, "ObtenerReservaVigente");
+        Map<String, Double> antes = contadas("ObtenerReservaVigente");
+        double duraciones = duraciones("ObtenerReservaVigente");
 
         exigirCodigo(Status.Code.NOT_FOUND, () -> InventarioInternoServiceGrpc.newBlockingStub(interno)
                 .obtenerReservaVigente(reservaInexistente()));
         exigirCodigo(Status.Code.INVALID_ARGUMENT, () -> InventarioInternoServiceGrpc.newBlockingStub(interno)
                 .obtenerReservaVigente(ObtenerReservaVigenteRequest.getDefaultInstance()));
 
-        assertThat(diferencia(antes, contadas(INTERNO, "ObtenerReservaVigente")))
-                .containsExactlyInAnyOrderEntriesOf(Map.of("NotFound", 1.0, "InvalidArgument", 1.0));
-        assertThat(duraciones(INTERNO, "ObtenerReservaVigente") - duraciones).isEqualTo(2.0);
+        assertThat(diferencia(antes, contadas("ObtenerReservaVigente")))
+                .containsExactlyInAnyOrderEntriesOf(Map.of("NOT_FOUND", 1.0, "INVALID_ARGUMENT", 1.0));
+        assertThat(duraciones("ObtenerReservaVigente") - duraciones).isEqualTo(2.0);
     }
 
-    /** elPlazoVencidoEnElPuertoPublicoSumaUnaSolaVez verifica DeadlineExceeded con la base detenida */
+    /** elPlazoVencidoEnElPuertoPublicoSumaUnaSolaVez verifica DEADLINE_EXCEEDED con la base detenida */
     @Test
     void elPlazoVencidoEnElPuertoPublicoSumaUnaSolaVez() throws Exception {
-        exigirUnaSolaPorFueraDeTiempo(PUBLICO, "ObtenerDisponibilidad", "inventario.asientos_evento",
+        exigirUnaSolaPorFueraDeTiempo("ObtenerDisponibilidad", "inventario.asientos_evento",
                 () -> comprador().withDeadlineAfter(1, TimeUnit.SECONDS)
                         .obtenerDisponibilidad(ObtenerDisponibilidadRequest.newBuilder()
                                 .setEventoId("evento-1")
                                 .build()));
     }
 
-    /** elPlazoVencidoEnElPuertoInternoSumaUnaSolaVez verifica DeadlineExceeded por el otro puerto */
+    /** elPlazoVencidoEnElPuertoInternoSumaUnaSolaVez verifica DEADLINE_EXCEEDED por el otro puerto */
     @Test
     void elPlazoVencidoEnElPuertoInternoSumaUnaSolaVez() throws Exception {
-        exigirUnaSolaPorFueraDeTiempo(INTERNO, "ObtenerReservaVigente", "inventario.reservas",
+        exigirUnaSolaPorFueraDeTiempo("ObtenerReservaVigente", "inventario.reservas",
                 () -> InventarioInternoServiceGrpc.newBlockingStub(interno)
                         .withDeadlineAfter(1, TimeUnit.SECONDS)
                         .obtenerReservaVigente(reservaInexistente()));
     }
 
-    /** laCancelacionDelClienteSumaUnaSolaVez verifica Canceled cuando el cliente desiste con la llamada en curso */
+    /** laCancelacionDelClienteSumaUnaSolaVez verifica CANCELLED cuando el cliente desiste con la llamada en curso */
     @Test
     void laCancelacionDelClienteSumaUnaSolaVez() throws Exception {
-        Map<String, Double> antes = contadas(INTERNO, "ObtenerReservaVigente");
-        double duraciones = duraciones(INTERNO, "ObtenerReservaVigente");
+        Map<String, Double> antes = contadas("ObtenerReservaVigente");
+        double duraciones = duraciones("ObtenerReservaVigente");
 
         try (Connection bloqueo = conectar();
                 Statement sentencia = bloqueo.createStatement();
@@ -198,7 +192,7 @@ class MetricasDeLlamadasTest {
             bloqueo.rollback();
         }
 
-        exigirUnaSola(INTERNO, "ObtenerReservaVigente", antes, duraciones, "Canceled");
+        exigirUnaSola("ObtenerReservaVigente", antes, duraciones, "CANCELLED");
     }
 
     /** elHistogramaTieneLosBucketsAcordados verifica los límites en segundos y las etiquetas de cada serie */
@@ -208,36 +202,38 @@ class MetricasDeLlamadasTest {
                 .obtenerReservaVigente(ObtenerReservaVigenteRequest.getDefaultInstance()));
         String texto = metricas();
 
-        assertThat(series(texto, "grpc_server_handling_seconds_bucket").stream()
-                .filter(serie -> INTERNO.equals(serie.etiquetas().get("grpc_service"))
-                        && "ObtenerReservaVigente".equals(serie.etiquetas().get("grpc_method")))
+        assertThat(series(texto, "ticketera_request_duration_seconds_bucket").stream()
+                .filter(serie -> "ObtenerReservaVigente".equals(serie.etiquetas().get("method")))
+                .filter(serie -> "INVALID_ARGUMENT".equals(serie.etiquetas().get("code")))
                 .map(serie -> serie.etiquetas().get("le"))
                 .map(limite -> "+Inf".equals(limite) ? Double.POSITIVE_INFINITY : Double.parseDouble(limite)))
                 .containsExactly(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0,
                         Double.POSITIVE_INFINITY);
-        assertThat(series(texto, "grpc_server_handling_seconds_bucket")).allSatisfy(serie ->
-                assertThat(serie.etiquetas()).containsOnlyKeys("grpc_method", "grpc_service", "le"));
-        assertThat(series(texto, "grpc_server_handled_total")).isNotEmpty().allSatisfy(serie ->
-                assertThat(serie.etiquetas()).containsOnlyKeys("grpc_code", "grpc_method", "grpc_service"));
+        assertThat(series(texto, "ticketera_request_duration_seconds_bucket")).allSatisfy(serie -> {
+            assertThat(serie.etiquetas()).containsOnlyKeys("service", "method", "code", "le");
+            assertThat(serie.etiquetas()).containsEntry("service", "inventario");
+        });
+        assertThat(series(texto, "ticketera_requests_total")).isNotEmpty().allSatisfy(serie -> {
+            assertThat(serie.etiquetas()).containsOnlyKeys("service", "code", "method");
+            assertThat(serie.etiquetas()).containsEntry("service", "inventario");
+        });
         assertThat(texto).doesNotContainPattern("[{,]servicio=\"");
     }
 
-    /** laSaludTambienSeCuenta verifica que las sondas quedan bajo su propio servicio */
+    /** laSaludNoSeCuenta verifica que las sondas del kubelet no son peticiones del acuerdo de métricas */
     @Test
-    void laSaludTambienSeCuenta() throws Exception {
-        Map<String, Double> antes = contadas("grpc.health.v1.Health", "Check");
-
+    void laSaludNoSeCuenta() throws Exception {
         HealthGrpc.newBlockingStub(publico).check(HealthCheckRequest.getDefaultInstance());
 
-        assertThat(diferencia(antes, contadas("grpc.health.v1.Health", "Check")))
-                .containsExactlyInAnyOrderEntriesOf(Map.of("OK", 1.0));
+        assertThat(contadas("Check")).isEmpty();
+        assertThat(duraciones("Check")).isZero();
     }
 
     /** exigirUnaSolaPorFueraDeTiempo bloquea la tabla, deja vencer la llamada y comprueba que se cuenta una vez */
-    private static void exigirUnaSolaPorFueraDeTiempo(String servicio, String metodo, String tabla, Runnable llamada)
+    private static void exigirUnaSolaPorFueraDeTiempo(String metodo, String tabla, Runnable llamada)
             throws Exception {
-        Map<String, Double> antes = contadas(servicio, metodo);
-        double duraciones = duraciones(servicio, metodo);
+        Map<String, Double> antes = contadas(metodo);
+        double duraciones = duraciones(metodo);
 
         try (Connection bloqueo = conectar(); Statement sentencia = bloqueo.createStatement()) {
             bloqueo.setAutoCommit(false);
@@ -246,47 +242,45 @@ class MetricasDeLlamadasTest {
             bloqueo.rollback();
         }
 
-        exigirUnaSola(servicio, metodo, antes, duraciones, "DeadlineExceeded");
+        exigirUnaSola(metodo, antes, duraciones, "DEADLINE_EXCEEDED");
     }
 
     /** exigirUnaSola espera a que el servicio termine la llamada y comprueba que sumó una sola vez con el código dado */
-    private static void exigirUnaSola(String servicio, String metodo, Map<String, Double> antes, double duraciones,
+    private static void exigirUnaSola(String metodo, Map<String, Double> antes, double duraciones,
             String codigo) throws Exception {
-        esperar(() -> esperandoBloqueo() == 0 && leer(servicio, metodo).containsKey(codigo));
+        esperar(() -> esperandoBloqueo() == 0 && leer(metodo).containsKey(codigo));
         Thread.sleep(500);
 
-        assertThat(diferencia(antes, contadas(servicio, metodo)))
+        assertThat(diferencia(antes, contadas(metodo)))
                 .containsExactlyInAnyOrderEntriesOf(Map.of(codigo, 1.0));
-        assertThat(duraciones(servicio, metodo) - duraciones).isEqualTo(1.0);
+        assertThat(duraciones(metodo) - duraciones).isEqualTo(1.0);
     }
 
     /** contadas devuelve cuántas llamadas del método se han contado con cada código */
-    private static Map<String, Double> contadas(String servicio, String metodo)
+    private static Map<String, Double> contadas(String metodo)
             throws IOException, InterruptedException {
         Map<String, Double> porCodigo = new TreeMap<>();
-        for (Serie serie : series(metricas(), "grpc_server_handled_total")) {
-            if (servicio.equals(serie.etiquetas().get("grpc_service"))
-                    && metodo.equals(serie.etiquetas().get("grpc_method"))) {
-                porCodigo.put(serie.etiquetas().get("grpc_code"), serie.valor());
+        for (Serie serie : series(metricas(), "ticketera_requests_total")) {
+            if (metodo.equals(serie.etiquetas().get("method"))) {
+                porCodigo.put(serie.etiquetas().get("code"), serie.valor());
             }
         }
         return porCodigo;
     }
 
     /** leer es contadas sin excepciones comprobadas, para usarla en una condición */
-    private static Map<String, Double> leer(String servicio, String metodo) {
+    private static Map<String, Double> leer(String metodo) {
         try {
-            return contadas(servicio, metodo);
+            return contadas(metodo);
         } catch (IOException | InterruptedException falla) {
             throw new IllegalStateException(falla);
         }
     }
 
     /** duraciones devuelve cuántas duraciones del método se han medido */
-    private static double duraciones(String servicio, String metodo) throws IOException, InterruptedException {
-        return series(metricas(), "grpc_server_handling_seconds_count").stream()
-                .filter(serie -> servicio.equals(serie.etiquetas().get("grpc_service"))
-                        && metodo.equals(serie.etiquetas().get("grpc_method")))
+    private static double duraciones(String metodo) throws IOException, InterruptedException {
+        return series(metricas(), "ticketera_request_duration_seconds_count").stream()
+                .filter(serie -> metodo.equals(serie.etiquetas().get("method")))
                 .mapToDouble(Serie::valor)
                 .sum();
     }

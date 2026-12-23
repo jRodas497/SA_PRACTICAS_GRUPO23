@@ -38,6 +38,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.grpc.server.lifecycle.GrpcServerLifecycle;
 import ticketera.plataforma.observabilidad.ConfiguracionDeObservabilidad;
 import ticketera.plataforma.observabilidad.Correlacion;
+import ticketera.plataforma.observabilidad.InterceptorDeMetricas;
 import ticketera.plataforma.seguridad.ConfiguracionDeSeguridad;
 import ticketera.plataforma.seguridad.EmisorDePrueba;
 import ticketera.v1.InventarioServiceGrpc;
@@ -150,7 +151,7 @@ class LimiteEnElPuertoPublicoTest {
         assertThat(saturada.getStatus().getCode()).isEqualTo(Status.Code.RESOURCE_EXHAUSTED);
     }
 
-    /** elRechazoLlevaElIdDeCorrelacionYQuedaContado verifica el trailer y la serie grpc_server_handled */
+    /** elRechazoLlevaElIdDeCorrelacionYQuedaContado verifica el trailer y la serie ticketera_requests_total */
     @Test
     void elRechazoLlevaElIdDeCorrelacionYQuedaContado() {
         retener(LIMITE);
@@ -200,10 +201,10 @@ class LimiteEnElPuertoPublicoTest {
                 .get("ticketera.resiliencia.entrada.activas").tag("name", "inventario-publico").gauge().value();
     }
 
-    /** rechazosContados lee las llamadas que grpc_server_handled cuenta como ResourceExhausted */
+    /** rechazosContados lee las llamadas que ticketera_requests_total cuenta como ResourceExhausted */
     private static double rechazosContados() {
-        return contexto.getBean(MeterRegistry.class).find("grpc.server.handled")
-                .tag("grpc_code", "ResourceExhausted").counters().stream()
+        return contexto.getBean(MeterRegistry.class).find(InterceptorDeMetricas.PETICIONES)
+                .tag("code", "RESOURCE_EXHAUSTED").counters().stream()
                 .mapToDouble(contador -> contador.count()).sum();
     }
 
