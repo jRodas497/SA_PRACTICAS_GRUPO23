@@ -16,7 +16,5 @@ FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c
 COPY --from=compilacion /pagos /pagos
 # Puerto gRPC y puerto HTTP de métricas
 EXPOSE 9090 8081
-# Exige TLS en las conexiones a PostgreSQL
-ENV PGSSLMODE=require
 USER 65532:65532
 ENTRYPOINT ["/pagos"]
