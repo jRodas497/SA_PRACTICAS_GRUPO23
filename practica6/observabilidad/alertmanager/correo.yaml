@@ -1,0 +1,31 @@
+# Configuración con correo por SMTP. La contraseña se lee del Secret alertmanager-ticketera-canal; destinatario,
+# remitente, servidor y usuario los reemplaza el script desde las variables CORREO_*. Solo van las alertas de la ticketera
+route:
+  receiver: nulo
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - receiver: ticketera
+      matchers:
+        - sistema="ticketera"
+
+receivers:
+  - name: nulo
+  - name: ticketera
+    email_configs:
+      - to: '${CORREO_PARA}'
+        from: '${CORREO_DESDE}'
+        smarthost: '${CORREO_SMARTHOST}'
+        auth_username: '${CORREO_USUARIO}'
+        auth_password_file: /etc/alertmanager/secrets/alertmanager-ticketera-canal/password
+        require_tls: true
+        send_resolved: true
+        headers:
+          Subject: '{{ template "ticketera.titulo" . }}'
+        text: '{{ template "ticketera.mensaje" . }}'
+        html: ''
+
+templates:
+  - /etc/alertmanager/config/*.tmpl
