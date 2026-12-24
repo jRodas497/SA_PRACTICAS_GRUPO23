@@ -14,6 +14,8 @@ export KUBECONFIG=${KUBECONFIG_P6:-$HOME/.kube/ticketera-p6.yaml}
     # Jaeger 2.20.0: desde la 2.21 Jaeger ya no atiende /api/services, y el datasource de Grafana falla con 404
     CHART_JAEGER=4.13.1
     CHART_COLLECTOR=0.185.0
+    # Prometheus v3.17.0, Alertmanager v0.35.1 y el chart de Grafana 15.5.2
+    CHART_KUBE_PROMETHEUS_STACK=96.9.3
 }
 
 falla() {
