@@ -9,8 +9,14 @@ metadata:
     app.kubernetes.io/part-of: ticketera
 spec:
   replicas: 1
+  # El pod nuevo atiende antes de que se apague el viejo: cada cambio de fallas.sh reinicia Inventario, y con Recreate
+  # Órdenes perdía unas 30 compras por reinicio (DEADLINE_EXCEEDED y UNAVAILABLE). La siembra y la migración son
+  # idempotentes, así que dos pods pueden convivir durante el cambio
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: inventario
@@ -67,6 +73,11 @@ spec:
         - name: inventario
           image: ticketera/inventario:p6
           imagePullPolicy: IfNotPresent
+          # Espera a que el Service deje de mandarle llamadas antes de apagar el servidor gRPC
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           ports:
             - name: grpc
               containerPort: 9090
