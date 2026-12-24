@@ -1,0 +1,71 @@
+# Nombre de la aplicación y consola sin banner
+spring:
+  application:
+    name: ticketera-ordenes
+  main:
+    banner-mode: off
+
+  # El puerto HTTP responde solo las métricas, sin la ruta /error
+  autoconfigure:
+    exclude: org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration
+
+  # Servidor gRPC con salud estándar y reflexión, sin la observación automática que publicaría otras métricas
+  grpc:
+    server:
+      port: ${GRPC_PORT:50051}
+      reflection:
+        enabled: true
+      health:
+        enabled: true
+      servlet:
+        enabled: false
+      observation:
+        enabled: false
+
+# Servidor HTTP en el mismo puerto que las métricas
+server:
+  port: ${management.server.port}
+
+# Métricas en :8081/actuator/prometheus con la etiqueta service en todas las series
+management:
+  server:
+    port: ${METRICAS_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: prometheus
+      discovery:
+        enabled: false
+  metrics:
+    tags:
+      service: ${OTEL_SERVICE_NAME:ordenes}
+
+# Kafka, Registry e Inventario; KAFKA_BOOTSTRAP_SERVERS y SCHEMA_REGISTRY_URL son obligatorias
+ordenes:
+  kafka-bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+  schema-registry-url: ${SCHEMA_REGISTRY_URL}
+  topico: ${TOPICO_ORDENES_CREADAS:ordenes.creadas}
+  esquema-version: ${ORDEN_ESQUEMA_VERSION:1}
+  espera-confirmacion: ${ESPERA_CONFIRMACION:10s}
+  inventario-addr: ${INVENTARIO_ADDR:inventario:9090}
+  inventario-plazo: ${INVENTARIO_PLAZO:5s}
+  comprador-por-defecto: ${COMPRADOR_POR_DEFECTO:comprador-demo}
+
+# Fallas controladas, apagadas por defecto
+ticketera:
+  fallas:
+    latencia: ${FALLA_LATENCIA:0s}
+    tasa-errores: ${FALLA_TASA_ERRORES:0}
+
+# Logs JSON con service, trace_id y span_id en cada línea
+logging:
+  structured:
+    format:
+      console: logstash
+    json:
+      add:
+        service: ${OTEL_SERVICE_NAME:ordenes}
+      customizer: ticketera.ordenes.observabilidad.CamposDeTrazaEnLogs
+  level:
+    org.apache.kafka: warn
+    io.confluent: warn
