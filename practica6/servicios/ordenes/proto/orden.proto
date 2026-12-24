@@ -1,0 +1,55 @@
+// Contrato gRPC de Órdenes en la práctica 6
+syntax = "proto3";
+
+package ticketera.v1;
+
+option java_multiple_files = true;
+
+// OrdenesService recibe la compra, reserva el asiento en Inventario y publica OrdenCreada en Kafka
+service OrdenesService {
+  // CrearOrden reserva con ReservarAsiento y publica solo si la reserva salió bien. Un error de Inventario llega con su
+  // mismo código; UNAVAILABLE indica que Kafka no confirmó y que se puede reintentar con la misma idempotency_key
+  rpc CrearOrden(CrearOrdenRequest) returns (CrearOrdenResponse);
+}
+
+// EstadoOrden indica hasta dónde llegó la orden en este servicio
+enum EstadoOrden {
+  ESTADO_ORDEN_NO_ESPECIFICADO = 0;
+  // ESTADO_ORDEN_PENDIENTE_PAGO indica que el asiento está reservado y OrdenCreada quedó en ordenes.creadas
+  ESTADO_ORDEN_PENDIENTE_PAGO = 1;
+}
+
+// CrearOrdenRequest trae la compra de un asiento; el comprador viaja en la metadata x-comprador-id
+message CrearOrdenRequest {
+  // evento_id es el id del evento en Inventario; 1 a 64 caracteres A-Z, a-z, 0-9, guion o guion bajo
+  string evento_id = 1;
+  // asiento es el asiento_id de Inventario, por ejemplo un UUID; 1 a 64 caracteres A-Z, a-z, 0-9 o guion
+  string asiento = 2;
+  // monto es el precio en centavos; mayor que 0
+  int64 monto = 3;
+  // moneda es el código ISO 4217 en mayúsculas, por ejemplo GTQ
+  string moneda = 4;
+  // idempotency_key es la clave del cliente; 8 a 128 caracteres A-Z, a-z, 0-9, guion o guion bajo. Se usa como
+  // request_id de la reserva y da siempre el mismo orden_id
+  string idempotency_key = 5;
+  // metodo_pago solo viaja en el evento cuando se escribe OrdenCreada v2
+  optional string metodo_pago = 6;
+}
+
+// CrearOrdenResponse confirma la reserva y la publicación; no dice si el pago se aprobó
+message CrearOrdenResponse {
+  // orden_id es el UUID v3 de "orden:" + idempotency_key, igual a la clave del mensaje en Kafka
+  string orden_id = 1;
+  // estado vale ESTADO_ORDEN_PENDIENTE_PAGO cuando la llamada termina bien
+  EstadoOrden estado = 2;
+  // fecha es la del evento, ISO 8601 en UTC con milisegundos
+  string fecha = 3;
+  // topico, particion y offset indican dónde quedó escrito el evento
+  string topico = 4;
+  int32 particion = 5;
+  int64 offset = 6;
+  // version_esquema es la versión de OrdenCreada con la que se escribió
+  int32 version_esquema = 7;
+  // reserva_id es la reserva de Inventario; un reintento con la misma clave devuelve la misma
+  string reserva_id = 8;
+}
