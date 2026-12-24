@@ -9,7 +9,7 @@ Salidas de la terminal y capturas de Grafana, en el clúster local `ticketera-p6
 - La regla `TicketeraP95Alto`: `histogram_quantile(0.95, sum by (service, le) (rate(ticketera_request_duration_seconds_bucket[5m]))) > 0.5` durante `2m`. El umbral de 500 ms no es el definitivo.
 - `ghz` en un pod del clúster: 1 reserva por segundo a `inventario.ticketera:9090`, recorriendo los asientos de `servicios/inventario/fixtures/asientos.csv`. Órdenes corría con la versión de la práctica 3, sin trazas, así que las trazas empiezan en Inventario.
 
-Con lo del integrante 1 el ensayo se repite y estas capturas se reemplazan.
+El mismo día, con lo del integrante 1 ya en `develop`, el ensayo se repitió con las piezas definitivas: [ensayo completo](ensayo-local-completo-20261223.md). Estas capturas quedan como las del primer ensayo.
 
 | Prueba | Resultado |
 |---|---|

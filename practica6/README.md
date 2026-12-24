@@ -111,12 +111,12 @@ El diagnóstico se hace en Grafana: la alerta o el dashboard señalan el servici
 
 | Escenario | Qué se ve en Grafana | Corrección | Ensayado |
 |---|---|---|---|
-| Falla escondida en Inventario | p95 o errores arriba en `ticketera-servicios`; un span lento o en rojo; log `WARN` con `FALLA_LATENCIA` o `FALLA_TASA_ERRORES` | `scripts/fallas.sh latencia inventario 0s` o `errores inventario 0` | 23/12, [evidencia](docs/evidencias/diagnostico-guiado-20261223.md) |
+| Falla escondida en Inventario | p95 o errores arriba en `ticketera-servicios`; un span lento o en rojo; log `WARN` con `FALLA_LATENCIA` o `FALLA_TASA_ERRORES` | `scripts/fallas.sh latencia inventario 0s` o `errores inventario 0` | 23/12, [primer ensayo](docs/evidencias/diagnostico-guiado-20261223.md) y [con el stack definitivo](docs/evidencias/ensayo-local-completo-20261223.md#latencia-en-inventario) |
 | Fuente de datos borrada | Paneles sin datos y `Data source not found`; el datasource falta en la lista | `scripts/datasources.sh restaurar` | 23/12, [evidencia](docs/evidencias/diagnostico-guiado-20261223.md#3-fuente-de-datos-borrada) |
-| Collector detenido | Ninguna traza nueva de ningún servicio; `up{job="otel-collector"}` en 0 | `scripts/fallas.sh collector-restaurar` | 22/12, [evidencia](docs/evidencias/ensayo-trazas-kafka-20261222.md#collector-detenido) |
-| Endpoint OTLP equivocado | Falta el tramo de un servicio; sus logs dicen que no pudo exportar | `scripts/fallas.sh otlp-restaurar <servicio>` | Pagos el 22/12 y Inventario el 23/12, [evidencia](docs/evidencias/logs-y-correlacion-20261223.md#7-endpoint-otlp-equivocado-en-inventario) |
-| ServiceMonitor con el selector cambiado | Un servicio sin series RED; su target desaparece y dispara `TicketeraServicioSinMetricas` | Restaurar el selector | Pendiente de ensayar en el clúster |
-| Ruta de Alertmanager rota | Regla en *Firing* sin notificación | Corregir la ruta o el receptor y repetir `scripts/instalar-metricas.sh` | Pendiente de ensayar en el clúster |
+| Collector detenido | Ninguna traza nueva de ningún servicio; `up{job="otel-collector"}` en 0 | `scripts/fallas.sh collector-restaurar` | 22/12, [evidencia](docs/evidencias/ensayo-trazas-kafka-20261222.md#collector-detenido); 23/12 con la alerta, [evidencia](docs/evidencias/ensayo-local-completo-20261223.md#collector-detenido) |
+| Endpoint OTLP equivocado | Falta el tramo de un servicio; sus logs dicen que no pudo exportar | `scripts/fallas.sh otlp-restaurar <servicio>` | Pagos el 22/12; Inventario y Órdenes el 23/12, [evidencia](docs/evidencias/logs-y-correlacion-20261223.md#7-endpoint-otlp-equivocado-en-inventario) y [evidencia](docs/evidencias/ensayo-local-completo-20261223.md#endpoint-otlp-equivocado-en-órdenes) |
+| ServiceMonitor con el selector cambiado | Un servicio sin series RED; su target desaparece y dispara `TicketeraServicioSinMetricas` | Volver a aplicar `observabilidad/prometheus/servicemonitors.yaml` | 23/12, [evidencia](docs/evidencias/ensayo-local-completo-20261223.md#selector-del-servicemonitor-cambiado) |
+| Ruta de Alertmanager rota | Regla en *Firing* sin notificación | Corregir la ruta o el receptor y repetir `scripts/instalar-metricas.sh` | 23/12, [evidencia](docs/evidencias/ensayo-local-completo-20261223.md#ruta-de-alertmanager-rota) |
 
 ## Matriz de decisiones técnicas
 
@@ -144,6 +144,8 @@ scripts/generar-trafico.sh iniciar      # 1 compra por segundo durante 30 minuto
 scripts/verificar.sh                    # targets, reglas, Alertmanager, métricas, lag y órdenes
 ```
 
+Lo que pide el equipo, medido en el [ensayo completo](docs/evidencias/ensayo-local-completo-20261223.md): Linux con Docker (no Podman), unos 6 GB de RAM libres (el nodo usa 4,5 GB con todo y el tráfico), unos 20 GB de disco libres y conexión a Internet la primera vez, para descargar las imágenes y los charts. `levantar.sh` tardó 10 min 23 s con las imágenes de los servicios en caché; la primera vez, construirlas suma unos 6 minutos.
+
 `levantar.sh` instala también el kube-prometheus-stack (Prometheus, Alertmanager y Grafana) con `scripts/instalar-metricas.sh`, y para eso necesita `GRAFANA_ADMIN_PASSWORD`: se copia `.env.example` a `.env` y se completa ([métricas y alertas, sección 1](docs/metricas-y-alertas.md#1-instalación)). Para apagar sin perder nada: `docker stop ticketera-p6-control-plane`; para volver, `scripts/crear-cluster.sh`.
 
 ## Documentos
@@ -162,20 +164,21 @@ Evidencia:
 - [Trazas y Kafka, 22/12](docs/evidencias/ensayo-trazas-kafka-20261222.md)
 - [Diagnóstico guiado, 23/12](docs/evidencias/diagnostico-guiado-20261223.md): 14 capturas de Grafana
 - [Logs, cardinalidad y correlación, 23/12](docs/evidencias/logs-y-correlacion-20261223.md): 2 capturas de Grafana
+- [Ensayo completo con el stack definitivo, 23/12](docs/evidencias/ensayo-local-completo-20261223.md): levantar desde cero, verificación, las siete fallas con su alerta y su notificación, y el cambio de estrategia de Inventario
 
 ## Estado de la entrega
 
 | Entregable | Estado |
 |---|---|
 | Inventario y Pagos instrumentados | Listos |
-| Órdenes instrumentado y generador de tráfico | Listos; falta el ensayo en el clúster |
+| Órdenes instrumentado y generador de tráfico | Listos; ensayados en el clúster el 23/12 |
 | Values de Helm de Loki, Alloy, Jaeger, el Collector y Strimzi; configuración del Collector y de Alloy | Listos |
 | Values del kube-prometheus-stack | Listos |
 | ServiceMonitors | Listos |
-| PrometheusRule y Alertmanager | Listos; falta probar el envío al canal en el clúster |
+| PrometheusRule y Alertmanager | Listos; las cinco alertas dispararon y notificaron en el clúster con un receptor falso de Discord (23/12). Falta el envío a un canal real, con las credenciales del grupo |
 | Dashboards en JSON y datasources como código | Listos |
 | Diagrama del flujo de señales y catálogo de métricas | Listos |
-| Evidencia del diagnóstico guiado | Ensayado con piezas provisionales; falta repetirlo con las definitivas |
+| Evidencia del diagnóstico guiado | Lista; repetida con el stack definitivo el 23/12 |
 | Matriz de decisiones técnicas | Lista |
 | Pull Requests y tag `v1.0.0` | PRs en curso; el tag va al final |
 
