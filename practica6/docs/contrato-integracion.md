@@ -65,6 +65,20 @@ Los tres Services tienen las etiquetas `app.kubernetes.io/part-of: ticketera` y 
 
 El ServiceMonitor necesita `honorLabels: true`. Las métricas ya traen la etiqueta `service`; sin esa opción Prometheus la renombra a `exported_service`.
 
+### Órdenes
+
+Órdenes parte de `practica3/producer` y está en `servicios/ordenes`. Detalle: [servicios/ordenes/README.md](../servicios/ordenes/README.md).
+
+| Dato | Valor |
+|---|---|
+| Método | `ticketera.v1.OrdenesService/CrearOrden` en `ordenes.ticketera:50051`; salud gRPC estándar en el mismo puerto |
+| Asiento | El campo `asiento` conserva el nombre y acepta el `asiento_id` de Inventario (1 a 64 caracteres `A-Z`, `a-z`, `0-9` o `-`) |
+| Respuesta | La de la práctica 3 más `reserva_id` (campo 8) |
+| Inventario | `INVENTARIO_ADDR` (`inventario:9090`) y plazo `INVENTARIO_PLAZO` (`5s`), holgado para que una latencia inyectada se vea como latencia |
+| Orden de los pasos | Reserva y, solo si reservó, publica. Un error de Inventario se devuelve con el mismo estado y sus detalles, sin publicar |
+| Kafka caído | `UNAVAILABLE`; el reintento con la misma `idempotency_key` recibe la misma reserva y el mismo `ordenId` |
+| `ConfirmarReserva` | Órdenes no la llama; la reserva vence a los 10 minutos |
+
 ## 3. Kafka
 
 | Dato | Valor |
@@ -96,7 +110,7 @@ Los SDK de Go y de Java leen estas variables, que ya están en los manifiestos:
 | `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | `parentbased_traceidratio`, `1.0` | ConfigMap |
 | `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | `none` | ConfigMap |
 
-Lo que Órdenes debe cumplir para que la compra sea una sola traza: el span `PRODUCER` del envío tiene que estar activo cuando se escribe el header, y tiene que ser descendiente del span de `CrearOrden`.
+Lo que Órdenes debe cumplir para que la compra sea una sola traza: el span `PRODUCER` del envío tiene que estar activo cuando se escribe el header, y tiene que ser descendiente del span de `CrearOrden`. Así queda: `SERVER` `ticketera.v1.OrdenesService/CrearOrden`, su hijo manual `ordenes.crear_orden`, y debajo de ese el `CLIENT` `ticketera.v1.InventarioService/ReservarAsiento` y el `PRODUCER` `send ordenes.creadas`.
 
 ## 5. Métricas
 
@@ -113,9 +127,22 @@ Lo que Órdenes debe cumplir para que la compra sea una sola traza: el span `PRO
 | `kafka_consumergroup_lag` | gauge | `consumergroup`, `topic`, `partition` | Kafka Exporter |
 
 - `method`: el método gRPC sin el paquete (`CrearOrden`, `ReservarAsiento`). Pagos usa solo `ProcesarOrden`.
-- `code`: los códigos de gRPC en mayúsculas. **Todo lo que no es `OK` es un error.** Eso incluye el asiento ocupado de Inventario (`FAILED_PRECONDITION`): el generador de tráfico tiene que pedir asientos libres para no disparar la alerta de errores. `ticketera_reservations_total` separa ese rechazo (`unavailable`) de las fallas (`error`).
+- `code`: los códigos de gRPC en mayúsculas. **Todo lo que no es `OK` es un error.** Eso incluye el asiento ocupado de Inventario (`FAILED_PRECONDITION`): el generador de tráfico tiene que pedir asientos libres para no disparar la alerta de errores. Por eso `scripts/generar-trafico.sh` recorre en orden `servicios/inventario/fixtures/asientos.csv` a 1 compra por segundo, y la vuelta completa tarda más que una reserva. `ticketera_reservations_total` separa ese rechazo (`unavailable`) de las fallas (`error`).
 - Buckets, en segundos e iguales en los tres: `0.005 0.01 0.025 0.05 0.1 0.25 0.5 1 2.5 5 10`.
 - Ninguna etiqueta lleva ids de usuario, orden, asiento o traza.
+- La llamada de Órdenes a Inventario no se cuenta en Órdenes: `ReservarAsiento` solo aparece con `service="inventario"`.
+
+Prometheus, Alertmanager y Grafana son el kube-prometheus-stack 96.9.3 con el release `kube-prometheus-stack`, instalado con `scripts/instalar-metricas.sh`. Alertas, todas con `sistema: ticketera` y la anotación `dashboard`:
+
+| Alerta | Condición |
+|---|---|
+| `TicketeraErroresAltos` | errores sobre el 5 % durante 5 minutos, por servicio |
+| `TicketeraP95Alto` | p95 sobre 0.5 s durante 2 minutos, por servicio |
+| `TicketeraPodReiniciandose` | algún reinicio en `ticketera`, `kafka` u `observability` en los últimos 10 minutos |
+| `TicketeraServicioSinMetricas` | target de un servicio abajo o ausente durante 2 minutos |
+| `TicketeraCollectorCaido` | target `otel-collector` abajo o ausente durante 2 minutos |
+
+Reglas, canales y verificación: [métricas y alertas](metricas-y-alertas.md).
 
 Consultas listas para el dashboard y las alertas:
 
@@ -149,7 +176,7 @@ Alloy toma las etiquetas de Loki así: `namespace` del pod, `app` de `app.kubern
 
 Fuentes de datos de Grafana, con estos UID: `prometheus`, `loki`, `jaeger` y `alertmanager`. URL de Jaeger: `http://jaeger.observability:16686`. La etiqueta `app` de Loki es el `service.name` de cada servicio; el salto de traza a logs busca el `trace_id` en `{namespace="ticketera"}`, así que trae los logs de todos los servicios de la traza.
 
-Los datasources y los dashboards (`ticketera-servicios`, `ticketera-kubernetes` y `ticketera-negocio`) están como código en [`observabilidad/grafana/`](../observabilidad/grafana/): ConfigMaps que carga el sidecar del Grafana del kube-prometheus-stack. El stack se instala con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml`, que apaga los datasources de Prometheus y Alertmanager que trae el chart; `datasources.yaml` los define con los mismos UID. Enlace para las alertas: `/d/ticketera-servicios?var-service=<servicio>`.
+Los datasources y los dashboards (`ticketera-servicios`, `ticketera-kubernetes` y `ticketera-negocio`) están como código en [`observabilidad/grafana/`](../observabilidad/grafana/): ConfigMaps que carga el sidecar del Grafana del kube-prometheus-stack. El stack se instala con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml`, que apaga los datasources de Prometheus y Alertmanager que trae el chart; `datasources.yaml` los define con los mismos UID. Enlace para las alertas: `/d/ticketera-servicios?var-service=<servicio>`; la notificación le antepone `GRAFANA_URL` (`http://localhost:3000` por defecto).
 
 ## 7. Fallas controladas
 
@@ -158,7 +185,7 @@ Los datasources y los dashboards (`ticketera-servicios`, `ticketera-kubernetes` 
 | `FALLA_LATENCIA` | duración: `800ms`, `2s` | `0s` | Espera antes de la operación de negocio |
 | `FALLA_TASA_ERRORES` | número de 0 a 1 | `0` | Fracción de peticiones que falla |
 
-Go y Spring leen el mismo formato de duración. Cada falla provocada escribe un log `WARN` con su `trace_id`; ese log explica la causa durante el diagnóstico. En Inventario las dos se aplican en `ReservarAsiento`, dentro del span `inventario.reservar_asiento`, y el error provocado es `INTERNAL` con razón `FALLA_CONTROLADA`. Se cambian con [`scripts/fallas.sh`](../scripts/fallas.sh).
+Go y Spring leen el mismo formato de duración. Cada falla provocada escribe un log `WARN` con su `trace_id`; ese log explica la causa durante el diagnóstico. En Inventario las dos se aplican en `ReservarAsiento`, dentro del span `inventario.reservar_asiento`, y el error provocado es `INTERNAL` con razón `FALLA_CONTROLADA`. En Órdenes se aplican en `CrearOrden`, dentro de `ordenes.crear_orden` y antes de reservar, con el mismo error. Se cambian con [`scripts/fallas.sh`](../scripts/fallas.sh).
 
 Para probar Pagos sin tocar variables: un `monto` mayor que `10000000` sale rechazado, y una `idempotencyKey` que empieza con `falla-cobro-x-` agota los intentos y va a la DLQ. La letra importa: con un dígito después de `falla-cobro-`, el cobro falla solo esa cantidad de veces.
 
@@ -166,8 +193,6 @@ Para probar Pagos sin tocar variables: un `monto` mayor que `10000000` sale rech
 
 | Tema | Propuesta | Con quién |
 |---|---|---|
-| Nombre de la variable con la dirección de Inventario | `INVENTARIO_ADDR`, hoy `inventario:9090` | Integrante 1 |
-| Release de kube-prometheus-stack | `kube-prometheus-stack`: los ServiceMonitor llevan `release: kube-prometheus-stack` | Integrante 1 |
-| Base de Órdenes | `practica3/producer`, copiado a `servicios/ordenes` | Integrante 1 |
-| Grafana en el kube-prometheus-stack | Instalarlo con `-f observabilidad/grafana/values-kube-prometheus-stack.yaml` y los ServiceMonitor de los servicios con `honorLabels: true` | Integrantes 1 y 2 |
-| Umbral de p95 | Medirlo con el tráfico real | Integrante 1 |
+| Umbral de p95 | 0.5 s en `TicketeraP95Alto`; confirmarlo con la línea base del tráfico real en el clúster | Equipo |
+
+Quedó acordado y ya está en las secciones de arriba: `INVENTARIO_ADDR`, el release `kube-prometheus-stack`, Órdenes desde `practica3/producer` y el Grafana del stack con los dos archivos de values y `honorLabels: true`.
