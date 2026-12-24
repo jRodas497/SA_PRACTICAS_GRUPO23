@@ -1,0 +1,13 @@
+# Configuración cuando no hay CANAL_ALERTAS: las alertas se ven en Alertmanager y en Grafana, pero no salen a ningún lado
+route:
+  receiver: nulo
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: nulo
+
+templates:
+  - /etc/alertmanager/config/*.tmpl

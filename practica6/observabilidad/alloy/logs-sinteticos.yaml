@@ -1,0 +1,56 @@
+# Emisor de logs sintéticos para probar Alloy y Loki sin los servicios reales.
+# Cada 5 s escribe líneas JSON con level en mayúsculas y minúsculas, trace_id y span_id, y una línea de texto plano.
+#   kubectl apply -f observabilidad/alloy/logs-sinteticos.yaml
+#   kubectl delete -f observabilidad/alloy/logs-sinteticos.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logs-sinteticos
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: logs-sinteticos
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: logs-sinteticos
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: logs-sinteticos
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: emisor
+          image: busybox:1.37
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              n=0
+              while true; do
+                n=$((n + 1))
+                traza=$(tr -dc 0-9a-f < /dev/urandom | head -c 32)
+                span=$(echo "$traza" | cut -c1-16)
+                echo "{\"level\":\"INFO\",\"service\":\"logs-sinteticos\",\"message\":\"compra simulada $n\",\"trace_id\":\"$traza\",\"span_id\":\"$span\",\"asiento_id\":\"A-$n\"}"
+                echo "{\"level\":\"warning\",\"service\":\"logs-sinteticos\",\"message\":\"latencia simulada $n\",\"trace_id\":\"$traza\",\"span_id\":\"$span\"}"
+                if [ $((n % 3)) -eq 0 ]; then
+                  echo "{\"level\":\"ERROR\",\"service\":\"logs-sinteticos\",\"message\":\"error simulado $n\",\"trace_id\":\"$traza\",\"span_id\":\"$span\"}"
+                fi
+                echo "línea de texto plano $n, sin JSON"
+                sleep 5
+              done
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

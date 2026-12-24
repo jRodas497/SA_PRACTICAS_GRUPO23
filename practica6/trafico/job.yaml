@@ -1,0 +1,59 @@
+# Job de k6 que genera las compras dentro del clúster. scripts/generar-trafico.sh reemplaza __TASA__ y __DURACION__
+# y crea antes el ConfigMap trafico-k6 con el script, el proto de Órdenes y el CSV de asientos
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: trafico-compras
+  namespace: ticketera
+  labels:
+    app.kubernetes.io/name: trafico
+    app.kubernetes.io/part-of: ticketera
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: trafico
+        app.kubernetes.io/part-of: ticketera
+    spec:
+      restartPolicy: Never
+      # Usuario sin privilegios de la imagen de k6
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 12345
+        runAsGroup: 12345
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: k6
+          # Versión fija, la misma que se usa para k6 inspect; generar-trafico.sh la carga en el nodo
+          image: grafana/k6:2.4.0
+          imagePullPolicy: IfNotPresent
+          args: ["run", "--no-usage-report", "/trafico/compras.js"]
+          env:
+            - name: TASA
+              value: "__TASA__"
+            - name: DURACION
+              value: "__DURACION__"
+            - name: ORDENES_ADDR
+              value: ordenes.ticketera:50051
+          volumeMounts:
+            - name: trafico
+              mountPath: /trafico
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: trafico
+          configMap:
+            name: trafico-k6

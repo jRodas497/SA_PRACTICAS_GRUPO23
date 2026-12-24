@@ -1,0 +1,15 @@
+# Grafana del kube-prometheus-stack preparado para los datasources y dashboards de esta carpeta. Se agrega a los values
+# del stack, sin reemplazarlos:
+#   helm upgrade --install kube-prometheus-stack ... -f <values del stack> -f observabilidad/grafana/values-kube-prometheus-stack.yaml
+grafana:
+  sidecar:
+    datasources:
+      enabled: true
+      label: grafana_datasource
+      labelValue: "1"
+      # Sin el Prometheus que crea el chart: el de datasources.yaml usa el mismo UID, prometheus
+      defaultDatasourceEnabled: false
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"

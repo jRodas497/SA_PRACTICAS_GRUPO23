@@ -54,11 +54,11 @@ Fuente editable: [docs/diagramas/despliegue.drawio](docs/diagramas/despliegue.dr
 
 | Demostración | Estado |
 |---|---|
-| 1. Un cambio en `develop` llega solo a staging | Pendiente de ejecutar en Jenkins |
-| 2. Un merge a `main` llega a producción con aprobación | Pendiente de ejecutar en Jenkins |
-| 3. Una prueba rota detiene el pipeline | Ensayada en local; pendiente en Jenkins |
-| 4. Una imagen que no pasa la readiness se revierte sola | Rollback ensayado con Helm el 20/12; pendiente con el pipeline |
-| 5. Rollback manual | Ensayado con Helm el 20/12; pendiente sobre revisiones del pipeline |
+| 1. Un cambio en `develop` llega solo a staging | Hecha en Jenkins: `develop` #10, staging de la revisión 4 a la 5 |
+| 2. Un merge a `main` llega a producción con aprobación | Hecha en Jenkins: `main` #4, producción de la revisión 3 a la 4 con aprobación |
+| 3. Una prueba rota detiene el pipeline | Hecha en Jenkins: `develop` #6, falla una prueba y se omiten las etapas siguientes |
+| 4. Una imagen que no pasa la readiness se revierte sola | Hecha en Jenkins: `develop` #8 y `main` #2, rollback automático en staging y en producción |
+| 5. Rollback manual | Hecha: `helm rollback` en producción de la revisión 5 a la 6 (`Rollback to 4`) |
 
 Pasos y resultados: [docs/demostraciones.md](docs/demostraciones.md).
 

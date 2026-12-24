@@ -9,8 +9,14 @@ metadata:
     app.kubernetes.io/part-of: ticketera
 spec:
   replicas: 1
+  # El pod nuevo atiende antes de que se apague el viejo: cada cambio de fallas.sh reinicia Inventario, y con Recreate
+  # Órdenes perdía unas 30 compras por reinicio (DEADLINE_EXCEEDED y UNAVAILABLE). La siembra y la migración son
+  # idempotentes, así que dos pods pueden convivir durante el cambio
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: inventario
@@ -67,6 +73,11 @@ spec:
         - name: inventario
           image: ticketera/inventario:p6
           imagePullPolicy: IfNotPresent
+          # Espera a que el Service deje de mandarle llamadas antes de apagar el servidor gRPC
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           ports:
             - name: grpc
               containerPort: 9090
@@ -104,6 +115,12 @@ spec:
               value: inventario
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: http://otel-collector.observability:4317
+            # Sin Keycloak: ReservarAsiento no pide JWT y toma el comprador de la metadata x-comprador-id
+            - name: TICKETERA_SEGURIDAD_HABILITADA
+              value: "false"
+            # Nadie consume los eventos de Inventario en esta práctica: quedan en la Outbox, sin conectarse a Kafka
+            - name: TICKETERA_EVENTOS_HABILITADO
+              value: "false"
             # Fallas controladas: apagadas. Las cambia scripts/fallas.sh
             - name: FALLA_LATENCIA
               value: "0s"

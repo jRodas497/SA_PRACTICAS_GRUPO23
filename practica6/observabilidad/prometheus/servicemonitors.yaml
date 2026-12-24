@@ -1,0 +1,58 @@
+# ServiceMonitor de Órdenes, Inventario y Pagos. honorLabels conserva la etiqueta service que ponen los servicios;
+# sin eso Prometheus la renombra a exported_service
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ordenes
+  namespace: ticketera
+  labels:
+    release: kube-prometheus-stack
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: ticketera
+      app.kubernetes.io/name: ordenes
+  endpoints:
+    - port: metricas
+      path: /actuator/prometheus
+      interval: 15s
+      honorLabels: true
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: inventario
+  namespace: ticketera
+  labels:
+    release: kube-prometheus-stack
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: ticketera
+      app.kubernetes.io/name: inventario
+  endpoints:
+    - port: metricas
+      path: /actuator/prometheus
+      interval: 15s
+      honorLabels: true
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: pagos
+  namespace: ticketera
+  labels:
+    release: kube-prometheus-stack
+    app.kubernetes.io/part-of: ticketera
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: ticketera
+      app.kubernetes.io/name: pagos
+  endpoints:
+    - port: metricas
+      path: /metrics
+      interval: 15s
+      honorLabels: true

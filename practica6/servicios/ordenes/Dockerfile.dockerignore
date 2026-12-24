@@ -1,0 +1,10 @@
+# Contexto practica6/: solo entra lo que necesita la compilación de Órdenes
+*
+!schemas/OrdenCreada-v1.avsc
+!schemas/OrdenCreada-v2.avsc
+!servicios/inventario/proto/
+!servicios/ordenes/mvnw
+!servicios/ordenes/.mvn/
+!servicios/ordenes/pom.xml
+!servicios/ordenes/proto/
+!servicios/ordenes/src/main/

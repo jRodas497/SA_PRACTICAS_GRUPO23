@@ -1,0 +1,13 @@
+{{/* Plantillas de las notificaciones de la ticketera. ticketera.grafana_url la define grafana-url.tmpl, que genera scripts/instalar-metricas.sh con GRAFANA_URL */}}
+
+{{/* ticketera.titulo resume el grupo: estado, cantidad, alerta y servicio */}}
+{{ define "ticketera.titulo" }}[{{ if eq .Status "firing" }}ACTIVA: {{ .Alerts.Firing | len }}{{ else }}RESUELTA{{ end }}] {{ .CommonLabels.alertname }}{{ with .CommonLabels.service }} en {{ . }}{{ end }}{{ end }}
+
+{{/* ticketera.mensaje lista cada alerta del grupo con su descripción y el enlace al dashboard */}}
+{{ define "ticketera.mensaje" }}{{ range .Alerts }}{{ if eq .Status "firing" }}Activa{{ else }}Resuelta{{ end }}: {{ .Annotations.summary }}
+{{ .Annotations.description }}
+Dashboard: {{ template "ticketera.grafana_url" }}{{ .Annotations.dashboard }}
+{{ with .Annotations.dashboard_kubernetes }}Pods: {{ template "ticketera.grafana_url" }}{{ . }}
+{{ end }}Desde: {{ .StartsAt.Format "2006-01-02 15:04:05 MST" }}
+
+{{ end }}{{ end }}
