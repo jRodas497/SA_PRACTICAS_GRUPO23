@@ -1,0 +1,206 @@
+# Pruebas de reglas.yaml con promtool test rules, un caso por alerta y los casos que no deben disparar
+rule_files:
+  - reglas.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # Pagos con 1 de cada 11 llamadas en error dispara; Inventario con 1 % no
+  - interval: 1m
+    input_series:
+      - series: 'ticketera_requests_total{service="pagos", method="ProcesarOrden", code="OK"}'
+        values: '0+10x20'
+      - series: 'ticketera_requests_total{service="pagos", method="ProcesarOrden", code="INTERNAL"}'
+        values: '0+1x20'
+      - series: 'ticketera_requests_total{service="inventario", method="ReservarAsiento", code="OK"}'
+        values: '0+99x20'
+      - series: 'ticketera_requests_total{service="inventario", method="ReservarAsiento", code="FAILED_PRECONDITION"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TicketeraErroresAltos
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: TicketeraErroresAltos
+        exp_alerts:
+          - exp_labels:
+              service: pagos
+              severity: critical
+              sistema: ticketera
+            exp_annotations:
+              summary: "Errores altos en pagos"
+              description: "9.091% de las llamadas de pagos terminan con un código distinto de OK (umbral: 5 % durante 5 minutos)."
+              dashboard: "/d/ticketera-servicios?var-service=pagos"
+
+  # Órdenes con el 80 % de las llamadas entre 0.5 y 1 s dispara a los 2 minutos; Inventario rápido no
+  - interval: 1m
+    input_series:
+      - series: 'ticketera_request_duration_seconds_bucket{service="ordenes", method="CrearOrden", code="OK", le="0.25"}'
+        values: '0+10x20'
+      - series: 'ticketera_request_duration_seconds_bucket{service="ordenes", method="CrearOrden", code="OK", le="0.5"}'
+        values: '0+20x20'
+      - series: 'ticketera_request_duration_seconds_bucket{service="ordenes", method="CrearOrden", code="OK", le="1"}'
+        values: '0+100x20'
+      - series: 'ticketera_request_duration_seconds_bucket{service="ordenes", method="CrearOrden", code="OK", le="+Inf"}'
+        values: '0+100x20'
+      - series: 'ticketera_request_duration_seconds_bucket{service="inventario", method="ReservarAsiento", code="OK", le="0.025"}'
+        values: '0+100x20'
+      - series: 'ticketera_request_duration_seconds_bucket{service="inventario", method="ReservarAsiento", code="OK", le="+Inf"}'
+        values: '0+100x20'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TicketeraP95Alto
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: TicketeraP95Alto
+        exp_alerts:
+          - exp_labels:
+              service: ordenes
+              severity: warning
+              sistema: ticketera
+            exp_annotations:
+              summary: "Latencia p95 alta en ordenes"
+              description: "El p95 de ordenes es 968.8ms y el umbral es 500 ms durante 2 minutos."
+              dashboard: "/d/ticketera-servicios?var-service=ordenes"
+
+  # Un reinicio de Inventario y uno del broker; el contenedor que no se reinicia no aparece
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="ticketera", pod="inventario-6f8b9c-x2v4q", container="inventario"}'
+        values: '0x5 1x10'
+      - series: 'kube_pod_container_status_restarts_total{namespace="kafka", pod="ticketera-broker-0", container="kafka"}'
+        values: '0x5 1x10'
+      - series: 'kube_pod_container_status_restarts_total{namespace="ticketera", pod="pagos-5d7c8b-k9z2m", container="pagos"}'
+        values: '0x15'
+      - series: 'kube_pod_container_status_restarts_total{namespace="default", pod="otro-0", container="otro"}'
+        values: '0x5 1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TicketeraPodReiniciandose
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: TicketeraPodReiniciandose
+        exp_alerts:
+          - exp_labels:
+              namespace: ticketera
+              pod: inventario-6f8b9c-x2v4q
+              container: inventario
+              service: inventario
+              severity: warning
+              sistema: ticketera
+            exp_annotations:
+              summary: "El pod ticketera/inventario-6f8b9c-x2v4q se está reiniciando"
+              description: "Reinicios del contenedor inventario en los últimos 10 minutos: 1."
+              dashboard: "/d/ticketera-servicios?var-service=inventario"
+              dashboard_kubernetes: "/d/ticketera-kubernetes?var-namespace=ticketera&var-service=inventario"
+          - exp_labels:
+              namespace: kafka
+              pod: ticketera-broker-0
+              container: kafka
+              severity: warning
+              sistema: ticketera
+            exp_annotations:
+              summary: "El pod kafka/ticketera-broker-0 se está reiniciando"
+              description: "Reinicios del contenedor kafka en los últimos 10 minutos: 1."
+              dashboard: "/d/ticketera-servicios?var-service=$__all"
+              dashboard_kubernetes: "/d/ticketera-kubernetes?var-namespace=kafka&var-service=$__all"
+
+  # Órdenes arriba, Inventario con up 0 y Pagos sin target: disparan Inventario y Pagos
+  - interval: 1m
+    input_series:
+      - series: 'up{namespace="ticketera", job="ordenes", instance="10.244.0.10:8081"}'
+        values: '1x10'
+      - series: 'up{namespace="ticketera", job="inventario", instance="10.244.0.11:8081"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: TicketeraServicioSinMetricas
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: TicketeraServicioSinMetricas
+        exp_alerts:
+          - exp_labels:
+              service: inventario
+              severity: critical
+              sistema: ticketera
+            exp_annotations:
+              summary: "Prometheus no recibe métricas de inventario"
+              description: "El target de inventario está caído o desapareció (pod, Service o ServiceMonitor) hace más de 2 minutos."
+              dashboard: "/d/ticketera-servicios?var-service=inventario"
+          - exp_labels:
+              service: pagos
+              severity: critical
+              sistema: ticketera
+            exp_annotations:
+              summary: "Prometheus no recibe métricas de pagos"
+              description: "El target de pagos está caído o desapareció (pod, Service o ServiceMonitor) hace más de 2 minutos."
+              dashboard: "/d/ticketera-servicios?var-service=pagos"
+
+  # Órdenes que estaba arriba y cuyo target desaparece: absent dispara aunque ya no exista ninguna serie up
+  - interval: 1m
+    input_series:
+      - series: 'up{namespace="ticketera", job="ordenes", instance="10.244.0.10:8081"}'
+        values: '1x4 stale'
+      - series: 'up{namespace="ticketera", job="inventario", instance="10.244.0.11:8081"}'
+        values: '1x12'
+      - series: 'up{namespace="ticketera", job="pagos", instance="10.244.0.12:8081"}'
+        values: '1x12'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TicketeraServicioSinMetricas
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: TicketeraServicioSinMetricas
+        exp_alerts:
+          - exp_labels:
+              service: ordenes
+              severity: critical
+              sistema: ticketera
+            exp_annotations:
+              summary: "Prometheus no recibe métricas de ordenes"
+              description: "El target de ordenes está caído o desapareció (pod, Service o ServiceMonitor) hace más de 2 minutos."
+              dashboard: "/d/ticketera-servicios?var-service=ordenes"
+
+  # Collector con up 0
+  - interval: 1m
+    input_series:
+      - series: 'up{namespace="observability", job="otel-collector", instance="10.244.0.20:8888"}'
+        values: '1x2 0x10'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: TicketeraCollectorCaido
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: TicketeraCollectorCaido
+        exp_alerts: &collector_caido
+          - exp_labels:
+              service: otel-collector
+              severity: critical
+              sistema: ticketera
+            exp_annotations:
+              summary: "El Collector de OpenTelemetry no responde"
+              description: "Prometheus no logra raspar otel-collector o el target desapareció hace más de 2 minutos: las trazas de los tres servicios no llegan a Jaeger."
+              dashboard: "/d/ticketera-servicios?var-service=$__all"
+
+  # Collector cuyo target desaparece, por ejemplo al desinstalarlo
+  - interval: 1m
+    input_series:
+      - series: 'up{namespace="observability", job="otel-collector", instance="10.244.0.20:8888"}'
+        values: '1x2 stale'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: TicketeraCollectorCaido
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: TicketeraCollectorCaido
+        exp_alerts: *collector_caido
+
+  # Collector sano: nada dispara
+  - interval: 1m
+    input_series:
+      - series: 'up{namespace="observability", job="otel-collector", instance="10.244.0.20:8888"}'
+        values: '1x15'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TicketeraCollectorCaido
+        exp_alerts: []

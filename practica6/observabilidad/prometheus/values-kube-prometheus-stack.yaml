@@ -1,0 +1,84 @@
+# Values del kube-prometheus-stack 96.9.3 para el clúster kind de la práctica. scripts/instalar-metricas.sh los pasa
+# primero y después observabilidad/grafana/values-kube-prometheus-stack.yaml, que agrega lo de Grafana
+
+# Componentes del plano de control que kind no deja raspar desde fuera del nodo
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# Reglas por defecto de esos componentes y de Windows, que nunca tendrían datos
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+
+windowsMonitoring:
+  enabled: false
+
+# Node exporter sin montar la raíz del host, que falla en los nodos de kind
+prometheus-node-exporter:
+  hostRootFsMount:
+    enabled: false
+
+# Prometheus con retención corta y memoria acotada; toma ServiceMonitors y reglas con release: kube-prometheus-stack
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 24h
+    retentionSize: 2GB
+    serviceMonitorSelectorNilUsesHelmValues: true
+    ruleSelectorNilUsesHelmValues: true
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
+# Alertmanager con la configuración en un Secret que arma el script y las credenciales del canal montadas como archivos
+alertmanager:
+  alertmanagerSpec:
+    useExistingSecret: true
+    secrets:
+      - alertmanager-ticketera-canal
+    retention: 24h
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+# Operador y kube-state-metrics con memoria acotada
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# Usuario y contraseña de Grafana desde el Secret que crea el script con GRAFANA_ADMIN_PASSWORD
+grafana:
+  admin:
+    existingSecret: kube-prometheus-stack-grafana
+    userKey: admin-user
+    passwordKey: admin-password

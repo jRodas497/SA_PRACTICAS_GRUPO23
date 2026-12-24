@@ -1,0 +1,98 @@
+# Alertas de la ticketera en formato de reglas de Prometheus. scripts/instalar-metricas.sh las envuelve en un
+# PrometheusRule y reglas-test.yaml las prueba con promtool. Todas llevan sistema: ticketera, que es lo único
+# que Alertmanager manda al canal, y la anotación dashboard con la ruta relativa de Grafana
+groups:
+  # Tasa de errores y latencia, calculadas como en el contrato
+  - name: ticketera-servicios
+    rules:
+      - alert: TicketeraErroresAltos
+        expr: |
+          sum by (service) (rate(ticketera_requests_total{code!="OK"}[5m]))
+            / sum by (service) (rate(ticketera_requests_total[5m]))
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          sistema: ticketera
+        annotations:
+          summary: "Errores altos en {{ $labels.service }}"
+          description: "{{ $value | humanizePercentage }} de las llamadas de {{ $labels.service }} terminan con un código distinto de OK (umbral: 5 % durante 5 minutos)."
+          dashboard: "/d/ticketera-servicios?var-service={{ $labels.service }}"
+      - alert: TicketeraP95Alto
+        expr: |
+          histogram_quantile(0.95, sum by (service, le) (rate(ticketera_request_duration_seconds_bucket[5m])))
+          > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          sistema: ticketera
+        annotations:
+          summary: "Latencia p95 alta en {{ $labels.service }}"
+          description: "El p95 de {{ $labels.service }} es {{ $value | humanizeDuration }} y el umbral es 500 ms durante 2 minutos."
+          dashboard: "/d/ticketera-servicios?var-service={{ $labels.service }}"
+
+  # Pods que se reinician en los tres namespaces de la práctica; service sale del nombre del pod cuando es uno de los servicios
+  - name: ticketera-pods
+    rules:
+      - alert: TicketeraPodReiniciandose
+        expr: |
+          label_replace(
+            increase(kube_pod_container_status_restarts_total{namespace=~"ticketera|kafka|observability"}[10m]) > 0,
+            "service", "$1", "pod", "(ordenes|inventario|pagos)-.*"
+          )
+        labels:
+          severity: warning
+          sistema: ticketera
+        annotations:
+          summary: "El pod {{ $labels.namespace }}/{{ $labels.pod }} se está reiniciando"
+          description: "Reinicios del contenedor {{ $labels.container }} en los últimos 10 minutos: {{ $value | humanize }}."
+          dashboard: "/d/ticketera-servicios?var-service={{ with $labels.service }}{{ . }}{{ else }}$__all{{ end }}"
+          dashboard_kubernetes: "/d/ticketera-kubernetes?var-namespace={{ $labels.namespace }}&var-service={{ with $labels.service }}{{ . }}{{ else }}$__all{{ end }}"
+
+  # Targets caídos o que ya no existen: absent cubre las dos cosas, up == 0 solo la primera
+  - name: ticketera-targets
+    rules:
+      - alert: TicketeraServicioSinMetricas
+        expr: absent(up{namespace="ticketera", job="ordenes"} == 1)
+        for: 2m
+        labels:
+          service: ordenes
+          severity: critical
+          sistema: ticketera
+        annotations:
+          summary: "Prometheus no recibe métricas de ordenes"
+          description: "El target de ordenes está caído o desapareció (pod, Service o ServiceMonitor) hace más de 2 minutos."
+          dashboard: "/d/ticketera-servicios?var-service=ordenes"
+      - alert: TicketeraServicioSinMetricas
+        expr: absent(up{namespace="ticketera", job="inventario"} == 1)
+        for: 2m
+        labels:
+          service: inventario
+          severity: critical
+          sistema: ticketera
+        annotations:
+          summary: "Prometheus no recibe métricas de inventario"
+          description: "El target de inventario está caído o desapareció (pod, Service o ServiceMonitor) hace más de 2 minutos."
+          dashboard: "/d/ticketera-servicios?var-service=inventario"
+      - alert: TicketeraServicioSinMetricas
+        expr: absent(up{namespace="ticketera", job="pagos"} == 1)
+        for: 2m
+        labels:
+          service: pagos
+          severity: critical
+          sistema: ticketera
+        annotations:
+          summary: "Prometheus no recibe métricas de pagos"
+          description: "El target de pagos está caído o desapareció (pod, Service o ServiceMonitor) hace más de 2 minutos."
+          dashboard: "/d/ticketera-servicios?var-service=pagos"
+      - alert: TicketeraCollectorCaido
+        expr: absent(up{namespace="observability", job="otel-collector"} == 1)
+        for: 2m
+        labels:
+          service: otel-collector
+          severity: critical
+          sistema: ticketera
+        annotations:
+          summary: "El Collector de OpenTelemetry no responde"
+          description: "Prometheus no logra raspar otel-collector o el target desapareció hace más de 2 minutos: las trazas de los tres servicios no llegan a Jaeger."
+          dashboard: "/d/ticketera-servicios?var-service=$__all"

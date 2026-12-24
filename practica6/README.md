@@ -30,11 +30,11 @@ Esta práctica instrumenta los tres servicios con las tres señales: métricas R
 | | Órdenes | Inventario | Pagos |
 |---|---|---|---|
 | Responsable | Integrante 1 | Integrante 2 | Integrante 3 |
-| Lenguaje | Java | Java 21, Spring Boot | Go |
+| Lenguaje | Java 21, Spring Boot | Java 21, Spring Boot | Go |
 | Recibe | gRPC `CrearOrden`, :50051 | gRPC `ReservarAsiento`, :9090 | Kafka, tópico `ordenes.creadas` |
 | Métricas | :8081 `/actuator/prometheus` | :8081 `/actuator/prometheus` | :8081 `/metrics` |
-| Span manual | Lo define el integrante 1 | `inventario.reservar_asiento` | `cobrar orden` |
-| Detalle | Pendiente | [servicios/inventario/README.md](servicios/inventario/README.md) | [servicios/pagos/README.md](servicios/pagos/README.md) |
+| Span manual | `ordenes.crear_orden` | `inventario.reservar_asiento` | `cobrar orden` |
+| Detalle | [servicios/ordenes/README.md](servicios/ordenes/README.md) | [servicios/inventario/README.md](servicios/inventario/README.md) | [servicios/pagos/README.md](servicios/pagos/README.md) |
 
 Los tres corren en el namespace `ticketera`; Kafka en `kafka`; Prometheus, Alertmanager, Grafana, Loki, Alloy, el Collector y Jaeger en `observability`. Nombres, puertos y formatos compartidos: [contrato de integración](docs/contrato-integracion.md).
 
@@ -103,7 +103,7 @@ Tres dashboards, cargados como código desde [`observabilidad/grafana/`](observa
 
 ## Alertas
 
-Tres reglas en una PrometheusRule: errores sobre el 5 % durante 5 minutos, p95 sobre el umbral y reinicios de pods. Alertmanager las agrupa y las envía al canal del grupo, con el enlace al dashboard. Las reglas, la configuración de Alertmanager y su evidencia son del integrante 1 (T05 y T06), y todavía no están en `develop`.
+Cinco alertas en la PrometheusRule `ticketera`: errores sobre el 5 % durante 5 minutos, p95 sobre 0.5 s durante 2 minutos, pods que se reinician, un servicio sin métricas y el Collector caído. Las dos últimas también disparan cuando el target desaparece, no solo con `up` en 0. Alertmanager las agrupa por alerta y servicio y manda solo las de la ticketera al canal elegido (Discord, Telegram o correo), con el enlace al dashboard. Reglas, canales, tráfico y verificación: [métricas y alertas](docs/metricas-y-alertas.md).
 
 ## Diagnóstico guiado y troubleshooting
 
@@ -115,8 +115,8 @@ El diagnóstico se hace en Grafana: la alerta o el dashboard señalan el servici
 | Fuente de datos borrada | Paneles sin datos y `Data source not found`; el datasource falta en la lista | `scripts/datasources.sh restaurar` | 23/12, [evidencia](docs/evidencias/diagnostico-guiado-20261223.md#3-fuente-de-datos-borrada) |
 | Collector detenido | Ninguna traza nueva de ningún servicio; `up{job="otel-collector"}` en 0 | `scripts/fallas.sh collector-restaurar` | 22/12, [evidencia](docs/evidencias/ensayo-trazas-kafka-20261222.md#collector-detenido) |
 | Endpoint OTLP equivocado | Falta el tramo de un servicio; sus logs dicen que no pudo exportar | `scripts/fallas.sh otlp-restaurar <servicio>` | Pagos el 22/12 y Inventario el 23/12, [evidencia](docs/evidencias/logs-y-correlacion-20261223.md#7-endpoint-otlp-equivocado-en-inventario) |
-| ServiceMonitor con el selector cambiado | Un servicio sin series RED; su target desaparece | Restaurar el selector | Pendiente, integrante 1 |
-| Ruta de Alertmanager rota | Regla en *Firing* sin notificación | Corregir la ruta o el receptor | Pendiente, integrante 1 |
+| ServiceMonitor con el selector cambiado | Un servicio sin series RED; su target desaparece y dispara `TicketeraServicioSinMetricas` | Restaurar el selector | Pendiente de ensayar en el clúster |
+| Ruta de Alertmanager rota | Regla en *Firing* sin notificación | Corregir la ruta o el receptor y repetir `scripts/instalar-metricas.sh` | Pendiente de ensayar en el clúster |
 
 ## Matriz de decisiones técnicas
 
@@ -128,21 +128,23 @@ Las demás decisiones, con lo que se descartó:
 
 - Trazas, Kafka y clúster: [trazas-e-infraestructura.md, sección 8](docs/trazas-e-infraestructura.md#8-decisiones-técnicas).
 - Logs, Grafana y correlación: [logs-y-grafana.md, sección 9](docs/logs-y-grafana.md#9-decisiones-técnicas).
-- Métricas y alertas: pendientes del integrante 1.
+- Métricas, alertas y tráfico: [metricas-y-alertas.md, sección 9](docs/metricas-y-alertas.md#9-decisiones-técnicas).
 
 ## Cómo levantarlo
 
 Herramientas y versiones probadas: [trazas-e-infraestructura.md, sección 3](docs/trazas-e-infraestructura.md#3-levantar-el-entorno). Desde esta carpeta:
 
 ```bash
-scripts/levantar.sh                     # imágenes, clúster, Kafka, trazas, logs y servicios
+scripts/levantar.sh                     # imágenes, clúster, métricas, Kafka, trazas, logs y servicios
 export KUBECONFIG=~/.kube/ticketera-p6.yaml
 scripts/probar-traza.sh                 # compra sintética: una sola traza a través de Kafka
 scripts/datasources.sh estado           # los cuatro datasources de Grafana y su prueba de conexión
 kubectl -n observability port-forward svc/kube-prometheus-stack-grafana 3000:80    # Grafana en localhost:3000
+scripts/generar-trafico.sh iniciar      # 1 compra por segundo durante 30 minutos
+scripts/verificar.sh                    # targets, reglas, Alertmanager, métricas, lag y órdenes
 ```
 
-El kube-prometheus-stack (Prometheus, Alertmanager y Grafana) se instala con los values del integrante 1 más `observabilidad/grafana/values-kube-prometheus-stack.yaml`; `levantar.sh` todavía no lo incluye. Para apagar sin perder nada: `docker stop ticketera-p6-control-plane`; para volver, `scripts/crear-cluster.sh`.
+`levantar.sh` instala también el kube-prometheus-stack (Prometheus, Alertmanager y Grafana) con `scripts/instalar-metricas.sh`, y para eso necesita `GRAFANA_ADMIN_PASSWORD`: se copia `.env.example` a `.env` y se completa ([métricas y alertas, sección 1](docs/metricas-y-alertas.md#1-instalación)). Para apagar sin perder nada: `docker stop ticketera-p6-control-plane`; para volver, `scripts/crear-cluster.sh`.
 
 ## Documentos
 
@@ -153,7 +155,7 @@ El kube-prometheus-stack (Prometheus, Alertmanager y Grafana) se instala con los
 | [docs/logs-y-grafana.md](docs/logs-y-grafana.md) | Inventario, Loki, Alloy, LogQL, cardinalidad, correlación y Grafana | Integrante 2 |
 | [docs/diagnostico-guiado.md](docs/diagnostico-guiado.md) | Pasos del diagnóstico de Inventario y de la fuente de datos borrada | Integrante 2, para todos |
 | [observabilidad/README.md](observabilidad/README.md) | Instalación y configuración de Loki, Alloy, datasources y dashboards | Integrante 2 |
-| Métricas, alertas y tráfico | Prometheus, ServiceMonitors, reglas, Alertmanager y generador de tráfico | Integrante 1, pendiente |
+| [docs/metricas-y-alertas.md](docs/metricas-y-alertas.md) | Prometheus, ServiceMonitors, alertas, Alertmanager, generador de tráfico y verificación | — |
 
 Evidencia:
 
@@ -166,14 +168,14 @@ Evidencia:
 | Entregable | Estado |
 |---|---|
 | Inventario y Pagos instrumentados | Listos |
-| Órdenes instrumentado y generador de tráfico | Pendientes, integrante 1 |
+| Órdenes instrumentado y generador de tráfico | Listos; falta el ensayo en el clúster |
 | Values de Helm de Loki, Alloy, Jaeger, el Collector y Strimzi; configuración del Collector y de Alloy | Listos |
-| Values del kube-prometheus-stack | Listo el fragmento de Grafana; el resto, integrante 1 |
-| ServiceMonitors | Listos los de Kafka, el Collector y Jaeger; los de los servicios, integrante 1 |
-| PrometheusRule y Alertmanager | Pendientes, integrante 1 |
+| Values del kube-prometheus-stack | Listos |
+| ServiceMonitors | Listos |
+| PrometheusRule y Alertmanager | Listos; falta probar el envío al canal en el clúster |
 | Dashboards en JSON y datasources como código | Listos |
 | Diagrama del flujo de señales y catálogo de métricas | Listos |
-| Evidencia del diagnóstico guiado | Ensayado con piezas provisionales del integrante 1; se repite con las suyas |
+| Evidencia del diagnóstico guiado | Ensayado con piezas provisionales; falta repetirlo con las definitivas |
 | Matriz de decisiones técnicas | Lista |
 | Pull Requests y tag `v1.0.0` | PRs en curso; el tag va al final |
 
