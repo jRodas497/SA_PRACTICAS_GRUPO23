@@ -77,7 +77,7 @@ Entre los dos nodos deben estar abiertos estos puertos:
 |---|---|---|
 | Nombres de los nodos | `cp` y `worker1` | Enunciado |
 | kubeadm, kubelet y kubectl | 1.34.13 (paquete `1.34.13-1.1`), con `apt-mark hold` | 1.34 por el enunciado; 1.34.13 es el último parche publicado |
-| Runtime | containerd de Ubuntu 24.04, socket `unix:///run/containerd/containerd.sock`, `SystemdCgroup = true` | Enunciado |
+| Runtime | `containerd.io` 2.3.6 del repositorio de Docker, retenido con `apt-mark hold`; socket `unix:///run/containerd/containerd.sock`, `SystemdCgroup = true`, imagen pause 3.10.1 | Enunciado; versión instalada por `scripts/instalar-nodo.sh` |
 | Punto de entrada del API | `k8scp:6443`, con `k8scp` en `/etc/hosts` de los dos nodos apuntando a la IP de `cp` | Enunciado |
 | Red de pods | `192.168.0.0/16`; cada nodo recibe un `/24` | Enunciado |
 | Red de Services | `10.96.0.0/12`, la de kubeadm por defecto | Propuesta |

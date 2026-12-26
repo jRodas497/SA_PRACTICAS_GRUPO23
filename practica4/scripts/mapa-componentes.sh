@@ -5,7 +5,19 @@
 # Uso: scripts/mapa-componentes.sh [archivo de evidencia]     Códigos de salida: 0 pasa, 1 falla.
 set -uo pipefail
 
-if [ -n "${1:-}" ]; then mkdir -p "$(dirname "$1")"; exec > >(tee "$1") 2>&1; fi
+# Con un archivo, la salida también queda ahí; si el archivo termina en .md, dentro de un bloque de código Markdown
+if [ -n "${1:-}" ]; then
+    mkdir -p "$(dirname "$1")"
+    case $1 in
+        *.md) printf '# Componentes de %s (scripts/mapa-componentes.sh)\n\n```text\n' "$(hostname)" > "$1" ;;
+        *) : > "$1" ;;
+    esac
+    bash "$0" 2>&1 | tee -a "$1"
+    codigo=${PIPESTATUS[0]}
+    case $1 in *.md) echo '```' >> "$1" ;; esac
+    exit "$codigo"
+fi
+
 FALLAS=0
 esperar() {
     if [ "$2" = "$3" ]; then echo "PASA  $1: $2"; else echo "FALLA $1: obtenido '$2', esperado '$3'"; FALLAS=$((FALLAS + 1)); fi

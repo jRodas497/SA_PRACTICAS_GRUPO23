@@ -11,11 +11,14 @@ VALORES=$(cd "$(dirname "$0")/.." && pwd)/kubeadm/cilium-values.yaml
 [ "$(id -u)" -ne 0 ] || { echo "Ejecutar sin sudo: usa el kubeconfig del usuario" >&2; exit 2; }
 kubectl get --raw /readyz >/dev/null || { echo "El API server no responde: revisar kubeadm init y ~/.kube/config" >&2; exit 1; }
 
-# Con ipam.mode=kubernetes, sin podCIDR en el nodo los agentes se quedan esperando
-if [ -z "$(kubectl get nodes -o jsonpath='{.items[*].spec.podCIDR}')" ]; then
-    echo "Los nodos no tienen podCIDR: falta podSubnet en kubeadm-config.yaml" >&2
-    exit 1
-fi
+# Con ipam.mode=kubernetes, sin podCIDR en el nodo los agentes se quedan esperando.
+# El controller-manager lo asigna unos segundos después del init: se espera hasta 60 s.
+espera=0
+until [ -n "$(kubectl get nodes -o jsonpath='{.items[*].spec.podCIDR}')" ]; do
+    [ "$espera" -lt 60 ] || { echo "Los nodos no tienen podCIDR: falta podSubnet en kubeadm-config.yaml" >&2; exit 1; }
+    sleep 2
+    espera=$((espera + 2))
+done
 
 instalada=$(cilium version --client 2>/dev/null || true)
 if [[ "$instalada" != *"cilium-cli: $CILIUM_CLI_VERSION "* ]]; then
