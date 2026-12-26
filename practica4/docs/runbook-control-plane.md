@@ -93,7 +93,8 @@ resolver nombres, ni internos ni externos. La red funciona.
 - `kubectl -n kube-system get deployment coredns` muestra `0/0`. No hay pods en error, por eso es fácil pasarlo por
   alto.
 - Desde un pod, `wget http://<servicio>` responde `bad address`, y `nslookup` termina en
-  `connection timed out; no servers could be reached`.
+  `write to '10.96.0.10': Connection refused` (a veces antes aparece `connection timed out; no servers could be
+  reached`). Falla al instante: el Service no tiene a quién mandar la consulta.
 - Con la IP del Service sí responde, y el NodePort también: ninguno de los dos usa DNS.
 
 **Confirmar**
@@ -199,3 +200,7 @@ sudo systemctl start kubelet
 | Scheduler movido | Pendiente |
 | CoreDNS en cero | Pendiente |
 | Kubelet de `cp` detenido | Pendiente |
+
+Los tres se repitieron el 18/12 en el clúster de ensayo, ya con todo el repositorio integrado. Las salidas están
+en [evidencias/ensayo-local-20261218/fallas.md](evidencias/ensayo-local-20261218/fallas.md); no reemplazan las del
+clúster del grupo.
